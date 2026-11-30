@@ -156,11 +156,10 @@ def test_2017_never_probes_pipefail(tmp_path: Path) -> None:
     (root / "ok.sh").write_text(GOOD)
     env, log = fake_env(tmp_path)
     assert invoke(root, "--run", "ok.sh", env=env).returncode == 0
-    assert all(
-        "-c" not in str(call[1])
-        for call in records(log)
-        if call[0] in {"dash", "busybox"}
-    )
+    for shell, argv in records(log):
+        if shell in ("dash", "busybox"):
+            assert isinstance(argv, list)
+            assert "-c" not in argv
 
 
 def test_default_shellspec_selects_actual_shells(tmp_path: Path) -> None:
