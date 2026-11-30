@@ -1,5 +1,5 @@
 <!-- docgraph: ignore -->
-<!-- agentic-docs: ignore -->
+<!-- agent-practice-docs: ignore -->
 # Verify the deployed interpreter and utilities
 
 Bash 5.2+ is the default floor, not a promise that every machine runs it. Read

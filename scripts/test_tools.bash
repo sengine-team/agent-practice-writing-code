@@ -29,7 +29,7 @@ cd -- "$root"
 default_tmpdir() {
   [[ -z ${TMPDIR:-} && -n ${AGENT_PLUGINS_SCRATCH_ROOT:-} ]] || return 0
   local root=$AGENT_PLUGINS_SCRATCH_ROOT
-  local dir=$root/pytest-agentic-writing-code
+  local dir=$root/pytest-agent-practice-writing-code
   if [[ -d $root && -w $root ]] && (umask 0002 && { [[ -d $dir ]] || mkdir -m 2775 -- "$dir"; }) 2>/dev/null && [[ -w $dir ]]; then
     export TMPDIR=$dir
   else

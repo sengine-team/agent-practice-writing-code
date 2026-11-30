@@ -1,5 +1,5 @@
 <!-- docgraph: ignore -->
-<!-- agentic-docs: ignore -->
+<!-- agent-practice-docs: ignore -->
 # Error propagation under strict options
 
 `set -euo pipefail` catches useful mistakes, but critical steps still need explicit

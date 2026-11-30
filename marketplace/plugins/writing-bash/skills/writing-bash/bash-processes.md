@@ -1,5 +1,5 @@
 <!-- docgraph: ignore -->
-<!-- agentic-docs: ignore -->
+<!-- agent-practice-docs: ignore -->
 # Observe producers and preserve cleanup status
 
 A successful reader does not prove its producer succeeded. Process substitution

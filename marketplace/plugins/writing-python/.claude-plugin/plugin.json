@@ -2,6 +2,6 @@
   "name": "writing-python",
   "version": "0.3.0",
   "description": "Strict ruff + basedpyright Python conventions, the mandatory lint/type/test gate, and lightweight review.",
-  "author": { "name": "Agentic Writing Code Contributors" },
+  "author": { "name": "Agent Practice Writing Code Contributors" },
   "skills": "./skills/"
 }

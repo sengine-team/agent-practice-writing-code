@@ -1,5 +1,5 @@
 <!-- docgraph: ignore -->
-<!-- agentic-docs: ignore -->
+<!-- agent-practice-docs: ignore -->
 # Package TypeScript conventions
 
 The nearest in-package conventions win. Keep package-specific decisions here, including migration

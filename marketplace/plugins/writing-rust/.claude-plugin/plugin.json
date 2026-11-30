@@ -2,6 +2,6 @@
   "name": "writing-rust",
   "version": "0.1.0",
   "description": "Cargo fmt + clippy pedantic Rust conventions, the mandatory gate, and lightweight review.",
-  "author": {"name": "Agentic Writing Code Contributors"},
+  "author": {"name": "Agent Practice Writing Code Contributors"},
   "skills": "./skills/"
 }

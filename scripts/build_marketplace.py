@@ -16,9 +16,9 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS_DIR = ROOT / "marketplace" / "plugins"
-MARKETPLACE_BASENAME = "agentic-writing-code"
-MARKETPLACE_AUTHOR = "Agentic Writing Code Contributors"
-BUILD_MARKER = ".agentic-writing-code-marketplace-build"
+MARKETPLACE_BASENAME = "agent-practice-writing-code"
+MARKETPLACE_AUTHOR = "Agent Practice Writing Code Contributors"
+BUILD_MARKER = ".agent-practice-writing-code-marketplace-build"
 DEFAULT_REPO_URL = ""
 PLUGIN_ROOT_RESOURCES: dict[str, tuple[str, ...]] = {
     "writing-python": ("review-policy.json",),
@@ -37,7 +37,7 @@ type JsonObject = dict[str, JsonValue]
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Stage an Agentic Writing Code marketplace."
+        description="Stage an Agent Practice Writing Code marketplace."
     )
     parser.add_argument("--host", choices=("codex", "claude"), required=True)
     parser.add_argument("--mode", choices=("local", "repo"), required=True)
@@ -130,7 +130,7 @@ def build_marketplace(
             _codex_marketplace(marketplace_name, codex_entries),
         )
     (target / BUILD_MARKER).write_text(
-        "Agentic Writing Code marketplace build artifact\n", encoding="utf-8"
+        "Agent Practice Writing Code marketplace build artifact\n", encoding="utf-8"
     )
 
 
@@ -215,7 +215,7 @@ def _codex_marketplace(name: str, entries: list[JsonValue]) -> JsonObject:
     label = "Local" if name.endswith("-local") else "Repo Pinned"
     return {
         "name": name,
-        "interface": {"displayName": f"Agentic Writing Code {label}"},
+        "interface": {"displayName": f"Agent Practice Writing Code {label}"},
         "plugins": entries,
     }
 

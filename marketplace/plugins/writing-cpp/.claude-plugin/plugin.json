@@ -2,6 +2,6 @@
   "name": "writing-cpp",
   "version": "0.1.0",
   "description": "Strict C++ conventions: a clang-format, clang-tidy and strict-warnings gate that yields to project rules, the mandatory gate, and lightweight review.",
-  "author": {"name": "Agentic Writing Code Contributors"},
+  "author": {"name": "Agent Practice Writing Code Contributors"},
   "skills": "./skills/"
 }
