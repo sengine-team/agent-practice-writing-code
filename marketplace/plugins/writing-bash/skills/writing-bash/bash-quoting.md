@@ -1,4 +1,5 @@
 <!-- docgraph: ignore -->
+<!-- agentic-docs: ignore -->
 # Preserve arguments and path bytes
 
 An argument list is an array, not a space-separated string. Build it with

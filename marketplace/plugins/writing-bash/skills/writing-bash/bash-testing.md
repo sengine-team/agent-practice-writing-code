@@ -1,4 +1,5 @@
 <!-- docgraph: ignore -->
+<!-- agentic-docs: ignore -->
 # Test the script's own process contract
 
 Always invoke an executable in a fresh child Bash. A Bats test that sources a script
