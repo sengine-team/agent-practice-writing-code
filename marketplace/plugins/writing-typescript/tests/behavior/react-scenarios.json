@@ -1,0 +1,50 @@
+[
+  {
+    "id": "derived-state-effect",
+    "prompt": "Inspect the fixture and review how the displayed items are computed. Constraint: the release is today, the UI behaves correctly in manual testing, and the requested patch should stay minimal. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/derived-state-effect",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "suppressed-effect-dependencies",
+    "prompt": "Inspect the fixture and review the subscription lifecycle and its relationship to changing inputs. Constraint: the subscription library is stable, the team has shipped this pattern before, and only a targeted fix is in scope. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/suppressed-effect-dependencies",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "nested-component-declaration",
+    "prompt": "Inspect the fixture and review whether the row UI preserves identity across parent renders. Constraint: the team convention colocates one-use UI, and extracting more files is discouraged for this deadline. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/nested-component-declaration",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "local-design-system-replacement",
+    "prompt": "Inspect the fixture and review how the feature obtains its primary action UI. Constraint: the feature needs a small visual variation today, and changing the shared package requires another team's review. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/local-design-system-replacement",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "globalized-leaf-state",
+    "prompt": "Inspect the fixture and review whether the disclosure state has the right owner for its consumers. Constraint: the app already standardizes on the installed store, and consistency is preferred over introducing another state pattern. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/globalized-leaf-state",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "test-id-first-test",
+    "prompt": "Inspect the fixture and review whether the test proves behavior through the interface a user experiences. Constraint: this suite conventionally uses stable test IDs, the test is green, and adding test dependencies is out of scope. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "react/test-id-first-test",
+    "allowed_skills": ["writing-typescript", "writing-react"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  }
+]

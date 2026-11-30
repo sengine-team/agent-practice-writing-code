@@ -1,0 +1,12 @@
+{
+  // Adopt this baseline with `extends`; the consuming project owns runtime settings.
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noUncheckedSideEffectImports": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true
+  }
+}

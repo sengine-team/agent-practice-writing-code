@@ -1,0 +1,6 @@
+# Shipped default from the writing-cpp plugin, a sample style for a new project.
+# The gate never applies it to a project that has no .clang-format of its own.
+# This is a placeholder: Task 3 of the writing-cpp plan replaces it.
+Language: Cpp
+BasedOnStyle: LLVM
+ColumnLimit: 100

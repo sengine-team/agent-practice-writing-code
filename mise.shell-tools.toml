@@ -1,0 +1,12 @@
+# Loaded only with MISE_ENV=shell-tools, by scripts/provision_shell_tools.bash.
+# A conda Bash puts its own bash, tput and clear on PATH, so it stays out of
+# mise.toml and is reached only through the bash44 link the script makes.
+
+[settings]
+# The conda backend is experimental. It is the only mise backend with a
+# prebuilt Bash 4.4: neither the mise registry nor aqua carries Bash.
+experimental = true
+
+[tools]
+# The writing-bash tests run the oldest supported Bash, 4.4.18, as bash44.
+"conda:bash" = "4.4.18"

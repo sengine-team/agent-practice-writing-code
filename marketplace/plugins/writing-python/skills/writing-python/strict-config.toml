@@ -1,0 +1,25 @@
+# Canonical strict baseline for the writing-python plugin.
+# A project ADOPTS these blocks into its own pyproject.toml; the skill resolves the
+# gate from the project's actual config (config-as-spec), not from this file.
+
+[tool.ruff.lint]
+# Base + only the "almost-always-right" families. T20/TRY/ERA/ISC/PLR/PLW/S are opt-in
+# per project because they fire on legitimate code and would force `# noqa`.
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "C4", "PERF", "RET", "PT", "RUF",
+    "FA", "PTH", "TC", "PIE", "PLE",
+]
+ignore = [
+    "E501",    # line length off (house convention)
+    "COM812",  # trailing comma — conflicts with the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PT011"]   # raises-without-match is fine in tests
+"**/__init__.py" = ["F401"]   # re-exports
+
+[tool.basedpyright]
+typeCheckingMode = "strict"                 # the real hard bar
+reportUnnecessaryTypeIgnoreComment = true   # enforces the no-suppression discipline
+reportImplicitOverride = true               # require @override (escalation beyond plain strict)
+reportUnannotatedClassAttribute = true      # strict leaves every based rule off; name this one

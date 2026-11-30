@@ -1,0 +1,20 @@
+{
+  "name": "writing-rust",
+  "version": "0.1.0",
+  "description": "Cargo fmt + clippy pedantic Rust conventions, the mandatory gate, and lightweight review.",
+  "author": {"name": "Agentic Writing Code Contributors"},
+  "license": "MIT",
+  "keywords": ["rust", "clippy", "cargo", "conventions", "linting"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing Rust",
+    "shortDescription": "Strict Rust skill with advisory hook checks.",
+    "longDescription": "A Rust skill with advisory PostToolUse and Stop hooks: follow cargo fmt + clippy pedantic conventions, structure ownership right the first time, rarely ever suppress, and run the mandatory gate on what you touched.",
+    "developerName": "Agentic Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the strict Rust skill; treat UI-only hook advisories as non-authoritative and rely on the project gate"],
+    "brandColor": "#DEA584"
+  }
+}

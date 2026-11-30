@@ -1,0 +1,15 @@
+# `just test` runs the repository's test suite
+# through `mise exec`, so these are on PATH without shell activation.
+# scripts/provision_shell_tools.bash links the shell tools into
+# .superpowers/shell-tools/bin, the folder the writing-bash and
+# writing-posix-shell tests search with a restricted PATH. Bash 4.4 is declared
+# in mise.shell-tools.toml instead, so it never shadows the system bash here.
+
+[tools]
+bats = "1.14.0"
+# The TypeScript tests run pnpm through corepack, which node 25 and later no
+# longer bundle. Node 24.19.0 does, and the test toolchains declare it in engines.
+node = "24.19.0"
+shellcheck = "0.11.0"
+shellspec = "0.28.1"
+shfmt = "3.14.1"

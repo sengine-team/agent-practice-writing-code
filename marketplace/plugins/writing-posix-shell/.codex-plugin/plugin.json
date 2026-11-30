@@ -1,0 +1,20 @@
+{
+  "name": "writing-posix-shell",
+  "version": "0.1.0",
+  "description": "Portable POSIX shell conventions, static shell classification, and the mandatory gate.",
+  "author": { "name": "Agentic Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["posix", "shell", "shellcheck", "shfmt", "portability"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing POSIX Shell",
+    "shortDescription": "Portable shell skill with static classification.",
+    "longDescription": "A POSIX shell skill with static file classification. Follow the declared portability contract and run the project gate on changed shell code.",
+    "developerName": "Agentic Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the POSIX shell skill and rely on the project gate for completion evidence"],
+    "brandColor": "#4EAA25"
+  }
+}

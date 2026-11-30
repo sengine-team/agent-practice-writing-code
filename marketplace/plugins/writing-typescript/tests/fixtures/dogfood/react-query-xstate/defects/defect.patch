@@ -1,0 +1,9 @@
+diff --git a/src/state.ts b/src/state.ts
+--- a/src/state.ts
++++ b/src/state.ts
+@@ -2,4 +2,4 @@
+ import { setup } from "xstate";
+-
+ export const queryClient = new QueryClient();
++export const copiedProjects: readonly string[] = [];
+ export const refreshMachine = setup({

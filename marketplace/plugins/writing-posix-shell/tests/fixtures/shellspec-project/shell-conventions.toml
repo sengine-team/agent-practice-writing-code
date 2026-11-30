@@ -1,0 +1,3 @@
+# Harness DSL is not standalone POSIX source. Bats remains Bash-owned.
+[files]
+"spec/example_spec.sh" = "ignore"

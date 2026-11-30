@@ -1,0 +1,4 @@
+#!/bin/sh
+# Deterministic cleanup failure injection.
+set -eu
+exit 61

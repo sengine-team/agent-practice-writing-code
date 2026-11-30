@@ -1,0 +1,265 @@
+# Token values and output paths for the shared hook layer.
+# See docs/architecture/shared-hook-layer.md.
+
+[plugins.writing-python]
+NAME = "writing-python"
+ENV = "WRITING_PYTHON"
+IP = "WP"
+SUFFIX = '".py"'
+COARSE = "coarse_typecheck.sh"
+LEDGER = "python_touch_ledger.py"
+TOUCHES = "python-touches"
+LANG = "Python"
+SUFFIX_SET = '{".py"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout is ignored for model injection; on-disk
+# style autofix from post_edit still applies. We still emit Claude-shaped JSON
+# for scrollback / tests / future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive — style autofix is the reliable signal;")
+print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md).")'''
+
+[plugins.writing-rust]
+NAME = "writing-rust"
+ENV = "WRITING_RUST"
+IP = "WR"
+SUFFIX = '".rs"'
+COARSE = "coarse_check.sh"
+LEDGER = "rust_touch_ledger.py"
+TOUCHES = "rust-touches"
+LANG = "Rust"
+SUFFIX_SET = '{".rs"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout is ignored for model injection; on-disk
+# format autofix from post_edit still applies. We still emit Claude-shaped JSON
+# for scrollback / tests / future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive — cargo fmt autofix is the reliable signal;")
+print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md).")'''
+
+[plugins.writing-cpp]
+NAME = "writing-cpp"
+ENV = "WRITING_CPP"
+IP = "WC"
+SUFFIX = '(".cpp", ".cc", ".cxx", ".c++", ".hpp", ".hh", ".hxx", ".h", ".ipp", ".tpp", ".cppm", ".ixx")'
+COARSE = "coarse_check.sh"
+LEDGER = "cpp_touch_ledger.py"
+TOUCHES = "cpp-touches"
+LANG = "C++"
+SUFFIX_SET = '{".cpp", ".cc", ".cxx", ".c++", ".hpp", ".hh", ".hxx", ".h", ".ipp", ".tpp", ".cppm", ".ixx"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout is ignored for model injection; on-disk
+# format autofix from post_edit still applies. We still emit Claude-shaped JSON
+# for scrollback / tests / future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive — clang-format autofix is the reliable signal;")
+print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md).")'''
+
+[plugins.writing-typescript]
+NAME = "writing-typescript"
+ENV = "WRITING_TYPESCRIPT"
+IP = "WT"
+SUFFIX = '(".ts", ".tsx", ".mts", ".cts")'
+COARSE = "coarse_typecheck.sh"
+LEDGER = "ts_touch_ledger.py"
+TOUCHES = "ts-touches"
+LANG = "TypeScript"
+SUFFIX_SET = '{".ts", ".tsx", ".mts", ".cts"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout may be ignored for model injection.
+# The shared body never fixes files. We still emit Claude-shaped JSON for
+# scrollback, tests, and future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive; model additionalContext injection")
+print("is not guaranteed. The advisory hook never fixes files.")'''
+
+[plugins.writing-bash]
+NAME = "writing-bash"
+ENV = "WRITING_BASH"
+IP = "WB"
+SUFFIX = '".bash"'
+COARSE = "coarse_check.sh"
+LEDGER = "bash_touch_ledger.py"
+TOUCHES = "bash-touches"
+LANG = "Bash"
+SUFFIX_SET = '{".bash", ".bats"}'
+OWNED_DIALECTS = '{"bash", "bats"}'
+FILE_PREDICATE = "hooks/common/file_predicate.py"
+PASSIVITY_NOTE = "# PostToolUse is passive on Grok; static findings remain advisory."
+GROK_NOTE = 'print("Note: Grok model injection is not guaranteed; hooks never satisfy DONE.")'
+
+[plugins.writing-posix-shell]
+NAME = "writing-posix-shell"
+ENV = "WRITING_POSIX_SHELL"
+IP = "WPS"
+SUFFIX = '".sh"'
+COARSE = "coarse_check.sh"
+LEDGER = "posix_shell_touch_ledger.py"
+TOUCHES = "posix-shell-touches"
+LANG = "POSIX shell"
+FILE_PREDICATE = "hooks/common/file_predicate.py"
+SUFFIX_SET = '{".sh"}'
+OWNED_DIALECTS = '{"posix"}'
+PASSIVITY_NOTE = "# PostToolUse is passive on Grok; static findings remain advisory."
+GROK_NOTE = 'print("Note: Grok model injection is not guaranteed; hooks never satisfy DONE.")'
+
+[[files]]
+template = "opt_in.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/common/opt_in.sh"
+writing-rust = "hooks/common/opt_in.sh"
+writing-cpp = "hooks/common/opt_in.sh"
+writing-typescript = "hooks/common/opt_in.sh"
+writing-bash = "hooks/common/opt_in.sh"
+writing-posix-shell = "hooks/common/opt_in.sh"
+
+[[files]]
+template = "grok_coarse.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/common/grok_coarse_typecheck.sh"
+writing-rust = "hooks/common/grok_coarse_check.sh"
+writing-cpp = "hooks/common/grok_coarse_check.sh"
+writing-typescript = "hooks/common/grok_coarse_typecheck.sh"
+writing-bash = "hooks/common/grok_coarse_check.sh"
+writing-posix-shell = "hooks/common/grok_coarse_check.sh"
+
+[[files]]
+template = "codex_coarse.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/common/codex_coarse_typecheck.sh"
+writing-rust = "hooks/common/codex_coarse_check.sh"
+writing-cpp = "hooks/common/codex_coarse_check.sh"
+writing-typescript = "hooks/common/codex_coarse_typecheck.sh"
+writing-bash = "hooks/common/codex_coarse_check.sh"
+writing-posix-shell = "hooks/common/codex_coarse_check.sh"
+
+[[files]]
+template = "install_codex_hooks.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/codex/install_codex_hooks.sh"
+writing-rust = "hooks/codex/install_codex_hooks.sh"
+writing-cpp = "hooks/codex/install_codex_hooks.sh"
+writing-typescript = "hooks/codex/install_codex_hooks.sh"
+writing-bash = "hooks/codex/install_codex_hooks.sh"
+writing-posix-shell = "hooks/codex/install_codex_hooks.sh"
+
+[[files]]
+template = "grok_post_edit.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/common/grok_post_edit.sh"
+writing-rust = "hooks/common/grok_post_edit.sh"
+writing-cpp = "hooks/common/grok_post_edit.sh"
+writing-typescript = "hooks/common/grok_post_edit.sh"
+writing-bash = "hooks/common/grok_post_edit.sh"
+writing-posix-shell = "hooks/common/grok_post_edit.sh"
+
+[[files]]
+template = "codex_post_edit.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/common/codex_post_edit.sh"
+writing-rust = "hooks/common/codex_post_edit.sh"
+writing-cpp = "hooks/common/codex_post_edit.sh"
+writing-typescript = "hooks/common/codex_post_edit.sh"
+writing-bash = "hooks/common/codex_post_edit.sh"
+writing-posix-shell = "hooks/common/codex_post_edit.sh"
+
+[[files]]
+template = "install_grok_hooks.sh.tmpl"
+[files.outputs]
+writing-python = "hooks/grok/install_grok_hooks.sh"
+writing-rust = "hooks/grok/install_grok_hooks.sh"
+writing-cpp = "hooks/grok/install_grok_hooks.sh"
+writing-typescript = "hooks/grok/install_grok_hooks.sh"
+writing-bash = "hooks/grok/install_grok_hooks.sh"
+writing-posix-shell = "hooks/grok/install_grok_hooks.sh"
+
+# The ledgers are read by `python3 "$ledger"`, never executed directly, so
+# `make hooks` writes them 0644 rather than the generator's 0755 default. 0644
+# also keeps them readable by the other uid that shares this tree (see
+# CLAUDE.md, "Writing files other uids must read"). A checkout inherits only
+# the executable bit from git; its other bits come from the cloner's umask
+# until `make hooks` runs.
+[[files]]
+template = "touch_ledger.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/python_touch_ledger.py"
+writing-rust = "hooks/common/rust_touch_ledger.py"
+writing-cpp = "hooks/common/cpp_touch_ledger.py"
+writing-typescript = "hooks/common/ts_touch_ledger.py"
+writing-bash = "hooks/common/bash_touch_ledger.py"
+writing-posix-shell = "hooks/common/posix_shell_touch_ledger.py"
+
+# The ledger test suite follows its implementation into the template: one
+# ledger rendered three ways deserves one test suite rendered three ways.
+# Test modules are collected by pytest, never executed, so 0644 like the
+# ledgers themselves.
+[[files]]
+template = "touch_ledger_tests.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "tests/test_python_touch_ledger.py"
+writing-rust = "tests/test_rust_touch_ledger.py"
+writing-cpp = "tests/test_cpp_touch_ledger.py"
+writing-typescript = "tests/test_ts_touch_ledger.py"
+
+# Read by `python3 "$helper"` from each resolve_gate.sh, never executed
+# directly, so 0644 like the ledgers.
+[[files]]
+template = "justfile_recipes.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/justfile_recipes.py"
+writing-rust = "skills/writing-rust/justfile_recipes.py"
+writing-cpp = "skills/writing-cpp/justfile_recipes.py"
+writing-typescript = "skills/writing-typescript/justfile_recipes.py"
+writing-bash = "skills/writing-bash/justfile_recipes.py"
+writing-posix-shell = "skills/writing-posix-shell/justfile_recipes.py"
+
+# The shared gate resolver, read by `python3 -I "$helper"` from each resolve_gate.sh.
+[[files]]
+template = "gate_discovery.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_discovery.py"
+writing-rust = "skills/writing-rust/gate_discovery.py"
+writing-cpp = "skills/writing-cpp/gate_discovery.py"
+writing-typescript = "skills/writing-typescript/gate_discovery.py"
+writing-bash = "skills/writing-bash/gate_discovery.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_discovery.py"
+
+# The gate ladder tests, one rendering per plugin.
+[[files]]
+template = "gate_discovery_tests.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "tests/test_gate_discovery.py"
+writing-rust = "tests/test_gate_discovery.py"
+writing-cpp = "tests/test_gate_discovery.py"
+writing-typescript = "tests/test_gate_discovery.py"
+
+# Static classification is shared as source but rendered into each independently
+# installable shell plugin so neither needs its sibling at runtime.
+[[files]]
+template = "shell_support.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_support.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_support.py"
+
+[[files]]
+template = "shell_gate_common.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_gate_common.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_gate_common.py"
+
+[[files]]
+template = "shell_hooks.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "hooks/common/bash_hooks.py"
+writing-posix-shell = "hooks/common/posix_shell_hooks.py"
+
+[[files]]
+template = "shell_file_predicate.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "hooks/common/file_predicate.py"
+writing-posix-shell = "hooks/common/file_predicate.py"

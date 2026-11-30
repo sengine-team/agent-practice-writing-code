@@ -1,0 +1,13 @@
+[package]
+name = "lints_table_narrow_allow_commented_violation_crate"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# narrow allow: only this one lint is silenced, pedantic itself stays fully enabled
+must-use-candidate = { level = "allow", priority = 0 }

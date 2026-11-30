@@ -1,0 +1,7 @@
+{
+  "name": "writing-posix-shell",
+  "version": "0.1.0",
+  "description": "Portable POSIX shell conventions, static shell classification, and the mandatory gate.",
+  "author": { "name": "Agentic Writing Code Contributors" },
+  "skills": "./skills/"
+}

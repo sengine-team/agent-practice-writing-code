@@ -1,0 +1,1147 @@
+"""Tests for Codex PostToolUse path extraction → post_edit adapter."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import stat
+import subprocess
+import tomllib
+from typing import TYPE_CHECKING
+
+import pytest
+from conftest import PLUGIN_DIR
+from hook_support import (
+    TOOLCHAIN_AVAILABLE,
+    make_repo,
+    requires_hook_toolchain,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+_CODEX = PLUGIN_DIR / "hooks" / "common" / "codex_post_edit.sh"
+_CODEX_STOP = PLUGIN_DIR / "hooks" / "common" / "codex_coarse_check.sh"
+_SHARED_POST = PLUGIN_DIR / "hooks" / "common" / "post_edit.sh"
+_INSTALL = PLUGIN_DIR / "hooks" / "codex" / "install_codex_hooks.sh"
+_LEDGER = PLUGIN_DIR / "hooks" / "common" / "cpp_touch_ledger.py"
+_BADFMT = "fail-format"
+_PEDANTIC = "fail-tidy"
+
+
+def _run_codex(
+    stdin_obj: dict[str, object],
+    *,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    return _run_codex_raw(json.dumps(stdin_obj), cwd=cwd, env=env)
+
+
+def _run_codex_raw(
+    stdin_text: str,
+    *,
+    cwd: Path | None = None,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    process_env = os.environ.copy()
+    process_env["CLAUDE_PLUGIN_ROOT"] = str(PLUGIN_DIR)
+    if env:
+        process_env.update(env)
+    return subprocess.run(
+        ["bash", str(_CODEX)],
+        input=stdin_text,
+        capture_output=True,
+        text=True,
+        env=process_env,
+        cwd=cwd,
+    )
+
+
+def _make_opt_in_repo(tmp_path: Path, fixture: str) -> Path:
+    return make_repo(tmp_path, fixture, configured=TOOLCHAIN_AVAILABLE)
+
+
+@requires_hook_toolchain
+def test_extracts_apply_patch_update_file_and_advises(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _PEDANTIC)
+    target = repo / "src" / "greeter.cpp"
+    patch = (
+        f"*** Begin Patch\n*** Update File: {target}\n"
+        "@@\n-std::string greet\n+std::string greet\n*** End Patch\n"
+    )
+    r = _run_codex(
+        {
+            "tool_name": "apply_patch",
+            "tool_input": {"patch": patch},
+        },
+        cwd=repo,
+    )
+    assert r.returncode == 0, f"stderr={r.stderr!r} stdout={r.stdout!r}"
+    payload = json.loads(r.stdout)
+    assert set(payload) == {"systemMessage"}
+    assert "modernize-use-nullptr" in payload["systemMessage"]
+    assert "hookSpecificOutput" not in payload
+
+
+@requires_hook_toolchain
+def test_extracts_add_file_header(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    target = repo / "src" / "greeter.cpp"
+    before = target.read_text(encoding="utf-8")
+    patch = f"*** Add File: {target}\n+{before}\n"
+    r = _run_codex({"tool_input": {"patch": patch}}, cwd=repo)
+    assert r.returncode == 0, f"stderr={r.stderr!r} stdout={r.stdout!r}"
+    # format autofix should rewrite and notify
+    payload = json.loads(r.stdout)
+    assert set(payload) == {"systemMessage"}
+    assert (
+        "Applied format autofix" in payload["systemMessage"]
+        or "format" in payload["systemMessage"].lower()
+    )
+    assert "hookSpecificOutput" not in payload
+    text = target.read_text(encoding="utf-8")
+    assert text != before
+
+
+def test_non_cpp_patch_silent(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    md = repo / "notes.md"
+    md.write_text("hi\n", encoding="utf-8")
+    patch = f"*** Update File: {md}\n+hi\n"
+    r = _run_codex({"tool_input": {"patch": patch}}, cwd=repo)
+    assert r.returncode == 0
+    assert r.stdout.strip() == ""
+
+
+def _stop_gate_env(tmp_path: Path) -> tuple[dict[str, str], Path]:
+    recipe_log = tmp_path / "recipe.log"
+    recipe = tmp_path / "recipe.sh"
+    recipe.write_text(
+        f"#!/usr/bin/env bash\nprintf called >> {shlex.quote(str(recipe_log))}\n",
+        encoding="utf-8",
+    )
+    recipe.chmod(0o755)
+    resolver = tmp_path / "resolver.sh"
+    resolver.write_text(
+        f"#!/usr/bin/env bash\nprintf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
+        encoding="utf-8",
+    )
+    resolver.chmod(0o755)
+    return {
+        "WRITING_CPP_TOUCH_STATE_DIR": str(tmp_path / "touch-state"),
+        "WRITING_CPP_TOUCH_CONTROL_DIR": str(tmp_path / "touch-control"),
+        "WRITING_CPP_GATE_RESOLVER": str(resolver),
+    }, recipe_log
+
+
+def _run_codex_stop(
+    repo: Path, event: dict[str, str], env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(_CODEX_STOP)],
+        input=json.dumps(event),
+        capture_output=True,
+        text=True,
+        cwd=repo,
+        env={**os.environ, "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR), **env},
+    )
+
+
+def test_delete_cpp_patch_records_stop_without_running_post_body(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    target = repo / "deleted.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    target.unlink()
+    env, recipe_log = _stop_gate_env(tmp_path)
+    child_log = tmp_path / "post-child.log"
+    child = tmp_path / "post-child.sh"
+    child.write_text(
+        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(child_log))}\n",
+        encoding="utf-8",
+    )
+    child.chmod(0o755)
+    session = {"session_id": "delete-session"}
+
+    post = _run_codex(
+        {
+            **session,
+            "tool_input": {"patch": f"*** Delete File: {target}\n"},
+        },
+        cwd=repo,
+        env={**env, "WRITING_CPP_POST_BODY": str(child)},
+    )
+    stop = _run_codex_stop(repo, session, env)
+    second = _run_codex_stop(repo, session, env)
+
+    assert post.returncode == stop.returncode == second.returncode == 0
+    assert not child_log.exists()
+    assert recipe_log.read_text(encoding="utf-8") == "called"
+
+
+def test_move_cpp_patch_processes_only_existing_destination_and_enables_stop(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    source = repo / "source.cpp"
+    destination = repo / "destination.cpp"
+    source.write_text("int f() { return 0; }\n", encoding="utf-8")
+    source.rename(destination)
+    env, recipe_log = _stop_gate_env(tmp_path)
+    payload_log = tmp_path / "payloads.jsonl"
+    child = tmp_path / "capture-and-post.sh"
+    child.write_text(
+        "#!/usr/bin/env bash\n"
+        'payload="$(cat)"\n'
+        f"printf '%s\\n' \"$payload\" >> {shlex.quote(str(payload_log))}\n"
+        f"printf '%s' \"$payload\" | bash {shlex.quote(str(_SHARED_POST))}\n",
+        encoding="utf-8",
+    )
+    child.chmod(0o755)
+    session = {"session_id": "move-session"}
+    patch = f"*** Update File: {source}\n*** Move to: {destination}\n"
+
+    post = _run_codex(
+        {**session, "tool_input": {"patch": patch}},
+        cwd=repo,
+        env={**env, "WRITING_CPP_POST_BODY": str(child)},
+    )
+    stop = _run_codex_stop(repo, session, env)
+
+    payloads = [
+        json.loads(line)
+        for line in payload_log.read_text(encoding="utf-8").splitlines()
+    ]
+    assert post.returncode == stop.returncode == 0
+    assert [payload["tool_input"]["file_path"] for payload in payloads] == [
+        str(destination.resolve())
+    ]
+    assert recipe_log.read_text(encoding="utf-8") == "called"
+
+
+def test_move_cpp_to_non_cpp_records_source_without_post_child(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    source = repo / "source.cpp"
+    destination = repo / "destination.txt"
+    source.write_text("int f() { return 0; }\n", encoding="utf-8")
+    source.rename(destination)
+    env, recipe_log = _stop_gate_env(tmp_path)
+    child_log = tmp_path / "post-child.log"
+    child = tmp_path / "post-child.sh"
+    child.write_text(
+        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(child_log))}\n",
+        encoding="utf-8",
+    )
+    child.chmod(0o755)
+    session = {"session_id": "move-to-non-cpp"}
+    patch = f"*** Update File: {source}\n*** Move to: {destination}\n"
+
+    post = _run_codex(
+        {**session, "tool_input": {"patch": patch}},
+        cwd=repo,
+        env={**env, "WRITING_CPP_POST_BODY": str(child)},
+    )
+    stop = _run_codex_stop(repo, session, env)
+    second = _run_codex_stop(repo, session, env)
+
+    assert post.returncode == stop.returncode == second.returncode == 0
+    assert not child_log.exists()
+    assert recipe_log.read_text(encoding="utf-8") == "called"
+
+
+def test_removed_paths_outside_the_hook_repository_are_not_recorded(
+    tmp_path: Path,
+) -> None:
+    """A deletion is charged only to the repository the hook is running in.
+
+    Before 2026-08-27 the adapter recorded against whatever repository git
+    resolved the removed path to, including one the session never touched.
+    See docs/architecture/shared-hook-layer.md.
+    """
+    cwd_parent = tmp_path / "cwd-parent"
+    first_parent = tmp_path / "first-parent"
+    cwd_parent.mkdir()
+    first_parent.mkdir()
+    cwd_repo = _make_opt_in_repo(cwd_parent, _BADFMT)
+    first_repo = _make_opt_in_repo(first_parent, _BADFMT)
+    outsider = first_repo / "outsider.cpp"
+    outsider.write_text("int f() { return 0; }\n", encoding="utf-8")
+    outsider.unlink()
+    env, recipe_log = _stop_gate_env(tmp_path)
+    session = {"session_id": "outside-repository-delete"}
+    patch = f"*** Delete File: {outsider}\n"
+
+    post = _run_codex(
+        {**session, "tool_input": {"patch": patch}}, cwd=cwd_repo, env=env
+    )
+    first_stop = _run_codex_stop(first_repo, session, env)
+
+    assert post.returncode == first_stop.returncode == 0
+    assert not recipe_log.exists()
+
+
+def test_removed_paths_inside_the_hook_repository_are_recorded(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    target = repo / 'nested "quoted".cpp'
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    target.unlink()
+    env, recipe_log = _stop_gate_env(tmp_path)
+    session = {"session_id": "inside-repository-delete"}
+    patch = f"*** Delete File: {target}\n"
+
+    post = _run_codex({**session, "tool_input": {"patch": patch}}, cwd=repo, env=env)
+    stop = _run_codex_stop(repo, session, env)
+
+    assert post.returncode == stop.returncode == 0
+    assert recipe_log.read_text(encoding="utf-8") == "called"
+
+
+def test_removed_path_with_vanished_parents_anchors_to_nearest_existing_dir(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    gone = repo / "a" / "b" / "c" / "leaf.cpp"
+    gone.parent.mkdir(parents=True)
+    gone.write_text("int f() { return 0; }\n", encoding="utf-8")
+    # a/ survives; only a/b/ and below vanish, so the nearest surviving
+    # ancestor is a/, not the repo root -- a boundary bug that stops one
+    # level too early (a/b, nonexistent) or overshoots to the repo root
+    # both diverge from the correct answer.
+    shutil.rmtree(repo / "a" / "b")
+    session = {"session_id": "vanished-parents-delete"}
+    patch = f"*** Delete File: {gone}\n"
+    env = {
+        "WRITING_CPP_TOUCH_STATE_DIR": str(tmp_path / "touch-state"),
+        "WRITING_CPP_TOUCH_CONTROL_DIR": str(tmp_path / "touch-control"),
+    }
+
+    post = _run_codex({**session, "tool_input": {"patch": patch}}, cwd=repo, env=env)
+    consumed = subprocess.run(
+        ["python3", str(_LEDGER), "consume", str(repo)],
+        input=json.dumps(session),
+        capture_output=True,
+        text=True,
+        env={**os.environ, "WRITING_CPP_HOOK_HOST": "codex", **env},
+    )
+
+    assert post.returncode == 0, f"stderr={post.stderr!r} stdout={post.stdout!r}"
+    assert consumed.returncode == 0, f"stderr={consumed.stderr!r}"
+    assert consumed.stdout.strip() == str((repo / "a").resolve())
+
+
+def test_duplicate_removed_paths_in_one_repo_leave_one_effective_marker(
+    tmp_path: Path,
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _BADFMT)
+    first = repo / "first.cpp"
+    second = repo / "second.cpp"
+    first.write_text("int f() { return 0; }\n", encoding="utf-8")
+    second.write_text("int g() { return 1; }\n", encoding="utf-8")
+    first.unlink()
+    second.unlink()
+    env, recipe_log = _stop_gate_env(tmp_path)
+    session = {"session_id": "duplicate-repo-delete"}
+    patch = (
+        f"*** Delete File: {first}\n"
+        f"*** Delete File: {second}\n"
+        f"*** Delete File: {first}\n"
+    )
+
+    post = _run_codex({**session, "tool_input": {"patch": patch}}, cwd=repo, env=env)
+    first_stop = _run_codex_stop(repo, session, env)
+    second_stop = _run_codex_stop(repo, session, env)
+
+    assert post.returncode == first_stop.returncode == second_stop.returncode == 0
+    assert recipe_log.read_text(encoding="utf-8") == "called"
+
+
+def test_shared_post_payload_preserves_session_id(tmp_path: Path) -> None:
+    target = tmp_path / "module.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    captured = tmp_path / "captured.json"
+    child = tmp_path / "capture.sh"
+    child.write_text(
+        f"#!/usr/bin/env bash\ncat > {shlex.quote(str(captured))}\n",
+        encoding="utf-8",
+    )
+    child.chmod(0o755)
+
+    result = _run_codex(
+        {"session_id": "codex-session", "tool_input": {"file_path": str(target)}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+
+    assert result.returncode == 0
+    assert (
+        json.loads(captured.read_text(encoding="utf-8"))["session_id"]
+        == "codex-session"
+    )
+
+
+@pytest.mark.parametrize(
+    "stdin_text",
+    ["{", "", "   ", "{}", '{"tool_input": {}}'],
+)
+def test_invalid_or_empty_input_is_silent(stdin_text: str) -> None:
+    result = _run_codex_raw(stdin_text)
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+def test_missing_post_body_is_silent(tmp_path: Path) -> None:
+    target = tmp_path / "module.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(tmp_path / "missing-hook")},
+    )
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+@requires_hook_toolchain
+def test_direct_file_path_emits_system_message(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _PEDANTIC)
+    target = repo / "src" / "greeter.cpp"
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=repo,
+    )
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert set(payload) == {"systemMessage"}
+    assert "modernize-use-nullptr" in payload["systemMessage"]
+    assert "hookSpecificOutput" not in payload
+
+
+def _fake_hook(tmp_path: Path, stdout: str, rc: int) -> Path:
+    hook = tmp_path / "fake-hook.sh"
+    hook.write_text(
+        f"#!/usr/bin/env bash\nprintf '%s' {shlex.quote(stdout)}\nexit {rc}\n",
+        encoding="utf-8",
+    )
+    hook.chmod(0o755)
+    return hook
+
+
+def _logging_hook(tmp_path: Path, *, call_log: Path, context: str) -> Path:
+    hook = tmp_path / "logging-hook.sh"
+    child_output = json.dumps({"hookSpecificOutput": {"additionalContext": context}})
+    hook.write_text(
+        "#!/usr/bin/env bash\n"
+        "cat >/dev/null\n"
+        f"printf 'call\\n' >> {shlex.quote(str(call_log))}\n"
+        f"printf '%s' {shlex.quote(child_output)}\n",
+        encoding="utf-8",
+    )
+    hook.chmod(0o755)
+    return hook
+
+
+def _capturing_hook(tmp_path: Path, *, call_log: Path, context: str) -> Path:
+    hook = tmp_path / "capturing-hook.sh"
+    program = (
+        "import json,sys; "
+        "value=json.load(sys.stdin); "
+        "path=value['tool_input']['file_path']; "
+        "stream=open(sys.argv[1], 'a', encoding='utf-8'); "
+        "stream.write(json.dumps(path) + '\\n'); "
+        "stream.close(); "
+        "print(json.dumps({'hookSpecificOutput': {'additionalContext': sys.argv[2]}}))"
+    )
+    hook.write_text(
+        "#!/usr/bin/env bash\n"
+        f"python3 -c {shlex.quote(program)} "
+        f"{shlex.quote(str(call_log))} {shlex.quote(context)}\n",
+        encoding="utf-8",
+    )
+    hook.chmod(0o755)
+    return hook
+
+
+def _context_hook(
+    tmp_path: Path,
+    *,
+    call_log: Path,
+    contexts: dict[str, str],
+) -> Path:
+    hook = tmp_path / "context-hook.sh"
+    lines = [
+        "#!/usr/bin/env bash",
+        "set -eu",
+        'payload="$(cat)"',
+        f"printf 'call\\n' >> {shlex.quote(str(call_log))}",
+        'case "$payload" in',
+    ]
+    for filename, context in contexts.items():
+        child_output = json.dumps(
+            {"hookSpecificOutput": {"additionalContext": context}}
+        )
+        lines.append(
+            f"  *{shlex.quote(filename)}*) printf '%s' {shlex.quote(child_output)} ;;"
+        )
+    lines.extend(["  *) exit 8 ;;", "esac"])
+    hook.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    hook.chmod(0o755)
+    return hook
+
+
+def test_duplicate_paths_call_child_once(tmp_path: Path) -> None:
+    target = tmp_path / "same.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    call_log = tmp_path / "calls.log"
+    child = _context_hook(
+        tmp_path,
+        call_log=call_log,
+        contexts={target.name: "ONLY"},
+    )
+    patch = f"*** Update File: {target}\n*** Update File: {target}\n"
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target), "patch": patch}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": "ONLY"}
+    assert call_log.read_text(encoding="utf-8").splitlines() == ["call"]
+
+
+def test_distinct_paths_combine_child_contexts(tmp_path: Path) -> None:
+    first = tmp_path / "first.cpp"
+    second = tmp_path / "second.cpp"
+    first.write_text("int f() { return 0; }\n", encoding="utf-8")
+    second.write_text("int g() { return 1; }\n", encoding="utf-8")
+    call_log = tmp_path / "calls.log"
+    child = _context_hook(
+        tmp_path,
+        call_log=call_log,
+        contexts={first.name: "FIRST", second.name: "SECOND"},
+    )
+    patch = f"*** Add File: {second}\n"
+    result = _run_codex(
+        {"tool_input": {"file_path": str(first), "patch": patch}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": "FIRST\n\n---\n\nSECOND"}
+    assert call_log.read_text(encoding="utf-8").splitlines() == ["call", "call"]
+
+
+def test_newline_in_cpp_path_is_one_child_record(tmp_path: Path) -> None:
+    target = tmp_path / "line\nbreak.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    call_log = tmp_path / "calls.log"
+    child = _logging_hook(tmp_path, call_log=call_log, context="ONE")
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": "ONE"}
+    assert call_log.read_text(encoding="utf-8").splitlines() == ["call"]
+
+
+@pytest.mark.parametrize("filename", [" leading.cpp", '"leading.cpp'])
+def test_direct_file_path_preserves_leading_characters(
+    tmp_path: Path, filename: str
+) -> None:
+    target = tmp_path / filename
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    call_log = tmp_path / "paths.jsonl"
+    child = _capturing_hook(tmp_path, call_log=call_log, context="EXACT")
+    result = _run_codex(
+        {"tool_input": {"file_path": filename}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": "EXACT"}
+    captured = [
+        json.loads(line) for line in call_log.read_text(encoding="utf-8").splitlines()
+    ]
+    assert captured == [str(target.resolve())]
+
+
+def test_logical_nul_in_child_context_round_trips(tmp_path: Path) -> None:
+    target = tmp_path / "module.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    context = "LEFT\u0000RIGHT"
+    child_output = json.dumps({"hookSpecificOutput": {"additionalContext": context}})
+    child = _fake_hook(tmp_path, child_output, 0)
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": context}
+    assert "---" not in json.loads(result.stdout)["systemMessage"]
+
+
+def test_large_child_context_does_not_use_process_argv(tmp_path: Path) -> None:
+    target = tmp_path / "module.cpp"
+    target.write_text("int f() { return 0; }\n", encoding="utf-8")
+    context = "X" * (300 * 1024)
+    child_output = json.dumps({"hookSpecificOutput": {"additionalContext": context}})
+    child = _fake_hook(tmp_path, child_output, 0)
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=tmp_path,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert json.loads(result.stdout) == {"systemMessage": context}
+
+
+@pytest.mark.parametrize(("stdout", "rc"), [("{", 0), ("child failed", 9)])
+def test_codex_post_child_failure_is_silent(
+    tmp_path: Path, stdout: str, rc: int
+) -> None:
+    repo = _make_opt_in_repo(tmp_path, _PEDANTIC)
+    target = repo / "src" / "greeter.cpp"
+    child = _fake_hook(tmp_path, stdout, rc)
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=repo,
+        env={"WRITING_CPP_POST_BODY": str(child)},
+    )
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+def test_codex_post_parser_failure_is_silent(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _PEDANTIC)
+    target = repo / "src" / "greeter.cpp"
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=repo,
+        env={"WRITING_CPP_PYTHON": str(tmp_path / "missing-python")},
+    )
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+def _failing_parser(tmp_path: Path) -> Path:
+    parser = tmp_path / "failing-python"
+    parser.write_text(
+        '#!/usr/bin/env bash\nif [ "${1:-}" = --version ]; then exit 0; fi\nexit 7\n',
+        encoding="utf-8",
+    )
+    parser.chmod(0o755)
+    return parser
+
+
+def test_codex_post_available_parser_failure_is_silent(tmp_path: Path) -> None:
+    repo = _make_opt_in_repo(tmp_path, _PEDANTIC)
+    target = repo / "src" / "greeter.cpp"
+    result = _run_codex(
+        {"tool_input": {"file_path": str(target)}},
+        cwd=repo,
+        env={"WRITING_CPP_PYTHON": str(_failing_parser(tmp_path))},
+    )
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+BEGIN = "# writing-cpp gate begin"
+END = "# writing-cpp gate end"
+
+
+def _rendered_legacy_block() -> str:
+    template = (PLUGIN_DIR / "hooks" / "codex" / "managed_block.toml").read_text(
+        encoding="utf-8"
+    )
+    return template.replace("__PLUGIN_ROOT__", str(PLUGIN_DIR))
+
+
+def _append_block(text: str, block: str) -> str:
+    separator = (
+        ""
+        if not text or text.endswith("\n\n")
+        else ("\n" if text.endswith("\n") else "\n\n")
+    )
+    return f"{text}{separator}{block}"
+
+
+def _run_installer(config: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            "bash",
+            str(_INSTALL),
+            "--plugin-root",
+            str(PLUGIN_DIR),
+            "--config",
+            str(config),
+            *arguments,
+        ],
+        capture_output=True,
+        text=True,
+        env=os.environ.copy(),
+    )
+
+
+@pytest.mark.parametrize("mode", [(), ("--uninstall",)])
+def test_migration_absent_file_does_not_create_config(
+    tmp_path: Path, mode: tuple[str, ...]
+) -> None:
+    config = tmp_path / "missing-parent" / "config.toml"
+    result = _run_installer(config, *mode)
+    assert result.returncode == 0
+    assert not config.exists()
+    assert not config.parent.exists()
+
+
+def test_rollback_absent_file_creates_exact_legacy_block(tmp_path: Path) -> None:
+    config = tmp_path / "config.toml"
+    result = _run_installer(config, "--rollback")
+    assert result.returncode == 0
+    assert config.read_text(encoding="utf-8") == _rendered_legacy_block()
+
+
+def test_installer_escapes_unusual_plugin_root(tmp_path: Path) -> None:
+    unusual_root = tmp_path / 'plugin "quoted"\nline-🧪'
+    unusual_root.mkdir()
+    config = tmp_path / "config.toml"
+    result = subprocess.run(
+        [
+            "bash",
+            str(_INSTALL),
+            "--plugin-root",
+            str(unusual_root),
+            "--config",
+            str(config),
+            "--rollback",
+        ],
+        capture_output=True,
+        text=True,
+        env=os.environ.copy(),
+    )
+    assert result.returncode == 0
+    tomllib.loads(config.read_text(encoding="utf-8"))
+
+
+# The five plain metacharacter fragments plus one complete command
+# substitution payload -- the same list the Grok installer tests use.
+_SHELL_METACHARACTER_FRAGMENTS = [
+    'has "double" quotes and a space',
+    "has 'single' quotes",
+    "has a $DOLLAR token",
+    "has a $(touch INJECTED) substitution",
+    "has a `touch INJECTED` backtick",
+    "has a \\ backslash",
+]
+
+
+@pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
+def test_installer_command_is_shell_safe_for_metacharacter_roots(
+    tmp_path: Path, fragment: str
+) -> None:
+    """The legacy config block's command must survive any plugin root a
+    filesystem permits: shlex-splitting it must yield exactly
+    ["bash", <script path>], for both the PostToolUse and Stop entries.
+    """
+    plugin_root = tmp_path / fragment
+    plugin_root.mkdir()
+    config = tmp_path / "config.toml"
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(_INSTALL),
+            "--plugin-root",
+            str(plugin_root),
+            "--config",
+            str(config),
+            "--rollback",
+        ],
+        capture_output=True,
+        text=True,
+        env=os.environ.copy(),
+    )
+
+    assert result.returncode == 0, result.stderr
+    data = tomllib.loads(config.read_text(encoding="utf-8"))
+    for hook_name, script in (
+        ("PostToolUse", "codex_post_edit.sh"),
+        ("Stop", "codex_coarse_check.sh"),
+    ):
+        command = data["hooks"][hook_name][0]["hooks"][0]["command"]
+        assert shlex.split(command) == [
+            "bash",
+            f"{plugin_root}/hooks/common/{script}",
+        ]
+
+
+@pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
+def test_installer_command_does_not_execute_shell_metacharacters_in_plugin_root(
+    tmp_path: Path, fragment: str
+) -> None:
+    """A plugin root is attacker-influenced. The legacy config block's
+    command must never be able to run a shell command via the installed
+    PostToolUse or Stop entries. shlex.split (the sibling test above) is
+    only a Python approximation of shell word splitting; running the
+    installed command through bash -c is what actually proves safety.
+    """
+    marker = tmp_path / "INJECTED"
+    plugin_root = tmp_path / fragment
+    plugin_root.mkdir()
+    config = tmp_path / "config.toml"
+
+    result = subprocess.run(
+        [
+            "bash",
+            str(_INSTALL),
+            "--plugin-root",
+            str(plugin_root),
+            "--config",
+            str(config),
+            "--rollback",
+        ],
+        capture_output=True,
+        text=True,
+        env=os.environ.copy(),
+    )
+    assert result.returncode == 0, result.stderr
+
+    data = tomllib.loads(config.read_text(encoding="utf-8"))
+    for hook_name in ("PostToolUse", "Stop"):
+        command = data["hooks"][hook_name][0]["hooks"][0]["command"]
+        subprocess.run(
+            ["bash", "-c", command], capture_output=True, text=True, cwd=tmp_path
+        )
+        assert not marker.exists(), f"{hook_name} command executed injected shell code"
+
+
+def _state_text(state: str) -> str | None:
+    block = _rendered_legacy_block()
+    states = {
+        "absent-file": None,
+        "absent-block": 'model = "x"\n',
+        "valid-block": f'model = "x"\n{block}theme = "dark"\n',
+        "duplicate-begin": f"{BEGIN}\n{BEGIN}\n{END}\n",
+        "duplicate-end": f"{BEGIN}\n{END}\n{END}\n",
+        "begin-only": f"{BEGIN}\n",
+        "end-only": f"{END}\n",
+        "reversed": f"{END}\n{BEGIN}\n",
+        "marker-like": f'note = "{BEGIN} and {END}"\n# prefix {BEGIN}\n',
+    }
+    return states[state]
+
+
+@pytest.mark.parametrize("mode", ["normal", "uninstall", "rollback"])
+@pytest.mark.parametrize(
+    "state",
+    [
+        "absent-file",
+        "absent-block",
+        "valid-block",
+        "duplicate-begin",
+        "duplicate-end",
+        "begin-only",
+        "end-only",
+        "reversed",
+        "marker-like",
+    ],
+)
+def test_migration_state_matrix(tmp_path: Path, mode: str, state: str) -> None:
+    config = tmp_path / "config.toml"
+    before_text = _state_text(state)
+    if before_text is not None:
+        config.write_text(before_text, encoding="utf-8")
+        config.chmod(0o640)
+    arguments = {
+        "normal": (),
+        "uninstall": ("--uninstall",),
+        "rollback": ("--rollback",),
+    }[mode]
+
+    result = _run_installer(config, *arguments)
+
+    invalid = state in {
+        "duplicate-begin",
+        "duplicate-end",
+        "begin-only",
+        "end-only",
+        "reversed",
+    }
+    if invalid:
+        assert result.returncode != 0
+        assert config.read_text(encoding="utf-8") == before_text
+        assert stat.S_IMODE(config.stat().st_mode) == 0o640
+        assert list(config.parent.glob(f".{config.name}.*.tmp")) == []
+        return
+    assert result.returncode == 0
+    if mode != "rollback":
+        if state == "absent-file":
+            assert not config.exists()
+        elif state == "valid-block":
+            assert config.read_text(encoding="utf-8") == (
+                'model = "x"\ntheme = "dark"\n'
+            )
+        else:
+            assert config.read_text(encoding="utf-8") == before_text
+    elif state == "absent-file":
+        assert config.read_text(encoding="utf-8") == _rendered_legacy_block()
+    elif state in {"absent-block", "marker-like"}:
+        assert config.read_text(encoding="utf-8") == _append_block(
+            before_text or "", _rendered_legacy_block()
+        )
+    else:
+        assert config.read_text(encoding="utf-8") == (
+            'model = "x"\n' + _rendered_legacy_block() + 'theme = "dark"\n'
+        )
+    if before_text is not None:
+        assert stat.S_IMODE(config.stat().st_mode) == 0o640
+
+
+@pytest.mark.parametrize("mode", [(), ("--uninstall",), ("--rollback",)])
+def test_migration_preserves_crlf_outside_exact_markers(
+    tmp_path: Path, mode: tuple[str, ...]
+) -> None:
+    config = tmp_path / "config.toml"
+    block = _rendered_legacy_block().replace("\n", "\r\n")
+    before = f'model = "x"\r\n{block}theme = "dark"\r\n'.encode()
+    config.write_bytes(before)
+    config.chmod(0o640)
+
+    result = _run_installer(config, *mode)
+
+    assert result.returncode == 0
+    if mode == ("--rollback",):
+        expected = (
+            b'model = "x"\r\n'
+            + _rendered_legacy_block().encode()
+            + b'theme = "dark"\r\n'
+        )
+    else:
+        expected = b'model = "x"\r\ntheme = "dark"\r\n'
+    assert config.read_bytes() == expected
+    assert stat.S_IMODE(config.stat().st_mode) == 0o640
+
+
+@pytest.mark.parametrize(
+    ("before", "separator"),
+    [
+        ("", ""),
+        ('model = "x"', "\n\n"),
+        ('model = "x"\n', "\n"),
+        ('model = "x"\n\n', ""),
+    ],
+)
+def test_rollback_appends_only_required_newlines(
+    tmp_path: Path, before: str, separator: str
+) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(before, encoding="utf-8")
+
+    result = _run_installer(config, "--rollback")
+
+    assert result.returncode == 0
+    assert config.read_text(encoding="utf-8") == (
+        before + separator + _rendered_legacy_block()
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "separator"),
+    [
+        (b'model = "x"\r\n', b"\n"),
+        (b'model = "x"\r\n\r\n', b""),
+        (b'model = "x"\n\r\n', b""),
+    ],
+)
+def test_rollback_counts_crlf_as_one_logical_line_ending(
+    tmp_path: Path, before: bytes, separator: bytes
+) -> None:
+    config = tmp_path / "config.toml"
+    config.write_bytes(before)
+
+    result = _run_installer(config, "--rollback")
+
+    assert result.returncode == 0
+    assert config.read_bytes() == (
+        before + separator + _rendered_legacy_block().encode("utf-8")
+    )
+
+
+@pytest.mark.parametrize("mode", [(), ("--uninstall",), ("--rollback",)])
+@pytest.mark.parametrize("dangling", [False, True])
+def test_migration_rejects_symlink_config_without_mutation(
+    tmp_path: Path, mode: tuple[str, ...], dangling: bool
+) -> None:
+    target = tmp_path / "target.toml"
+    target_bytes = b'model = "target"\n'
+    if not dangling:
+        target.write_bytes(target_bytes)
+        target.chmod(0o640)
+    config = tmp_path / "config.toml"
+    config.symlink_to(target)
+    link_target = config.readlink()
+
+    result = _run_installer(config, *mode)
+
+    assert result.returncode != 0
+    assert config.is_symlink()
+    assert config.readlink() == link_target
+    if dangling:
+        assert not target.exists()
+    else:
+        assert target.read_bytes() == target_bytes
+        assert stat.S_IMODE(target.stat().st_mode) == 0o640
+    assert list(config.parent.glob(f".{config.name}.*.tmp")) == []
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ("--config", "--rollback"),
+        ("--config",),
+        ("--plugin-root", "--rollback"),
+        ("--plugin-root",),
+        ("--rollback", "--uninstall"),
+        ("--uninstall", "--rollback"),
+        ("--rollback", "--rollback", "--uninstall"),
+        ("--uninstall", "--uninstall", "--rollback"),
+        ("--unknown",),
+    ],
+)
+def test_migration_rejects_invalid_arguments_without_writing(
+    tmp_path: Path, arguments: tuple[str, ...]
+) -> None:
+    config = tmp_path / "config.toml"
+    before = b'model = "unchanged"\n'
+    config.write_bytes(before)
+    config.chmod(0o640)
+
+    result = _run_installer(config, *arguments)
+
+    assert result.returncode != 0
+    assert config.read_bytes() == before
+    assert stat.S_IMODE(config.stat().st_mode) == 0o640
+    assert list(config.parent.glob(f".{config.name}.*.tmp")) == []
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ("--config", "--rollback"),
+        ("--config",),
+        ("--plugin-root", "--rollback"),
+        ("--plugin-root",),
+        ("--rollback", "--uninstall"),
+        ("--uninstall", "--rollback"),
+        ("--rollback", "--rollback", "--uninstall"),
+        ("--uninstall", "--uninstall", "--rollback"),
+        ("--unknown",),
+    ],
+)
+def test_migration_argument_errors_do_not_create_parent(
+    tmp_path: Path, arguments: tuple[str, ...]
+) -> None:
+    config = tmp_path / "missing-parent" / "config.toml"
+
+    result = _run_installer(config, *arguments)
+
+    assert result.returncode != 0
+    assert not config.parent.exists()
+
+
+@pytest.mark.parametrize("mode", [(), ("--uninstall",), ("--rollback",)])
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x85"])
+def test_migration_does_not_treat_unicode_separator_as_line_ending(
+    tmp_path: Path, mode: tuple[str, ...], separator: str
+) -> None:
+    config = tmp_path / "config.toml"
+    before = (
+        f"# marker-like{separator}{BEGIN}\n# marker-like{separator}{END}\n"
+    ).encode()
+    config.write_bytes(before)
+
+    result = _run_installer(config, *mode)
+
+    assert result.returncode == 0
+    expected = (
+        before
+        if mode != ("--rollback",)
+        else before + b"\n" + _rendered_legacy_block().encode("utf-8")
+    )
+    assert config.read_bytes() == expected
+
+
+def _multiline_marker_text(kind: str, newline: str) -> str:
+    delimiters = {
+        "basic": ('note = """', '"""'),
+        "basic-escaped": ('note = """', '"""'),
+        "literal": ("note = '''", "'''"),
+    }
+    opening, closing = delimiters[kind]
+    lines = [opening, "inside"]
+    if kind == "basic-escaped":
+        lines.append('escaped delimiter: \\"""')
+    lines.extend([BEGIN, END, closing])
+    return newline.join(lines) + newline
+
+
+@pytest.mark.parametrize("mode", ["normal", "uninstall", "rollback"])
+@pytest.mark.parametrize("real_block", [False, True])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+@pytest.mark.parametrize("kind", ["basic", "basic-escaped", "literal"])
+def test_migration_ignores_exact_markers_inside_multiline_strings(
+    tmp_path: Path,
+    mode: str,
+    real_block: bool,
+    newline: str,
+    kind: str,
+) -> None:
+    config = tmp_path / "config.toml"
+    string_text = _multiline_marker_text(kind, newline)
+    block = _rendered_legacy_block().replace("\n", newline)
+    before = (string_text + (block if real_block else "")).encode()
+    config.write_bytes(before)
+    config.chmod(0o640)
+    arguments = {
+        "normal": (),
+        "uninstall": ("--uninstall",),
+        "rollback": ("--rollback",),
+    }[mode]
+
+    result = _run_installer(config, *arguments)
+
+    assert result.returncode == 0, result.stderr
+    if mode != "rollback":
+        expected = string_text.encode()
+    elif real_block:
+        expected = string_text.encode() + _rendered_legacy_block().encode()
+    else:
+        expected = string_text.encode() + b"\n" + _rendered_legacy_block().encode()
+    assert config.read_bytes() == expected
+    assert stat.S_IMODE(config.stat().st_mode) == 0o640
+
+
+@pytest.mark.parametrize("mode", [(), ("--uninstall",), ("--rollback",)])
+def test_migration_rejects_unclosed_multiline_string_without_writing(
+    tmp_path: Path, mode: tuple[str, ...]
+) -> None:
+    config = tmp_path / "config.toml"
+    before = f'note = """\n{BEGIN}\n{END}\n'.encode()
+    config.write_bytes(before)
+    config.chmod(0o640)
+
+    result = _run_installer(config, *mode)
+
+    assert result.returncode != 0
+    assert config.read_bytes() == before
+    assert stat.S_IMODE(config.stat().st_mode) == 0o640
+    assert list(config.parent.glob(f".{config.name}.*.tmp")) == []

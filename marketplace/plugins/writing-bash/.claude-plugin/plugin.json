@@ -1,0 +1,7 @@
+{
+  "name": "writing-bash",
+  "version": "0.1.0",
+  "description": "Strict Bash conventions, static shell classification, and the mandatory gate.",
+  "author": { "name": "Agentic Writing Code Contributors" },
+  "skills": "./skills/"
+}

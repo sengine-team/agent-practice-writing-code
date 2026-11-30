@@ -1,0 +1,11 @@
+[package]
+name = "lints_table_no_pedantic_key_crate"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints.clippy]
+must-use-candidate = { level = "allow", priority = 0 }

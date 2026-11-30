@@ -1,0 +1,108 @@
+# Shipped default from the writing-cpp plugin, measured on a 48-defect corpus (clang-tidy 22.1.8).
+# A project's own .clang-tidy wins over this file; the gate uses it only for files with no config.
+# Enable-group-then-subtract baseline: 10 wildcard check groups and 4 named google- checks on,
+# minus the 38 checks below, each cut for the stated reason. WarningsAsErrors makes every
+# finding fail the run. Do not subtract a check to pass the gate; fix the code, or suppress one
+# line with NOLINT(check): reason.
+#
+# Subtracted checks and why (a YAML block scalar cannot hold comments, so the reasons sit here):
+#   -bugprone-easily-swappable-parameters: fires on any (double, double) constructor; only strong types fix it, so it pushes suppression
+#   -bugprone-switch-missing-default-case: asks for a default: that turns off -Wswitch exhaustiveness, which caught the missing enum case
+#   -clang-analyzer-optin.performance.Padding: reports struct padding, a size hint and not a defect
+#   -concurrency-mt-unsafe: flags every getenv and strerror; wrong for single-threaded programs, enable it for services
+#   -cppcoreguidelines-avoid-c-arrays: 57 hits in fmt; constexpr tables and C interop need arrays, bounds are covered by -Warray-bounds and the sanitizers
+#   -cppcoreguidelines-avoid-const-or-ref-data-members: reference members are legitimate in views and adapters; the one corpus catch lost (d37), ASan covers it
+#   -cppcoreguidelines-avoid-do-while: blocks the do { } while (0) macro idiom
+#   -cppcoreguidelines-avoid-magic-numbers: 311 hits in fmt and fires on every literal in tests
+#   -cppcoreguidelines-macro-usage: platform and logging macros are unavoidable (43 hits in fmt)
+#   -cppcoreguidelines-pro-bounds-array-to-pointer-decay: fires on every string literal passed to a const char* (59 hits in fmt)
+#   -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access: fires on every operator[], including each gtest top[0]; pure style
+#   -cppcoreguidelines-pro-bounds-constant-array-index: raw-array indexing; -Warray-bounds and the sanitizers catch the real bug
+#   -cppcoreguidelines-pro-bounds-pointer-arithmetic: 151 hits in fmt and it forces a suppression in main(argc, argv); C APIs need pointers
+#   -cppcoreguidelines-pro-type-reinterpret-cast: binary, FFI and game code needs it; the INVARIANT comment rule covers each use
+#   -cppcoreguidelines-pro-type-union-access: 35 hits in fmt; low-level code needs unions
+#   -cppcoreguidelines-pro-type-vararg: flags snprintf calls; -Wformat=2 is the real safety net
+#   -misc-confusable-identifiers: quadratic in the number of identifiers, so slow
+#   -misc-header-include-cycle: project-wide, slow and needs per-project tuning
+#   -misc-no-recursion: recursion is legitimate
+#   -misc-use-anonymous-namespace: opposes static; misc-use-internal-linkage stays on and accepts either
+#   -modernize-avoid-c-arrays: same reason as cppcoreguidelines-avoid-c-arrays
+#   -modernize-use-designated-initializers: 93 hits in fmt; style and not a defect
+#   -modernize-use-nodiscard: fires on every const getter; put [[nodiscard]] on error-returning API by rule instead
+#   -modernize-use-trailing-return-type: fires on every function; style
+#   -performance-enum-size: suggests : uint8_t on every enum
+#   -portability-avoid-pragma-once: #pragma once is accepted by every targeted compiler
+#   -readability-avoid-nested-conditional-operator: style, no corpus defect
+#   -readability-convert-member-functions-to-static: breaks API evolution and fires on virtual-adjacent code
+#   -readability-enum-initial-value: style, no corpus defect
+#   -readability-identifier-length: 360 hits in fmt; flags i, n and lambda arguments
+#   -readability-identifier-naming: needs a project naming config; add one per repo
+#   -readability-implicit-bool-conversion: flags if (ptr) and C API results
+#   -readability-magic-numbers: same reason as cppcoreguidelines-avoid-magic-numbers
+#   -readability-math-missing-parentheses: style, no corpus defect
+#   -readability-named-parameter: style, no corpus defect
+#   -readability-qualified-auto: style, no corpus defect
+#   -readability-uppercase-literal-suffix: style, no corpus defect
+#   -readability-use-concise-preprocessor-directives: style, no corpus defect
+#
+# Kept on purpose, relax first if a repo's existing code makes them noisy:
+#   readability-braces-around-statements, misc-const-correctness.
+---
+Checks: >
+  -*,
+  bugprone-*, cert-*, clang-analyzer-*, concurrency-*, cppcoreguidelines-*,
+  google-build-using-namespace, google-default-arguments, google-explicit-constructor,
+  google-global-names-in-headers, misc-*, modernize-*, performance-*, portability-*,
+  readability-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-switch-missing-default-case,
+  -clang-analyzer-optin.performance.Padding,
+  -concurrency-mt-unsafe,
+  -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  -cppcoreguidelines-avoid-do-while,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-vararg,
+  -misc-confusable-identifiers,
+  -misc-header-include-cycle,
+  -misc-no-recursion,
+  -misc-use-anonymous-namespace,
+  -modernize-avoid-c-arrays,
+  -modernize-use-designated-initializers,
+  -modernize-use-nodiscard,
+  -modernize-use-trailing-return-type,
+  -performance-enum-size,
+  -portability-avoid-pragma-once,
+  -readability-avoid-nested-conditional-operator,
+  -readability-convert-member-functions-to-static,
+  -readability-enum-initial-value,
+  -readability-identifier-length,
+  -readability-identifier-naming,
+  -readability-implicit-bool-conversion,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+  -readability-named-parameter,
+  -readability-qualified-auto,
+  -readability-uppercase-literal-suffix,
+  -readability-use-concise-preprocessor-directives
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'
+ExcludeHeaderFilterRegex: '(^|/)(build[^/]*|_deps|third_party|vendor|external)/'
+SystemHeaders: false
+FormatStyle: file
+CheckOptions:
+  cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  readability-function-cognitive-complexity.Threshold: 25
+  readability-function-cognitive-complexity.IgnoreMacros: true
+  bugprone-empty-catch.IgnoreCatchWithKeywords: 'TODO;FIXME;expected'
+  readability-braces-around-statements.ShortStatementLines: 0
+...

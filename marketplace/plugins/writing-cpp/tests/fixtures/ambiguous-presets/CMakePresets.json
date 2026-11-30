@@ -1,0 +1,15 @@
+{
+  "version": 6,
+  "configurePresets": [
+    { "name": "debug", "generator": "Ninja", "binaryDir": "${sourceDir}/build/debug" },
+    { "name": "release", "generator": "Ninja", "binaryDir": "${sourceDir}/build/release" }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" }
+  ]
+}

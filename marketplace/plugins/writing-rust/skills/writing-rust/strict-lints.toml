@@ -1,0 +1,45 @@
+# Paste this table into your crate's Cargo.toml. It is NOT a clippy.toml.
+# clippy.toml sets configuration thresholds and cannot express lint levels at all.
+#
+# One of those thresholds matters a lot here: clippy defaults `avoid-breaking-exported-api =
+# true`, and that default silences 15 of the lints this table enables, specifically on a
+# crate's public items -- among them `vec_box`, `option_option`, `redundant_allocation`, and
+# `unnecessary_wraps`. This table cannot turn that back on; the key is a threshold, not a lint
+# level, so it belongs in a project's own clippy.toml, a separate file this table does not
+# touch. See docs/measurements/2026-08-21-clippy-levels.md for the full 15-lint
+# list and how it was measured, and rust-api.md for the mechanism and how a project restores
+# that coverage by setting `avoid-breaking-exported-api = false` in its own clippy.toml.
+#
+# Each allow entry cites its reason in docs/measurements/2026-08-21-clippy-levels.md.
+#
+# The reason lives as a comment on the line directly above its entry, never as a key inside
+# the entry's own table. Cargo's `[lints]` table recognizes only `level` and `priority` --
+# adding a third `reason` key there does not fail a build, but it does print a permanent
+# `unused manifest key` warning on every single build of every crate that pastes this table
+# into its own Cargo.toml, forever. Measured directly: pasting an earlier version of this file
+# that carried `reason` inline produced exactly that warning, twice, against a fresh crate.
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# docs/measurements/2026-08-21-clippy-levels.md: fired on 15 of the 17 corpus
+# functions in every pedantic-or-above run and is recorded there as corpus-wide noise, excluded
+# from every defect's attribution because it flags nearly any small, side-effect-free function
+# rather than anything this skill tells you to fix. Confirmed again here: it also fires on a
+# two-line `pub fn add` fixture crate with no defect in it at all, and it forces an unnatural
+# `#[must_use]` onto plain documentation examples.
+# reason: fires on nearly every small, side-effect-free function; docs/measurements/2026-08-21-clippy-levels.md records it as corpus-wide noise excluded from every defect's attribution
+must-use-candidate = { level = "allow", priority = 0 }
+
+# This plugin's own SKILL.md (section 4, item 3) states an absolute rule: every `unsafe` block
+# carries a `// SAFETY:` comment naming the invariant it upholds. clippy::undocumented_unsafe_blocks
+# is this table's first entry from clippy's `restriction` group rather than `pedantic`, because
+# that is where the lint lives. Enabling it does not fully back the rule above: it checks only
+# that a comment shaped like a safety comment exists directly before the block, never that the
+# comment names the right invariant, or any invariant at all. A comment reading "// SAFETY: trust
+# me, this works." satisfies this lint exactly as well as a comment naming the real invariant
+# does. It still earns its place here because the omission case -- a block with no safety comment
+# at all -- is the one a fast refactor produces, and this lint fails a build the moment that
+# happens instead of leaving it to a reviewer to notice.
+# reason: restriction-group, presence-only: catches a missing `// SAFETY:`-shaped comment before an unsafe block but cannot judge whether the comment names the right invariant
+undocumented-unsafe-blocks = { level = "warn", priority = 0 }

@@ -1,0 +1,18 @@
+# Shipped default from the writing-cpp plugin, a sample style for a new project.
+# The gate never applies it to a project that has no .clang-format of its own; copy it to the
+# project root as .clang-format to adopt it.
+---
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+BreakBeforeBraces: Attach
+IncludeBlocks: Regroup
+PointerAlignment: Left
+SortIncludes: CaseSensitive
+Standard: Latest
+...

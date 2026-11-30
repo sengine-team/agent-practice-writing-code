@@ -1,0 +1,236 @@
+{
+ "d01_dangling_string_view": {
+  "modernize-return-braced-init-list,-warnings-as-errors": 1,
+  "bugprone-dangling-handle,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d02_use_after_move": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-use-after-move,-warnings-as-errors": 1
+ },
+ "d03_missing_virtual_dtor": {
+  "cppcoreguidelines-virtual-class-destructor,-warnings-as-errors": 2,
+  "misc-use-internal-linkage,-warnings-as-errors": 3,
+  "cppcoreguidelines-special-member-functions,-warnings-as-errors": 1,
+  "cppcoreguidelines-owning-memory,-warnings-as-errors": 1
+ },
+ "d04_implicit_narrowing": {
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "bugprone-narrowing-conversions,cppcoreguidelines-narrowing-conversions,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d05_sign_compare": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d06_unchecked_optional": {
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-unchecked-optional-access,-warnings-as-errors": 1
+ },
+ "d07_slicing": {
+  "misc-use-internal-linkage,-warnings-as-errors": 3,
+  "performance-unnecessary-value-param,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "cppcoreguidelines-slicing,-warnings-as-errors": 2
+ },
+ "d08_raw_owning_new": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2,
+  "cppcoreguidelines-owning-memory,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "clang-analyzer-cplusplus.NewDeleteLeaks,-warnings-as-errors": 1
+ },
+ "d09_cstyle_cast": {
+  "modernize-avoid-c-style-cast,-warnings-as-errors": 1,
+  "cppcoreguidelines-pro-type-cstyle-cast,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d10_discarded_remove": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-unused-return-value,-warnings-as-errors": 1,
+  "modernize-use-ranges,-warnings-as-errors": 1
+ },
+ "d11_ignored_error_code": {
+  "cppcoreguidelines-owning-memory,-warnings-as-errors": 2,
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "cert-err33-c,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d12_iterator_invalidation": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d13_data_race": {
+  "cppcoreguidelines-avoid-non-const-global-variables,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 2
+ },
+ "d14_shadowing": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 2,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d15_fallthrough": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d16_uninit_member": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2,
+  "cppcoreguidelines-pro-type-member-init,-warnings-as-errors": 1,
+  "modernize-use-equals-default,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "clang-analyzer-core.uninitialized.UndefReturn,-warnings-as-errors": 1
+ },
+ "d17_return_local_ref": {
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "clang-analyzer-core.StackAddressEscape,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d18_dangling_ref_max": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "readability-isolate-declaration,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d19_manual_lock_early_return": {
+  "cppcoreguidelines-avoid-non-const-global-variables,-warnings-as-errors": 2,
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d20_switch_missing_enum": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2
+ },
+ "d21_lambda_ref_escapes": {
+  "clang-analyzer-core.StackAddressEscape,-warnings-as-errors": 2,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d22_pass_by_value_copy": {
+  "misc-include-cleaner,-warnings-as-errors": 1,
+  "performance-unnecessary-value-param,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d23_const_cast_write": {
+  "cppcoreguidelines-pro-type-const-cast,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d24_signed_overflow": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d25_array_oob": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d26_float_to_double": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d27_memcpy_nontrivial": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-undefined-memory-manipulation,-warnings-as-errors": 2,
+  "bugprone-sizeof-container,-warnings-as-errors": 1
+ },
+ "d28_swallowed_exception": {
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-empty-catch,-warnings-as-errors": 1
+ },
+ "d29_rule_of_three": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2,
+  "cppcoreguidelines-special-member-functions,-warnings-as-errors": 1,
+  "clang-analyzer-cplusplus.NewDelete,-warnings-as-errors": 1
+ },
+ "d30_pessimizing_move": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d31_missing_override": {
+  "misc-use-internal-linkage,-warnings-as-errors": 3,
+  "cppcoreguidelines-explicit-virtual-functions,modernize-use-override,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d32_virtual_hidden_by_signature": {
+  "misc-use-internal-linkage,-warnings-as-errors": 3,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d33_atoi": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "bugprone-unchecked-string-to-number-conversion,cert-err34-c,-warnings-as-errors": 1
+ },
+ "d34_virtual_call_in_ctor": {
+  "misc-use-internal-linkage,-warnings-as-errors": 3,
+  "clang-analyzer-optin.cplusplus.VirtualCall,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d35_null_deref_after_check": {
+  "readability-non-const-parameter,-warnings-as-errors": 1,
+  "clang-analyzer-core.NullDereference,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d36_use_after_free": {
+  "misc-include-cleaner,-warnings-as-errors": 1,
+  "readability-non-const-parameter,-warnings-as-errors": 1,
+  "cppcoreguidelines-owning-memory,-warnings-as-errors": 2,
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "clang-analyzer-cplusplus.NewDelete,-warnings-as-errors": 1
+ },
+ "d37_ref_member_to_temp": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d38_assign_in_condition": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "clang-analyzer-deadcode.DeadStores,-warnings-as-errors": 1,
+  "bugprone-assignment-in-if-condition,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d39_string_literal_compare": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d40_integer_division": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "bugprone-integer-division,-warnings-as-errors": 1
+ },
+ "d41_move_const": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "performance-move-const-arg,-warnings-as-errors": 1
+ },
+ "d42_range_for_copy": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1,
+  "performance-for-range-copy,-warnings-as-errors": 1,
+  "readability-braces-around-statements,-warnings-as-errors": 1
+ },
+ "d43_member_init_order": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2,
+  "cppcoreguidelines-use-default-member-init,modernize-use-default-member-init,-warnings-as-errors": 1,
+  "clang-analyzer-core.uninitialized.Assign,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ },
+ "d44_shared_ptr_cycle": {
+  "misc-use-internal-linkage,-warnings-as-errors": 2
+ },
+ "d45_format_string": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "clang-analyzer-nullability.NullPassedToNonnull,-warnings-as-errors": 1,
+  "clang-analyzer-optin.taint.GenericTaint,-warnings-as-errors": 1,
+  "cert-err33-c,-warnings-as-errors": 1
+ },
+ "d46_strcpy_overflow": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "clang-analyzer-security.insecureAPI.strcpy,-warnings-as-errors": 1
+ },
+ "d47_exception_escapes_noexcept": {
+  "readability-braces-around-statements,-warnings-as-errors": 1,
+  "bugprone-exception-escape,-warnings-as-errors": 1,
+  "misc-use-internal-linkage,-warnings-as-errors": 1
+ },
+ "d48_float_equality": {
+  "misc-use-internal-linkage,-warnings-as-errors": 1,
+  "misc-const-correctness,-warnings-as-errors": 1
+ }
+}

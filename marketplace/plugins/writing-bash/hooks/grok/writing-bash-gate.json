@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "write|search_replace|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash __PLUGIN_ROOT__/hooks/common/grok_post_edit.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash __PLUGIN_ROOT__/hooks/common/grok_coarse_check.sh",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+package_role = "app" # ui-lib | app | feature-lib | node-tool
+
+[runtime]
+kind = "vite" # vite | node | library | other
+
+[ui]
+framework = "react"
+design_system = "@example/ui"
+router = "react-router"
+router_mode = "framework" # declarative | data | framework
+
+[state]
+server = "tanstack-query"
+workflow = "xstate"
+client_legacy = "zustand"
+
+[validation]
+runtime = "zod"
+
+[test]
+runner = "vitest"
+ui = "testing-library"
+
+[gate]
+# A named Makefile must define lint, typecheck, and test in this same file.
+# It may also define format. Missing required targets make the config incomplete.
+# simultaneous *_script keys also make this Makefile config incomplete.
+makefile = "Makefile"
+
+# Or name a justfile (justfile, Justfile or .justfile) instead of a Makefile. It must define
+# lint, typecheck and test recipes that `just` can run with no arguments, and `just` must be
+# installed: a missing `just` is an error, not a fallback. It cannot be combined with makefile
+# or any *_script key.
+# justfile = "justfile"
+
+# Or name the commands outright. Any command works, and all three are required. The same keys
+# work in python-conventions.toml and rust-conventions.toml. They cannot be combined with
+# makefile, justfile or any *_script key.
+# lint = "./ci/lint"
+# typecheck = "./ci/typecheck"
+# test = "./ci/test"
+# format = "./ci/format"
+
+# Without a [gate], the resolver looks for a Makefile, justfile, mise tasks or Taskfile with
+# lint, typecheck and test, then package.json scripts, then a clearly named script under
+# scripts/, bin/ or tools/. It reports CI steps and README commands but never runs them.
+
+# Alternatively, omit makefile and justfile and name all three package scripts:
+# lint_script = "lint"
+# typecheck_script = "typecheck"
+# test_script = "test"

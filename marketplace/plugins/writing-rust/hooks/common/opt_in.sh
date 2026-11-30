@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Source: marketplace/shared/hooks/opt_in.sh.tmpl
+# Regenerate with: make hooks
+# opt_in.sh <repo_root>
+# stdout: enabled|disabled  exit 0; refuse tracked → exit 2
+set -euo pipefail
+repo="${1:?repo root}"
+marker="$repo/.claude/writing-rust-gate.local"
+if [[ ! -f "$marker" ]]; then
+  echo "disabled"
+  exit 0
+fi
+if git -C "$repo" ls-files --error-unmatch -- ".claude/writing-rust-gate.local" >/dev/null 2>&1; then
+  echo "writing-rust gate: refusing tracked opt-in marker (.claude/writing-rust-gate.local)" >&2
+  exit 2
+fi
+echo "enabled"
+exit 0

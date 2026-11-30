@@ -1,0 +1,30 @@
+# Exact repository-relative paths. Explicit dialects override static evidence.
+[files]
+# "lib/common.sh" = "posix"
+# "spec/example_spec.sh" = "ignore" # ShellSpec DSL is a harness, not a script.
+
+[posix]
+standard = "2017"
+shells = ["dash", "busybox-ash"]
+libraries = []
+
+# Recipes are trusted project commands, executed only by --full.
+# An opaque gate.test runs once and cannot establish interpreter coverage.
+# [posix.gate]
+# syntax = "make syntax"
+# format = "make format-check"
+# lint = "make lint"
+# test = "python3 -m pytest tests"
+
+# Existing harnesses must select the target interpreter explicitly. The harness
+# must map busybox-ash to ["busybox", "ash"], preserving both argv elements.
+# Without project tests or per-target recipes, --full uses ShellSpec with an
+# explicit interpreter adapter and --fail-no-examples for each required target.
+# [posix.tests]
+# dash = "python3 tests/harness.py --target-shell=dash"
+# busybox-ash = "python3 tests/harness.py --target-shell=busybox-ash"
+
+# An exact-path replacement changes only the header check, not other checks.
+# [strict_overrides."scripts/legacy.sh"]
+# required_options = ["u"]
+# reason = "Expected failures retain the existing explicit status handling."

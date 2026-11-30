@@ -1,0 +1,20 @@
+{
+  "name": "writing-python",
+  "version": "0.3.0",
+  "description": "Strict ruff + basedpyright Python conventions, the mandatory lint/type/test gate, and lightweight review.",
+  "author": { "name": "Agentic Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["python", "ruff", "basedpyright", "conventions", "linting"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing Python",
+    "shortDescription": "Strict Python skill with advisory hook checks.",
+    "longDescription": "A Python skill with advisory PostToolUse and Stop hooks: follow strict ruff + basedpyright conventions, type it right the first time, rarely ever suppress, and run the lint/type/test gate on what you touched.",
+    "developerName": "Agentic Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the strict Python skill; treat UI-only hook advisories as non-authoritative and rely on the project gate"],
+    "brandColor": "#3776AB"
+  }
+}

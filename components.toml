@@ -1,0 +1,23 @@
+[[plugin]]
+name = "writing-python"
+test = ["bash", "marketplace/plugins/writing-python/tests/run.bash"]
+
+[[plugin]]
+name = "writing-bash"
+test = ["bash", "marketplace/plugins/writing-bash/tests/run.bash"]
+
+[[plugin]]
+name = "writing-posix-shell"
+test = ["bash", "marketplace/plugins/writing-posix-shell/tests/run.bash"]
+
+[[plugin]]
+name = "writing-rust"
+test = ["bash", "marketplace/plugins/writing-rust/tests/run.bash"]
+
+[[plugin]]
+name = "writing-typescript"
+test = ["bash", "marketplace/plugins/writing-typescript/tests/run.bash"]
+
+[[plugin]]
+name = "writing-cpp"
+test = ["bash", "marketplace/plugins/writing-cpp/tests/run.bash"]

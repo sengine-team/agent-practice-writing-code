@@ -1,0 +1,7 @@
+{
+  "name": "writing-typescript",
+  "version": "0.1.0",
+  "description": "Strict TypeScript conventions, package-aware lint/type/test gates, and lightweight review.",
+  "author": { "name": "Agentic Writing Code Contributors" },
+  "skills": "./skills/"
+}

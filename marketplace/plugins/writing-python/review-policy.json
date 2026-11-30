@@ -1,0 +1,24 @@
+{
+  "consumer": "writing-python",
+  "reviewer_count": {
+    "default": 1,
+    "max": 2,
+    "second_reviewer_conditions": [
+      "cross-component",
+      "public API",
+      "persistence migration"
+    ]
+  },
+  "skip_when": "positively established tiny mechanical change",
+  "lenses": {
+    "required": [
+      "behavioral correctness",
+      "failure paths",
+      "compatibility",
+      "data integrity"
+    ],
+    "optional": ["performance"]
+  },
+  "blocking_severities": ["high"],
+  "no_findings": "No actionable findings."
+}
