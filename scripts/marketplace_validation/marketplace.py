@@ -12,6 +12,8 @@ from .common import expect, json_list, json_object, read_json
 from .plugins import validate_claude_plugin_entry, validate_codex_plugin_entry
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from .common import JsonObject, JsonValue
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,11 +62,7 @@ def _validate_claude_marketplace(
 ) -> None:
     if marketplace is None:
         return
-    expect(
-        marketplace.get("name") == f"{MARKETPLACE_BASENAME}-{mode}",
-        f"{target} marketplace name must be {MARKETPLACE_BASENAME}-{mode}",
-        errors,
-    )
+    _expect_marketplace_name(marketplace, target, mode, errors)
     expect(
         marketplace.get("$schema")
         == "https://anthropic.com/claude-code/marketplace.schema.json",
@@ -72,15 +70,7 @@ def _validate_claude_marketplace(
         "https://anthropic.com/claude-code/marketplace.schema.json",
         errors,
     )
-    plugins = json_list(marketplace.get("plugins"), f"{target} plugins", errors)
-    if plugins is None:
-        return
-    _expect_registry_plugin_set(plugins, target=target, errors=errors)
-    for item in plugins:
-        entry = json_object(item, f"{target} plugin entry", errors)
-        if entry is None:
-            continue
-        validate_claude_plugin_entry(entry, target, errors)
+    _validate_plugin_entries(marketplace, target, errors, validate_claude_plugin_entry)
 
 
 def _validate_codex_marketplace(
@@ -91,11 +81,26 @@ def _validate_codex_marketplace(
 ) -> None:
     if marketplace is None:
         return
+    _expect_marketplace_name(marketplace, target, mode, errors)
+    _validate_plugin_entries(marketplace, target, errors, validate_codex_plugin_entry)
+
+
+def _expect_marketplace_name(
+    marketplace: JsonObject, target: Path, mode: str, errors: list[str]
+) -> None:
     expect(
         marketplace.get("name") == f"{MARKETPLACE_BASENAME}-{mode}",
         f"{target} marketplace name must be {MARKETPLACE_BASENAME}-{mode}",
         errors,
     )
+
+
+def _validate_plugin_entries(
+    marketplace: JsonObject,
+    target: Path,
+    errors: list[str],
+    validate_entry: Callable[[JsonObject, Path, list[str]], None],
+) -> None:
     plugins = json_list(marketplace.get("plugins"), f"{target} plugins", errors)
     if plugins is None:
         return
@@ -104,7 +109,7 @@ def _validate_codex_marketplace(
         entry = json_object(item, f"{target} plugin entry", errors)
         if entry is None:
             continue
-        validate_codex_plugin_entry(entry, target, errors)
+        validate_entry(entry, target, errors)
 
 
 def _registry_plugin_names() -> list[str]:
