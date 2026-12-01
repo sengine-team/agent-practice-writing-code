@@ -37,7 +37,7 @@ def make_runner(root: Path, name: str = "Makefile") -> Runner | None:
         return None
     text = path.read_text(encoding="utf-8", errors="replace")
     names = frozenset(
-        re.findall(r"^([A-Za-z0-9][A-Za-z0-9_./-]*)\s*::?(?!=)", text, re.M)
+        re.findall(r"^([A-Za-z0-9][A-Za-z0-9_./-]*)\s*::?(?!=)", text, re.MULTILINE)
     )
     return Runner("makefile", name, None, names, lambda task: f"make {task}")
 

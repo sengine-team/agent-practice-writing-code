@@ -311,7 +311,7 @@ def doc_candidates(root: Path, lang: str) -> list[str]:
             if not fence and raw.startswith("#"):
                 heading = raw.lstrip("# ").strip()
                 relevant = bool(
-                    re.search(r"test|lint|check|develop|contribut|build", heading, re.I)
+                    re.search(r"test|lint|check|develop|contribut|build", heading, re.IGNORECASE)
                 )
                 continue
             if not relevant:
