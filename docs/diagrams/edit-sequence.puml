@@ -1,0 +1,47 @@
+@startuml edit-sequence
+title One Python edit in Claude Code, from the edit to the gate run
+autonumber
+
+actor Developer
+participant "Claude Code" as Host
+participant "post_edit.sh\n(PostToolUse)" as Post
+participant "Touch ledger" as Ledger
+participant "opt_in.sh" as OptIn
+participant "ruff (pinned,\nthrough uvx)" as Ruff
+participant "coarse_typecheck.sh\n(Stop)" as Stop
+participant "resolve_gate.sh" as Resolver
+participant "Project gate\n(lint, typecheck, test)" as Gate
+
+Developer -> Host : Ask for a Python change
+Host -> Host : Load writing-python skill
+Host -> Resolver : resolve_gate.sh <project dir>
+Resolver --> Host : source:, lint:, typecheck:, test: lines
+Host -> Host : Write or Edit a .py file
+Host -> Post : PostToolUse event JSON on stdin
+Post -> Post : Skip unless the path ends in .py\nand the file exists
+Post -> Ledger : record (project, host, session)
+Post -> OptIn : Is .claude/writing-python-gate.local present\nand untracked?
+alt marker missing or tracked
+  OptIn --> Post : disabled
+  Post --> Host : exit 0, no output
+else marker present
+  OptIn --> Post : enabled
+  Post -> Ruff : format + isort fix on this one file
+  Post -> Ruff : read-only check of this one file
+  Post --> Host : additionalContext: what was fixed,\nremaining findings, "hooks never satisfy DONE"
+end
+Host -> Host : Re-read the file if it was reformatted
+Host -> Gate : Run lint, typecheck and scoped tests
+Gate --> Host : Pass or fail, with output
+Host -> Stop : Stop event when the turn ends
+Stop -> Ledger : consume (one-shot)
+alt no Python edit recorded, or not opted in
+  Stop --> Host : exit 0, no output
+else edit recorded and opted in
+  Stop -> Resolver : resolve_gate.sh <repo>
+  Resolver --> Stop : typecheck: line
+  Stop -> Gate : Run the typecheck command as written
+  Stop --> Host : Advisory result; never blocks Stop
+end
+Host --> Developer : Report the gate commands and their results
+@enduml

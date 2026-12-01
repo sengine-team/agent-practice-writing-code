@@ -1,0 +1,26 @@
+@startuml context
+!include <C4/C4_Context>
+!include names.puml
+title Agent Practice Writing Code: system context
+
+Person(developer, $developerLabel, "Works in a project with a coding agent")
+Person(contributor, $contributorLabel, "Changes the plugins in this repository")
+
+System(writingCode, $writingCodeLabel, "Six language plugins: skills, implementer and reviewer agents, advisory hooks, gate resolvers", $link="container.svg")
+
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host. Loads skills, agents and hooks from an installed plugin")
+System_Ext(codex, $codexLabel, "Agent host. Loads skills and hooks; reads agents from ~~/.codex/agents")
+System_Ext(grok, $grokLabel, "Agent host. Runs only the global hooks an installer script writes")
+System_Ext(project, $projectLabel, "Owns the lint, typecheck and test commands that form the gate")
+System_Ext(toolchain, $toolchainLabel, "ruff, basedpyright, cargo, clang-tidy, eslint, shellcheck and others")
+
+Rel(contributor, writingCode, "Edits, then runs", "just build, just check, just test")
+Rel(developer, claudeCode, "Installs plugins into and asks for code changes")
+Rel(developer, codex, "Installs plugins into and asks for code changes")
+Rel(developer, project, "Opts in to hooks with a local marker file")
+Rel(claudeCode, writingCode, "Loads", "dist/claude-local marketplace")
+Rel(codex, writingCode, "Loads", "dist/codex-local marketplace")
+Rel(grok, writingCode, "Runs hook scripts from", "~~/.grok/hooks")
+Rel(writingCode, project, "Reads files to find the gate; never runs a project command while resolving")
+Rel(writingCode, toolchain, "Hooks run quick single-file checks")
+@enduml

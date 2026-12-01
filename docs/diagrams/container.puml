@@ -1,0 +1,30 @@
+@startuml container
+!include <C4/C4_Container>
+!include names.puml
+title Agent Practice Writing Code: containers in this repository
+
+Person(contributor, $contributorLabel, "Changes the plugins")
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
+System_Ext(codex, $codexLabel, "Agent host")
+
+System_Boundary(writingCode, $writingCodeLabel, $link="context.svg") {
+  Container(sharedHooks, $sharedHooksLabel, "*.tmpl files and manifest.toml", "One source for hook plumbing every plugin needs")
+  Container(renderHooks, $renderHooksLabel, "scripts/render_hooks.py", "Replaces @TOKEN@ placeholders and writes each plugin's copy. Run by just hooks")
+  Container(plugins, $pluginsLabel, "marketplace/plugins/writing-*", "Six plugins. Each holds skills, agents, hooks and tests", $link="component-plugin.svg")
+  Container(build, $buildLabel, "scripts/build_marketplace.py", "Stages plugins into one marketplace per host and mode")
+  ContainerDb(dist, $distLabel, "dist/claude-local, claude-repo, codex-local, codex-repo", "Build output. Not committed")
+  Container(validate, $validateLabel, "scripts/validate_marketplace.py", "Checks the four built marketplaces")
+  Container(tests, $testsLabel, "tests/ in each plugin, run by components.toml", "Behaviour, golden and drift tests")
+}
+
+Rel(contributor, sharedHooks, "Edits shared plumbing")
+Rel(contributor, plugins, "Edits skills, agents and language hook bodies")
+Rel(renderHooks, sharedHooks, "Reads")
+Rel(renderHooks, plugins, "Writes generated hook files into")
+Rel(build, plugins, "Copies, in components.toml order")
+Rel(build, dist, "Writes")
+Rel(validate, dist, "Reads")
+Rel(tests, plugins, "Exercises the source tree")
+Rel(claudeCode, dist, "Installs from", "claude-local")
+Rel(codex, dist, "Installs from", "codex-local")
+@enduml

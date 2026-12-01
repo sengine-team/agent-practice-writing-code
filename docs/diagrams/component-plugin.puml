@@ -1,0 +1,39 @@
+@startuml component-plugin
+!include <C4/C4_Component>
+!include names.puml
+title Inside one language plugin (writing-python shown; the other five follow the same shape)
+
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
+System_Ext(codex, $codexLabel, "Agent host")
+System_Ext(grok, $grokLabel, "Agent host")
+System_Ext(project, $projectLabel, "Owns the gate commands")
+
+Container_Boundary(plugin, "writing-python", $link="container.svg") {
+  Component(manifests, "Plugin manifests", ".claude-plugin/plugin.json, .codex-plugin/plugin.json", "Name, version, where skills and Codex hooks live")
+  Component(skill, "Language skill", "skills/writing-python/SKILL.md and reference files", "Rules the agent follows and what counts as done")
+  Component(resolver, "Gate resolver", "resolve_gate.sh and gate_discovery.py", "Prints the project's lint, typecheck and test commands")
+  Component(agents, "Implementer and reviewer agents", "agents/*.md for Claude, agents/*.toml for Codex", "Subagents that carry the rules and run the gate")
+  Component(policy, "Review policy", "review-policy.json", "Reviewer count and review lenses")
+  Component(hostHooks, "Host hook manifests", "hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/", "Tell each host which script to run after an edit and at Stop")
+  Component(adapters, "Host adapters", "hooks/common/codex_*.sh, grok_*.sh (generated)", "Turn Codex and Grok event JSON into the shared body's input and output")
+  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh", "Format and lint one file; run the typecheck at Stop")
+  Component(common, "Shared hook helpers", "opt_in.sh, touch ledger (generated)", "Opt-in marker check; one-shot record that a file was edited")
+}
+
+Rel(claudeCode, manifests, "Reads")
+Rel(codex, manifests, "Reads")
+Rel(claudeCode, skill, "Loads when the task matches")
+Rel(codex, skill, "Loads when the task matches")
+Rel(skill, resolver, "Tells the agent to run")
+Rel(skill, agents, "Dispatches implementation and review to")
+Rel(agents, policy, "Follow")
+Rel(claudeCode, hostHooks, "Runs hooks/hooks.json entries")
+Rel(codex, hostHooks, "Runs hooks/codex/hooks.json entries")
+Rel(grok, hostHooks, "Runs the global hook file the Grok installer writes")
+Rel(hostHooks, adapters, "Codex and Grok events go through")
+Rel(hostHooks, body, "Claude events go straight to")
+Rel(adapters, body, "Call")
+Rel(body, common, "Use")
+Rel(body, resolver, "Stop asks for the typecheck command")
+Rel(resolver, project, "Reads build files and conventions")
+@enduml

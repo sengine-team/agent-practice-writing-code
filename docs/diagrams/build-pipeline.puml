@@ -1,0 +1,51 @@
+@startuml build-pipeline
+title From shared templates to the four built marketplaces
+
+start
+:Contributor edits a template in
+marketplace/shared/hooks/ or a file in a plugin;
+if (Changed a template or manifest.toml?) then (yes)
+  :just hooks
+  (render_hooks.py replaces @TOKEN@ placeholders);
+  if (Unknown plugin, unsafe path, missing template
+or token left unreplaced?) then (yes)
+    :Render stops with an error;
+    stop
+  else (no)
+    :Write generated files into each plugin
+    with a do-not-edit header;
+  endif
+else (no)
+endif
+:just build;
+fork
+  :claude, local
+  -> dist/claude-local;
+fork again
+  :codex, local
+  -> dist/codex-local;
+fork again
+  :claude, repo
+  -> dist/claude-repo;
+fork again
+  :codex, repo
+  -> dist/codex-repo;
+end fork
+note right
+  For each plugin in components.toml order:
+  copy skills, agents, hooks and other folders,
+  stamp a version, write the host's plugin manifest.
+  Codex builds also check the agent hash registry.
+end note
+:validate_marketplace.py checks all four;
+if (Validation errors?) then (yes)
+  :Print each error and exit 1;
+  stop
+else (no)
+endif
+:just docs (Agent Practice Docs index check);
+:just agent-practice-sprawl (growth report, observe mode);
+:just test runs every plugin's suite
+from components.toml;
+stop
+@enduml

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: active
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Agent Practice Writing Code
@@ -18,25 +18,91 @@ Give your coding agent language-specific rules and a concrete way to verify its 
 
 For example, in a Python project with a `justfile`, the writing-python skill can resolve the project's Ruff, type-check, and test recipes. The agent can then run those commands and report the results for a change.
 
-## Install your first plugin
+## Install a plugin
 
-Clone this repository with an account that has access. From the checkout, run `just build` with Python 3.12 or newer. The build creates local marketplaces for Claude Code and Codex. Register the marketplace for your host and install the plugin you want.
+You build the plugins from this repository, then point Claude Code or Codex at the build. Both
+hosts install from a local folder, so nothing is downloaded from a plugin store.
 
-**Claude Code**
+### What you need first
+
+- Git and an account that can read this repository.
+- Python 3.12 or newer, to run the build. The gate resolvers inside the plugins need Python 3.11
+  or newer.
+- [just](https://github.com/casey/just), which runs the build commands.
+- Claude Code, Codex, or both.
+- The tools your language uses, such as Ruff and basedpyright for Python or Cargo for Rust. The
+  plugins call your project's tools; they do not install them. The Python hooks also need `uvx`
+  from [uv](https://docs.astral.sh/uv/).
+
+### Build the marketplaces
+
+Clone the repository and build:
+
+```sh
+git clone https://github.com/sengine-team/agent-practice-writing-code.git
+cd agent-practice-writing-code
+just build
+```
+
+`just build` writes four folders under `dist/`. You need only the `-local` one for your host:
+
+| Folder | Use it for |
+| --- | --- |
+| `dist/claude-local` | Installing into Claude Code from this checkout |
+| `dist/codex-local` | Installing into Codex from this checkout |
+| `dist/claude-repo`, `dist/codex-repo` | Release builds pinned to a version tag. Most users can ignore them. |
+
+Each local folder is a marketplace named `agent-practice-writing-code-local`. Run the commands
+below from the checkout, because they use `$PWD`.
+
+### Install into Claude Code
 
 ```sh
 claude plugin marketplace add "$PWD/dist/claude-local"
 claude plugin install writing-python@agent-practice-writing-code-local
 ```
 
-**Codex**
+Replace `writing-python` with any of `writing-bash`, `writing-cpp`, `writing-posix-shell`,
+`writing-rust` or `writing-typescript`. Repeat the install line for each language you want.
+`claude plugin install` installs for your user by default. Add `--scope project` to install for
+one project only.
+
+### Install into Codex
 
 ```sh
 codex plugin marketplace add "$PWD/dist/codex-local"
 codex plugin add writing-python@agent-practice-writing-code-local
 ```
 
-Start a new agent session in the project you want to work on. Try asking, “Use the writing-python skill. Find this project's checks and tell me what you would run before calling a Python change done.”
+Codex reads custom agents only from `~/.codex/agents/`. If Codex cannot find the
+`python-implementer` or `python-reviewer` agent later, copy the plugin's agent files there:
+
+```sh
+mkdir -p ~/.codex/agents
+cp dist/codex-local/plugins/writing-python/agents/*.toml ~/.codex/agents/
+```
+
+### Check that the install worked
+
+1. List what is installed. Look for `writing-python@agent-practice-writing-code-local`.
+
+   ```sh
+   claude plugin list
+   codex plugin list
+   ```
+
+2. Start a new agent session in a project you want to work on. A session that was already open
+   does not see the new plugin.
+3. Ask the agent: “Use the writing-python skill. Find this project's checks and tell me what you
+   would run before calling a Python change done.” The agent should run the skill's
+   `resolve_gate.sh` and answer with `lint:`, `typecheck:` and `test:` commands.
+
+If any step fails, see [troubleshooting](docs/manual.md#fix-common-problems) in the manual.
+
+### Next steps
+
+The [user manual](docs/manual.md) explains how a project chooses its checks, how to turn on the
+optional hooks, and how to update or remove the plugins.
 
 ## How it fits with Agent Practices
 
@@ -54,4 +120,5 @@ Each language plugin can run on its own with the project's tools. The companion 
 
 - Choose a plugin, connect your project's checks, or enable advisory hooks. [User manual](docs/manual.md)
 - Edit shared hook templates in `marketplace/shared/hooks/` and run `just hooks` to regenerate the committed copies. Each plugin directory owns its manifests, skills, hooks, and tests. [Shared hook architecture](docs/architecture/shared-hook-layer.md)
-- Run `just check` to build and validate the marketplaces. With mise and uv installed, run `just test` to exercise all six plugin suites.
+- Learn how the plugins, hooks, gate resolvers and build fit together, with diagrams. [Architecture overview](docs/architecture/overview.md)
+- Run `just check` to build and validate the marketplaces, then check the docs and code growth. Besides Python and just, it needs the `agent-practice-docs` and `agent-practice-sprawl` command-line tools. `just build` alone needs only Python and just. With mise and uv installed, run `just test` to exercise all six plugin suites.

@@ -1,0 +1,46 @@
+@startuml gate-discovery
+title How a plugin finds a project's gate (first match wins)
+
+start
+:Start at the project directory;
+if (A <lang>-conventions.toml with a [gate] table,
+here or in a parent up to the Git root?) then (yes)
+  if (File readable and well formed?) then (yes)
+    :Print the declared commands
+    (source: explicit);
+    stop
+  else (no)
+    :Exit 2 and name the broken file;
+    stop
+  endif
+else (no)
+endif
+:Try known runners in a fixed order:
+Makefile, justfile, mise tasks, Taskfile,
+then the language's own runners;
+if (A runner has the full lint, typecheck, test set,
+or a single gate or check recipe,
+and its executable is on PATH?) then (yes)
+  :Print that runner's commands;
+  stop
+else (no)
+  :Print a note: line for each runner
+  skipped because its executable is missing;
+endif
+if (Executable scripts under scripts/, bin/ or tools/
+named like lint, typecheck, test, check or gate?) then (one clear script per role)
+  :Print the script commands
+  (source: script);
+  stop
+elseif (Scripts found, but the choice is unclear) then (yes)
+  :Print candidate: and ask: lines and no commands
+  (source: none). The agent asks the owner;
+  stop
+else (no scripts)
+endif
+:Print the plugin's generic defaults
+with "note: no project gate found".
+CI and README commands appear only as
+candidate: lines and are never run;
+stop
+@enduml
