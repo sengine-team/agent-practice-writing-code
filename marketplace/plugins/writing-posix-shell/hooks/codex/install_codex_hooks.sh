@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/install_codex_hooks.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # install_codex_hooks.sh — migrate or restore the legacy Codex config block
 #
 #   install_codex_hooks.sh [--plugin-root PATH] [--config PATH]

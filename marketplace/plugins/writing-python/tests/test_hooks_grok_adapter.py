@@ -449,7 +449,7 @@ def test_grok_installer_help_prints_the_usage_block_without_the_generated_header
 
     assert result.returncode == 0, result.stderr
     assert "GENERATED FILE" not in result.stdout
-    assert "Regenerate with: make hooks" not in result.stdout
+    assert "Regenerate with: just hooks" not in result.stdout
     assert "set -euo pipefail" not in result.stdout
     assert result.stdout.startswith(
         "# install_grok_hooks.sh — install writing-python into ~/.grok/hooks/"

@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/shell_gate_common.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Shared literal-header, static-tool and shell AST mechanics.
 
 Each shell plugin supplies its own language policy and behavioral runner.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/opt_in.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # opt_in.sh <repo_root>
 # stdout: enabled|disabled  exit 0; refuse tracked → exit 2
 set -euo pipefail

@@ -9,10 +9,10 @@ rather than being skipped or warned about.
 
 An entry may set `mode` to override the executable default, for a rendered
 file that is read by an interpreter rather than run. The mode governs what
-`make hooks` writes, and is applied explicitly rather than left to the umask.
+`just hooks` writes, and is applied explicitly rather than left to the umask.
 It does not govern a checkout: git records the executable bit and nothing
 else, so a fresh clone's other permission bits come from the cloner's umask
-until `make hooks` runs.
+until `just hooks` runs.
 
 See docs/architecture/shared-hook-layer.md.
 """
@@ -34,7 +34,7 @@ DEFAULT_MODE = 0o755
 _MAX_MODE = 0o777
 # Owner write, group read, other read. Owner write because `render` writes the
 # file before it chmods it, so a mode without it renders once and then fails
-# with PermissionError on every later `make hooks`. Group and other read
+# with PermissionError on every later `just hooks`. Group and other read
 # because another uid shares this tree; see CLAUDE.md, "Writing files other
 # uids must read".
 _REQUIRED_BITS = 0o244
@@ -42,7 +42,7 @@ _REQUIRED_BITS = 0o244
 HEADER = (
     "# GENERATED FILE. Do not edit.\n"
     "# Source: marketplace/shared/hooks/{template}\n"
-    "# Regenerate with: make hooks\n"
+    "# Regenerate with: just hooks\n"
 )
 
 
@@ -73,7 +73,7 @@ def _as_mode(value: object, template: str) -> int:
     Rejects a bool (an int subclass TOML never intends here), a non-integer,
     anything negative or above 0o777, and any mode missing owner write, group
     read or other read. Dropping owner write is the subtle one: the file would
-    render once and then break `make hooks` for good.
+    render once and then break `just hooks` for good.
     """
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"{template}: mode must be an integer, got {value!r}")

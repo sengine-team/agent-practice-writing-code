@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/gate_discovery_tests.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """The gate ladder: explicit declaration, known runners, custom-setup evidence, defaults.
 
 Runs resolve_gate.sh against throwaway projects. Runner executables are stubs on a PATH that

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/grok_post_edit.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # grok_post_edit.sh — Grok PostToolUse adapter → shared post_edit.sh
 #
 # The global ~/.grok/hooks/ gate is the installed route today (always trusted),

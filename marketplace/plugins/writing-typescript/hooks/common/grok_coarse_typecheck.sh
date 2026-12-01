@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/grok_coarse.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # grok_coarse_typecheck.sh — Grok Stop → shared coarse_typecheck.sh
 set -euo pipefail
 trap 'exit 0' ERR

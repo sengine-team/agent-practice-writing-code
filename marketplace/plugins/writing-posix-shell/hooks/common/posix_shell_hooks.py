@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/shell_hooks.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Advisory host-neutral bodies. Run only the resolver's static --run mode."""
 
 from __future__ import annotations

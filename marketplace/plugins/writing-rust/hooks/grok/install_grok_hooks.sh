@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/install_grok_hooks.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # install_grok_hooks.sh — install writing-rust into ~/.grok/hooks/ (global, always trusted)
 #
 #   install_grok_hooks.sh [--plugin-root PATH] [--hooks-dir PATH] [--uninstall]

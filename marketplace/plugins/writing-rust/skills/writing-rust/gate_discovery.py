@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/gate_discovery.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Find a project's lint, typecheck and test commands without running anything.
 
 usage: gate_discovery.py --lang python|rust|typescript|cpp|bash|posix --root <dir>

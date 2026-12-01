@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/gate_profiles.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Language profiles, runner records and the shared TOML helpers of the gate resolver.
 
 Imported by gate_discovery.py and its sibling modules; it runs nothing itself.

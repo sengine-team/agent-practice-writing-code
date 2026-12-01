@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/touch_ledger_tests.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Tests for the one-shot Python-touch session ledger."""
 
 from __future__ import annotations

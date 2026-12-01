@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/gate_runners.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Readers for each task runner's own files: Make, just, mise, Task, nox, tox and the rest.
 
 Every reader returns a Runner or None and never runs a project command.

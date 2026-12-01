@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/shell_support.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Static shell-file classification shared by the shell language plugins.
 
 This helper reads candidate text and Git metadata but never executes, sources,

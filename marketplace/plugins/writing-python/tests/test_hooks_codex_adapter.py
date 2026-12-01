@@ -1168,7 +1168,7 @@ def test_codex_installer_help_prints_the_usage_block_without_the_generated_heade
 
     assert result.returncode == 0, result.stderr
     assert "GENERATED FILE" not in result.stdout
-    assert "Regenerate with: make hooks" not in result.stdout
+    assert "Regenerate with: just hooks" not in result.stdout
     assert "set -euo pipefail" not in result.stdout
     assert result.stdout.startswith(
         "# install_codex_hooks.sh — migrate or restore the legacy Codex config block"

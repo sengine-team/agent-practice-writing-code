@@ -170,11 +170,11 @@ writing-bash = "hooks/grok/install_grok_hooks.sh"
 writing-posix-shell = "hooks/grok/install_grok_hooks.sh"
 
 # The ledgers are read by `python3 "$ledger"`, never executed directly, so
-# `make hooks` writes them 0644 rather than the generator's 0755 default. 0644
+# `just hooks` writes them 0644 rather than the generator's 0755 default. 0644
 # also keeps them readable by the other uid that shares this tree (see
 # CLAUDE.md, "Writing files other uids must read"). A checkout inherits only
 # the executable bit from git; its other bits come from the cloner's umask
-# until `make hooks` runs.
+# until `just hooks` runs.
 [[files]]
 template = "touch_ledger.py.tmpl"
 mode = 0o644

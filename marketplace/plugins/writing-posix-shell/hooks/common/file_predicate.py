@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/shell_file_predicate.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Route owned POSIX shell files using this installed plugin's classifier."""
 
 from __future__ import annotations

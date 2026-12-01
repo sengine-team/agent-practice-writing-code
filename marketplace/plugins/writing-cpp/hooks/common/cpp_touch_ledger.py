@@ -1,6 +1,6 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/touch_ledger.py.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 """Record and atomically consume per-host C++-edit session markers."""
 
 from __future__ import annotations

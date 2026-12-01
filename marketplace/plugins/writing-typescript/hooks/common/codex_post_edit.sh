@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/codex_post_edit.sh.tmpl
-# Regenerate with: make hooks
+# Regenerate with: just hooks
 # Codex PostToolUse adapter: run the shared body and emit Codex-native output.
 # Every adapter failure is advisory and therefore fails open without output.
 set -euo pipefail
