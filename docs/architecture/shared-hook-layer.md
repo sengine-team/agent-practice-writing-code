@@ -5,7 +5,7 @@ created: 2026-11-07
 last_verified: 2026-11-30
 ---
 
-# Sixteen hook templates render into the six language plugins
+# Nineteen hook templates render into the six language plugins
 
 Hook plumbing that every language plugin needs is written once, in
 `marketplace/shared/hooks/`, and rendered into each plugin by `just hooks`. The rendered files are
@@ -54,7 +54,7 @@ raise.
 | Template | Rendered into |
 | --- | --- |
 | `opt_in.sh`, `grok_coarse.sh`, `codex_coarse.sh`, `install_codex_hooks.sh`, `grok_post_edit.sh`, `codex_post_edit.sh`, `install_grok_hooks.sh` | all six: writing-python, writing-rust, writing-cpp, writing-typescript, writing-bash, writing-posix-shell |
-| `touch_ledger.py`, `justfile_recipes.py`, `gate_discovery.py` | all six, mode `0644` |
+| `touch_ledger.py`, `justfile_recipes.py`, `gate_discovery.py`, `gate_profiles.py`, `gate_runners.py`, `gate_cmake.py` | all six, mode `0644` |
 | `touch_ledger_tests.py`, `gate_discovery_tests.py` | writing-python, writing-rust, writing-cpp, writing-typescript, mode `0644` |
 | `shell_support.py`, `shell_gate_common.py`, `shell_hooks.py`, `shell_file_predicate.py` | writing-bash and writing-posix-shell, mode `0644` |
 

@@ -224,6 +224,42 @@ writing-typescript = "skills/writing-typescript/gate_discovery.py"
 writing-bash = "skills/writing-bash/gate_discovery.py"
 writing-posix-shell = "skills/writing-posix-shell/gate_discovery.py"
 
+# Language profiles and shared TOML helpers; imported by gate_discovery.py from the same folder.
+[[files]]
+template = "gate_profiles.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_profiles.py"
+writing-rust = "skills/writing-rust/gate_profiles.py"
+writing-cpp = "skills/writing-cpp/gate_profiles.py"
+writing-typescript = "skills/writing-typescript/gate_profiles.py"
+writing-bash = "skills/writing-bash/gate_profiles.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_profiles.py"
+
+# Readers for each task runner's own files; imported by gate_discovery.py from the same folder.
+[[files]]
+template = "gate_runners.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_runners.py"
+writing-rust = "skills/writing-rust/gate_runners.py"
+writing-cpp = "skills/writing-cpp/gate_runners.py"
+writing-typescript = "skills/writing-typescript/gate_runners.py"
+writing-bash = "skills/writing-bash/gate_runners.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_runners.py"
+
+# CMake preset reading for the C++ gate; imported by gate_discovery.py from the same folder.
+[[files]]
+template = "gate_cmake.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_cmake.py"
+writing-rust = "skills/writing-rust/gate_cmake.py"
+writing-cpp = "skills/writing-cpp/gate_cmake.py"
+writing-typescript = "skills/writing-typescript/gate_cmake.py"
+writing-bash = "skills/writing-bash/gate_cmake.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_cmake.py"
+
 # The gate ladder tests, one rendering per plugin.
 [[files]]
 template = "gate_discovery_tests.py.tmpl"
