@@ -2,7 +2,7 @@
 kind: architecture
 status: built
 created: 2026-11-07
-last_verified: 2026-11-07
+last_verified: 2026-11-30
 ---
 
 # Sixteen hook templates render into the six language plugins
@@ -87,7 +87,7 @@ different config files. They are not templated. The layer shares plumbing, not t
 Many plugin tests read hook scripts straight from the source tree as
 `PLUGIN_DIR / "hooks" / "common" / ...`. Committing the output keeps those tests working and lets a
 reader see a plugin's real hook behaviour without building. Each rendered file carries a
-do-not-edit header naming its template and `just hooks`.
+do-not-edit header naming its template. Run `just hooks` to regenerate the committed copies.
 
 ## Touch ledgers share one marker format
 
@@ -112,4 +112,4 @@ it could be added. The shell plugins added the four `shell_*` templates.
 
 - Code: `scripts/render_hooks.py`, `marketplace/shared/hooks/manifest.toml`,
   `marketplace/shared/hooks/*.tmpl`, the `hooks/common/` trees of the six writing-* plugins.
-- Verified: 2026-11-07, manifest and templates read against this doc.
+- Verified: 2026-11-30, manifest and generated files checked against this doc.
