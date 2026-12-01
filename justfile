@@ -8,7 +8,7 @@ build:
     python3 scripts/build_marketplace.py --host codex --mode repo
 
 # Build all four marketplaces, validate them, then check docs and growth.
-check: build
+check: hooks-check build
     python3 scripts/validate_marketplace.py
     @just docs
     @just agent-practice-sprawl
@@ -27,6 +27,11 @@ agent-practice-sprawl *ARGS:
 
 test:
     bash scripts/test_tools.bash 'just test' python3 scripts/components.py --run-tests
+    uvx --with pytest-timeout pytest scripts/tests -q
 
 hooks:
     python3 scripts/render_hooks.py
+
+# Fail if a rendered hook file differs from a fresh render. Writes nothing.
+hooks-check:
+    python3 scripts/render_hooks.py --check

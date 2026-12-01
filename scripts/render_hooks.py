@@ -19,11 +19,17 @@ See docs/architecture/shared-hook-layer.md.
 
 from __future__ import annotations
 
+import argparse
 import re
+import stat
 import sys
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import cast
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 _TOKEN = re.compile(r"@([A-Z_]+)@")
 _MALFORMED_TOKEN = re.compile(r"@[A-Za-z][A-Za-z_]*@")
@@ -152,8 +158,17 @@ def _validate_outputs(
             )
 
 
-def render(root: Path) -> list[Path]:
-    """Render every template for every plugin. Return the paths written.
+@dataclass(frozen=True, slots=True)
+class Rendered:
+    """One rendered file: where it goes, what it holds and its permission bits."""
+
+    path: Path
+    text: str
+    mode: int
+
+
+def render_all(root: Path) -> list[Rendered]:
+    """Render every template for every plugin in memory. Write nothing.
 
     Every plugin an entry's outputs names, and every output path, is
     validated before that entry's template is opened. A manifest entry
@@ -164,7 +179,7 @@ def render(root: Path) -> list[Path]:
     manifest = _load_manifest(root)
     plugins = _as_dict(manifest["plugins"])
     shared = root / "marketplace" / "shared" / "hooks"
-    written: list[Path] = []
+    rendered_files: list[Rendered] = []
     entries = _as_list(manifest["files"])
     for raw_entry in entries:
         entry = _as_dict(raw_entry)
@@ -191,14 +206,70 @@ def render(root: Path) -> list[Path]:
             }
             rendered = _insert_header(_substitute(body, tokens, template), template)
             target = root / "marketplace" / "plugins" / plugin / rel
-            target.write_text(rendered, encoding="utf-8")
-            target.chmod(mode)
-            written.append(target)
+            rendered_files.append(Rendered(target, rendered, mode))
+    return rendered_files
+
+
+def render(root: Path) -> list[Path]:
+    """Render every template for every plugin. Return the paths written.
+
+    Renders with `render_all`, so every validation and error there applies
+    before any file is written. Each output is chmodded to the entry's `mode`,
+    defaulting to DEFAULT_MODE.
+    """
+    written: list[Path] = []
+    for item in render_all(root):
+        _ = item.path.write_text(item.text, encoding="utf-8")
+        item.path.chmod(item.mode)
+        written.append(item.path)
     return written
 
 
-def main() -> int:
+def check(root: Path) -> list[str]:
+    """Return one line per rendered file that is missing or differs from a fresh render.
+
+    Compares content and the full permission bits. Writes nothing.
+    """
+    problems: list[str] = []
+    for item in render_all(root):
+        rel = item.path.relative_to(root)
+        if not item.path.is_file():
+            problems.append(f"{rel}: missing")
+            continue
+        reasons: list[str] = []
+        if item.path.read_text(encoding="utf-8") != item.text:
+            reasons.append("content differs")
+        actual = stat.S_IMODE(item.path.stat().st_mode)
+        if actual != item.mode:
+            reasons.append(f"mode is {actual:#o}, expected {item.mode:#o}")
+        if reasons:
+            problems.append(f"{rel}: {', '.join(reasons)}")
+    return problems
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Render the shared hook templates into each plugin."
+    )
+    _ = parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Write nothing. Exit 1 listing rendered files that differ from a fresh render.",
+    )
+    args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[1]
+    if cast("bool", args.check):
+        problems = check(root)
+        for problem in problems:
+            print(problem)
+        if problems:
+            count = len(problems)
+            print(
+                f"{count} rendered file(s) differ from a fresh render. Run: just hooks",
+                file=sys.stderr,
+            )
+            return 1
+        return 0
     for path in render(root):
         print(path.relative_to(root))
     return 0

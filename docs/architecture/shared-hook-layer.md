@@ -2,14 +2,16 @@
 kind: architecture
 status: built
 created: 2026-11-07
-last_verified: 2026-11-30
+last_verified: 2026-12-01
 ---
 
 # Nineteen hook templates render into the six language plugins
 
 Hook plumbing that every language plugin needs is written once, in
 `marketplace/shared/hooks/`, and rendered into each plugin by `just hooks`. The rendered files are
-committed. A test fails when a committed file and a fresh render disagree.
+committed. `just hooks-check` and a test in `scripts/tests/` fail when a committed file's content or
+permission bits differ from a fresh render, or when a rendered file is missing. `just check` runs
+the same check before it builds.
 
 ## Agent Index
 
@@ -40,7 +42,10 @@ containing a quote stays valid.
   output path per plugin. Output paths differ per plugin because the file names differ, for
   example writing-rust's `coarse_check.sh` against `coarse_typecheck.sh` elsewhere.
 - `scripts/render_hooks.py` does plain token replacement, with no templating library and no new
-  dependency. `just hooks` runs it.
+  dependency. `just hooks` runs it. `just hooks-check` runs it with `--check`, which renders in
+memory, writes nothing and exits 1 listing each rendered file that is missing or differs in
+content or mode. The check compares exact permission bits, so a checkout made under an unusual
+umask reports a mode difference until `just hooks` runs.
 
 `marketplace/shared/` is build input. It is not a plugin, is not in `components.toml` and is not
 staged into any marketplace.
