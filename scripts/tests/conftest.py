@@ -1,0 +1,10 @@
+"""Make the build scripts importable by name, as they are when run from scripts/."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+SCRIPTS = str(Path(__file__).resolve().parents[1])
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)

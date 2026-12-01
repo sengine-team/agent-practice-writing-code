@@ -6,12 +6,14 @@ import json
 import re
 import shutil
 import stat
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from typing import TypeGuard
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,21 @@ PLUGIN_ROOT_RESOURCES: dict[str, tuple[str, ...]] = {
     "writing-cpp": ("review-policy.json",),
     "writing-rust": ("review-policy.json",),
 }
+
+# Tool caches and dependency trees never belong in a shipped plugin, and would
+# make the content-derived version change whenever a linter ran.
+IGNORED_NAMES = (
+    "__pycache__",
+    "*.pyc",
+    "*.pyo",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".complexipy_cache",
+    ".mypy_cache",
+    "target",
+    "node_modules",
+    ".venv",
+)
 
 type JsonValue = (
     str | int | float | bool | dict[str, "JsonValue"] | list["JsonValue"] | None
@@ -82,7 +99,37 @@ def build_marketplace(
     if mode == "repo":
         _validate_repo_ref_shape(repo_ref)
         _reject_repo_url_userinfo(repo_url)
-    _prepare_target(target, source_root=source_root)
+    _check_target(target, source_root=source_root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Stage beside the target and swap at the end: installed hooks point into the
+    # target, so it must never be missing or half built.
+    staging = Path(
+        tempfile.mkdtemp(prefix=f".{target.name}.staging-", dir=target.parent)
+    )
+    try:
+        _stage_marketplace(
+            host=host,
+            mode=mode,
+            target=staging,
+            source_root=source_root,
+            repo_ref=repo_ref,
+            cachebuster=cachebuster,
+        )
+        _swap_into_place(staging, target)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+
+
+def _stage_marketplace(
+    *,
+    host: str,
+    mode: str,
+    target: Path,
+    source_root: Path,
+    repo_ref: str,
+    cachebuster: str | None,
+) -> None:
     marketplace_name = f"{MARKETPLACE_BASENAME}-{mode}"
     claude_entries: list[JsonValue] = []
     codex_entries: list[JsonValue] = []
@@ -169,12 +216,12 @@ def _write_agent_hash_manifest(
         if digests is None:
             raise ValueError(
                 f"agent hash registry missing entry for {rel}; "
-                "run scripts/build_agent_hash_registry.py --write"
+                "run python3 scripts/build_agent_hash_registry.py --write"
             )
         if current not in digests:
             raise ValueError(
                 f"current digest for {rel} not in agent hash registry; "
-                "run scripts/build_agent_hash_registry.py --write"
+                "run python3 scripts/build_agent_hash_registry.py --write"
             )
         lines.extend(f"{digest}  {toml.name}" for digest in digests)
     if lines:
@@ -220,14 +267,55 @@ def _codex_marketplace(name: str, entries: list[JsonValue]) -> JsonObject:
     }
 
 
+def _git_ignored_files(source: Path) -> frozenset[Path]:
+    """Untracked files git ignores under *source*; empty outside a git checkout."""
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(source),
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "-z",
+            "--full-name",
+            "--",
+            ".",
+        ],
+        check=False,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        return frozenset()
+    top = subprocess.run(
+        ["git", "-C", str(source), "rev-parse", "--show-toplevel"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if top.returncode != 0:
+        return frozenset()
+    root = Path(top.stdout.strip())
+    return frozenset(root / raw.decode() for raw in result.stdout.split(b"\0") if raw)
+
+
+def _copy_ignore(source: Path) -> Callable[[str, list[str]], set[str]]:
+    by_name = shutil.ignore_patterns(*IGNORED_NAMES)
+    ignored_files = _git_ignored_files(source)
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        skipped = set(by_name(directory, names))
+        skipped.update(name for name in names if Path(directory, name) in ignored_files)
+        return skipped
+
+    return ignore
+
+
 def _copy_tree(source: Path, dest: Path) -> None:
     if not source.is_dir():
         return
-    shutil.copytree(
-        source,
-        dest,
-        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".pytest_cache"),
-    )
+    shutil.copytree(source, dest, ignore=_copy_ignore(source.resolve()))
     # Read-only release caches preserve mode bits through copytree; staged
     # marketplace trees must stay writable for follow-on manifests and edits.
     _ensure_tree_owner_writable(dest)
@@ -298,7 +386,8 @@ def _content_token(staged: Path) -> str:
     return digest.hexdigest()[:16]
 
 
-def _prepare_target(target: Path, *, source_root: Path = ROOT) -> None:
+def _check_target(target: Path, *, source_root: Path = ROOT) -> None:
+    """Refuse a target that must never be replaced. Removes nothing."""
     resolved = target.resolve(strict=False)
     dist = (source_root / "dist").resolve()
     if _is_dangerous_target(resolved, source_root=source_root):
@@ -309,7 +398,22 @@ def _prepare_target(target: Path, *, source_root: Path = ROOT) -> None:
             raise ValueError(
                 f"refusing to remove existing unmarked target outside dist/: {target}"
             )
-        shutil.rmtree(target)
+
+
+def _swap_into_place(staging: Path, target: Path) -> None:
+    """Replace *target* with *staging* by rename, restoring the old tree on failure."""
+    if not target.exists():
+        staging.rename(target)
+        return
+    old = Path(tempfile.mkdtemp(prefix=f".{target.name}.old-", dir=target.parent))
+    old.rmdir()
+    target.rename(old)
+    try:
+        staging.rename(target)
+    except OSError:
+        old.rename(target)
+        raise
+    shutil.rmtree(old)
 
 
 def _is_dangerous_target(path: Path, *, source_root: Path = ROOT) -> bool:

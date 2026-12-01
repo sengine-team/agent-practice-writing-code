@@ -9,6 +9,7 @@ build:
 
 # Build all four marketplaces, validate them, then check docs and growth.
 check: hooks-check build
+    python3 scripts/build_agent_hash_registry.py --check
     python3 scripts/validate_marketplace.py
     @just docs
     @just agent-practice-sprawl

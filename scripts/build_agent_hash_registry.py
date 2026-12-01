@@ -1,8 +1,10 @@
 """Generate and validate the committed historical agent-hash registry.
 
 Build-time staging reads only ``release/agent-hashes.json``. This script is the
-only place that walks git history: ``--write`` refreshes the committed file;
-``--check`` fails when that file drifts from a fresh full-history generation.
+only place that walks git history. ``--write`` merges a fresh full-history
+generation into the committed file (union of digests), so digests imported from
+history this checkout no longer has are never dropped. ``--check`` fails when the
+committed file lacks a digest the fresh generation finds, or is not canonical.
 """
 
 from __future__ import annotations
@@ -42,19 +44,20 @@ def main(
     mode.add_argument(
         "--write",
         action="store_true",
-        help=f"Write a fresh full-history registry to {REGISTRY_RELPATH}.",
+        help=f"Merge a fresh full-history registry into {REGISTRY_RELPATH}, keeping existing digests.",
     )
     mode.add_argument(
         "--check",
         action="store_true",
-        help="Exit non-zero if the committed registry differs from a fresh generation.",
+        help="Exit non-zero if the committed registry lacks a digest of a fresh generation.",
     )
     args = parser.parse_args(argv)
     root = source_root if source_root is not None else ROOT
     registry = generate_registry(root)
     path = root / REGISTRY_RELPATH
     if args.write:
-        write_registry(registry, path)
+        existing = load_registry(path) if path.is_file() else None
+        write_registry(merge_registries(existing, registry), path)
         print(path)
         return 0
     check_registry(path, expected=registry)
@@ -68,6 +71,18 @@ def generate_registry(source_root: Path) -> AgentHashRegistry:
     for rel in _discover_agent_paths(source_root):
         agents[rel] = _historical_digests(source_root, rel)
     return {"schema": SCHEMA, "agents": agents}
+
+
+def merge_registries(
+    existing: AgentHashRegistry | None, fresh: AgentHashRegistry
+) -> AgentHashRegistry:
+    """Union of digests per agent path; nothing in *existing* is ever dropped."""
+    agents: dict[str, list[str]] = {}
+    if existing is not None:
+        agents.update({rel: list(ds) for rel, ds in existing["agents"].items()})
+    for rel, digests in fresh["agents"].items():
+        agents[rel] = sorted(set(agents.get(rel, [])) | set(digests))
+    return {"schema": SCHEMA, "agents": dict(sorted(agents.items()))}
 
 
 def write_registry(registry: AgentHashRegistry, path: Path) -> None:
@@ -94,11 +109,12 @@ def check_registry(path: Path, *, expected: AgentHashRegistry) -> None:
     if not path.is_file():
         raise SystemExit(f"agent hash registry missing: {path}")
     committed = path.read_text(encoding="utf-8")
-    fresh = registry_to_json(expected)
-    if committed != fresh:
+    merged = registry_to_json(merge_registries(load_registry(path), expected))
+    if committed != merged:
         raise SystemExit(
             f"agent hash registry out of date: {path}\n"
-            "Run: uv run python scripts/build_agent_hash_registry.py --write"
+            "Run: python3 scripts/build_agent_hash_registry.py --write "
+            "(it merges, and keeps historical digests)"
         )
 
 
