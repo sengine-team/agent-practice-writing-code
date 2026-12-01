@@ -104,8 +104,17 @@ Claude Code and `agents/*.toml` is for Codex. A subagent may not load the skill 
 each agent file repeats the key rules. The implementer must run the gate before it reports done.
 The reviewer is read-only and returns a list of problems.
 
-`review-policy.json` sets how many reviewers to use and which review angles to cover. Both the
-skill and the agents read it.
+`review-policy.json` sets how many reviewers to use and which review angles to cover. Every
+plugin's skill reads it. Only the writing-bash and writing-posix-shell agents also read it; the
+other four plugins' agents rely on the skill and do not open the file.
+
+This picture answers how one task moves through the main agent, the implementer and the reviewer,
+and where it loops back.
+
+![One coding task with the writing-python skill: resolve the gate, write the code or dispatch
+python-implementer, run the gate until it passes without suppressions, review unless the change
+is a proven tiny mechanical edit, fix accepted findings, then report the gate
+results.](../diagrams/agent-task.svg)
 
 ### Hooks give early, advisory feedback on each host
 
@@ -121,6 +130,13 @@ Each host wires the same hook bodies in its own way:
 | Codex | `hooks/codex/hooks.json`, named in the Codex manifest | Runs a Codex adapter that reads Codex's event format, calls the shared body, and turns its output into a Codex warning. |
 | Grok | `~/.grok/hooks/<plugin>-gate.json`, written by `hooks/grok/install_grok_hooks.sh` | Runs a Grok adapter. Grok ignores what an after-edit hook prints, so only on-disk formatting has an effect. |
 
+This picture answers where each host's files live after install, including the edit records, the
+Codex agents and Grok's global hook file.
+
+![Where the files live after install: each host's plugin cache, its plugin data folder for edit
+records, ~/.codex/agents and ~/.codex/config.toml for Codex, ~/.grok/hooks for Grok, the shared
+fallback and lock folders, and the project files the plugin reads.](../diagrams/deployment.svg)
+
 The hook code splits into two kinds. The language bodies, such as `post_edit.sh` and the
 end-of-turn check, run different tools in each plugin and are written by hand. The plumbing is
 shared and generated: the opt-in check, the edit record, the Codex and Grok adapters and
@@ -129,6 +145,14 @@ installers, and the gate discovery module.
 The edit record makes the end-of-turn check run only after a real edit. The after-edit hook
 records that this host and session edited a file of the language in this project. The end-of-turn
 hook uses that record once and then deletes it. With no record, it stays silent.
+
+This picture answers when an edit record exists and what removes it.
+
+![The edit record for one host, project and session. An after-edit "record" creates it or
+replaces its token. The end-of-turn hook's "consume" deletes it when the tokens match and lets
+the check go on; with no record, consume fails and the check stays silent. Pruning removes
+records older than 7 days, the oldest records past a cap of 256, and records with mismatched
+tokens. Separately, the shell plugins "forget" the record of a deleted script.](../diagrams/touch-ledger.svg)
 
 ## How one edit flows through the parts
 
@@ -147,14 +171,38 @@ One Python edit in Claude Code, with hooks turned on, runs like this:
 On Codex the same steps run through the Codex adapter, and the hook's message goes to the
 interface instead of the model. On Grok they run through the Grok adapter.
 
-![Sequence of one Python edit in Claude Code](../diagrams/edit-sequence.svg)
+These three pictures answer which script runs at each step on each host, and where each one goes
+quiet:
+
+- [Claude Code](../diagrams/hooks-claude-code.svg): the host runs `post_edit.sh` and
+  `coarse_typecheck.sh` directly.
+- [Codex](../diagrams/hooks-codex.svg): `codex_post_edit.sh` splits a patch into files, calls
+  `post_edit.sh` once per file, and joins the results into one `systemMessage`.
+- [Grok](../diagrams/hooks-grok.svg): `grok_post_edit.sh` maps Grok's camelCase event to the
+  shared body, and Grok ignores the output.
+
+![Claude Code hooks for one Python edit: post_edit.sh records the edit, checks the opt-in marker
+and Ruff config, formats and lints the file, and reports only when something changed or remains.
+At the end of the turn, coarse_typecheck.sh consumes the record and checks the opt-in marker. It
+then runs the typecheck: command from resolve_gate.sh and reports only a failure.](../diagrams/hooks-claude-code.svg)
 
 ## From source to installed marketplace
 
-A contributor's change reaches the hosts through rendering, building and validation. The
-[build pipeline diagram](../diagrams/build-pipeline.svg) shows the order and where it can stop.
+A contributor's change reaches the hosts through rendering, building and validation. This
+picture answers what a contributor runs after a change, and where they loop back to fix a
+failure:
 
-![Build and render pipeline](../diagrams/build-pipeline.svg)
+![The contributor loop: edit a template and run just hooks, or edit a plugin's own files; run
+just check, then just test; fix and repeat until both pass; then commit the source change with
+the regenerated hook files.](../diagrams/contributor-loop.svg)
+
+The [build pipeline diagram](../diagrams/build-pipeline.svg) answers what `just check` runs, in
+what order, and where it stops:
+
+![What just check runs: hooks-check, then four builds that each refuse an unsafe target, stage
+every plugin and swap into place, with the Codex builds stopping on a missing agent digest; then
+validation. Hooks-check and validation stop on any error. The docs check and the growth report
+follow.](../diagrams/build-pipeline.svg)
 
 ### Rendering copies the shared plumbing into each plugin
 
@@ -172,7 +220,9 @@ plugin in `components.toml` order, the builder does four things:
 
 1. It copies the plugin's skills, agents, hooks and other run-time folders into the marketplace.
 2. It stamps a version. Local builds add `+local.` and a digest of the plugin's files, so the
-   version changes only when the content does. Repo builds use the release tag.
+   version changes only when the content does. Repo builds take the version from
+   `--repo-ref`, default `v0.1.0`, and copy the same checkout files with local `./plugins/<name>`
+   sources. They do not fetch or check out that ref.
 3. It writes the host's plugin manifest with that version. For Codex it removes the agent list,
    which the Codex manifest format does not accept.
 4. For Codex it also writes `agents/agent-hashes.txt`. This file lists every digest each shipped

@@ -1,30 +1,42 @@
 @startuml container
+' Question: which parts of this repository turn source into installed plugins, and who touches each?
+' Sources: justfile (hooks, hooks-check, build, check, test), components.toml, scripts/render_hooks.py,
+'   scripts/build_marketplace.py, scripts/validate_marketplace.py, scripts/components.py,
+'   marketplace/shared/hooks/manifest.toml, install_grok_hooks.sh.tmpl
 !include <C4/C4_Container>
 !include names.puml
 title Agent Practice Writing Code: containers in this repository
 
+LAYOUT_TOP_DOWN()
+
 Person(contributor, $contributorLabel, "Changes the plugins")
-System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
-System_Ext(codex, $codexLabel, "Agent host")
 
 System_Boundary(writingCode, $writingCodeLabel, $link="context.svg") {
-  Container(sharedHooks, $sharedHooksLabel, "*.tmpl files and manifest.toml", "One source for hook plumbing every plugin needs")
-  Container(renderHooks, $renderHooksLabel, "scripts/render_hooks.py", "Replaces @TOKEN@ placeholders and writes each plugin's copy. Run by just hooks")
-  Container(plugins, $pluginsLabel, "marketplace/plugins/writing-*", "Six plugins. Each holds skills, agents, hooks and tests", $link="component-plugin.svg")
+  Container(sharedHooks, $sharedHooksLabel, "marketplace/shared/hooks/: *.tmpl and manifest.toml", "One source for the hook plumbing every plugin needs")
+  Container(renderHooks, $renderHooksLabel, "scripts/render_hooks.py", "just hooks writes each plugin's copy; --check only compares")
+  Container(plugins, $pluginsLabel, "marketplace/plugins/writing-*", "Six plugins: skills, agents, hooks and tests. Generated hook files are committed", $link="component-plugin.svg")
+  ContainerDb(registry, $registryLabel, "components.toml", "Plugin names in build order and each plugin's test command")
   Container(build, $buildLabel, "scripts/build_marketplace.py", "Stages plugins into one marketplace per host and mode")
-  ContainerDb(dist, $distLabel, "dist/claude-local, claude-repo, codex-local, codex-repo", "Build output. Not committed")
+  ContainerDb(dist, $distLabel, "dist/claude-local, codex-local, claude-repo, codex-repo", "Build output. Not committed")
   Container(validate, $validateLabel, "scripts/validate_marketplace.py", "Checks the four built marketplaces")
-  Container(tests, $testsLabel, "tests/ in each plugin, run by components.toml", "Behaviour, golden and drift tests")
+  Container(tests, $testsLabel, "tests/run.bash in each plugin, scripts/tests/", "Behaviour, golden and drift tests")
 }
 
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
+System_Ext(codex, $codexLabel, "Agent host")
+System_Ext(grok, $grokLabel, "Agent host")
+
 Rel(contributor, sharedHooks, "Edits shared plumbing")
-Rel(contributor, plugins, "Edits skills, agents and language hook bodies")
+Rel(contributor, plugins, "Edits skills, agents, hook bodies")
 Rel(renderHooks, sharedHooks, "Reads")
-Rel(renderHooks, plugins, "Writes generated hook files into")
-Rel(build, plugins, "Copies, in components.toml order")
+Rel(renderHooks, plugins, "Writes or checks generated files in")
+Rel(build, registry, "Reads plugin order")
+Rel(build, plugins, "Copies")
 Rel(build, dist, "Writes")
 Rel(validate, dist, "Reads")
-Rel(tests, plugins, "Exercises the source tree")
+Rel(tests, registry, "Run from")
+Rel(tests, plugins, "Exercise the source tree")
 Rel(claudeCode, dist, "Installs from", "claude-local")
 Rel(codex, dist, "Installs from", "codex-local")
+Rel(grok, dist, "Runs hook scripts in", "claude-local")
 @enduml

@@ -1,39 +1,52 @@
 @startuml component-plugin
+' Question: what is inside one language plugin, and which part does each host use?
+' Sources (writing-python): .claude-plugin/plugin.json, .codex-plugin/plugin.json ("skills", "hooks"),
+'   skills/writing-python/ (SKILL.md, resolve_gate.sh, gate_*.py), agents/*.md and *.toml,
+'   review-policy.json (read by every SKILL.md; only the shell plugins' agents also read it),
+'   hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json,
+'   hooks/common/ (post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh, codex_*.sh, grok_*.sh,
+'   opt_in.sh, python_touch_ledger.py), hooks/codex/install_codex_hooks.sh,
+'   hooks/grok/install_grok_hooks.sh. Generated files come from marketplace/shared/hooks/manifest.toml.
+'   install_codex_hooks.sh copying agents into ~/.codex/agents landed on 2026-12-01 (in flight).
 !include <C4/C4_Component>
 !include names.puml
-title Inside one language plugin (writing-python shown; the other five follow the same shape)
+title Inside one language plugin (writing-python shown; the other five have the same shape)
 
 System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
 System_Ext(codex, $codexLabel, "Agent host")
 System_Ext(grok, $grokLabel, "Agent host")
-System_Ext(project, $projectLabel, "Owns the gate commands")
 
 Container_Boundary(plugin, "writing-python", $link="container.svg") {
-  Component(manifests, "Plugin manifests", ".claude-plugin/plugin.json, .codex-plugin/plugin.json", "Name, version, where skills and Codex hooks live")
-  Component(skill, "Language skill", "skills/writing-python/SKILL.md and reference files", "Rules the agent follows and what counts as done")
-  Component(resolver, "Gate resolver", "resolve_gate.sh and gate_discovery.py", "Prints the project's lint, typecheck and test commands")
-  Component(agents, "Implementer and reviewer agents", "agents/*.md for Claude, agents/*.toml for Codex", "Subagents that carry the rules and run the gate")
+  Component(manifests, "Plugin manifests", ".claude-plugin/plugin.json, .codex-plugin/plugin.json", "Claude Code and Codex read the name, version and skills folder. Codex's also names its hook file")
+  Component(skill, "Language skill", "skills/writing-python/SKILL.md and references", "The rules and what counts as done")
+  Component(agents, "Implementer and reviewer agents", "agents/*.md (Claude), agents/*.toml (Codex)", "Subagents that carry the rules and run the gate")
   Component(policy, "Review policy", "review-policy.json", "Reviewer count and review lenses")
-  Component(hostHooks, "Host hook manifests", "hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/", "Tell each host which script to run after an edit and at Stop")
-  Component(adapters, "Host adapters", "hooks/common/codex_*.sh, grok_*.sh (generated)", "Turn Codex and Grok event JSON into the shared body's input and output")
-  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh", "Format and lint one file; run the typecheck at Stop")
-  Component(common, "Shared hook helpers", "opt_in.sh, touch ledger (generated)", "Opt-in marker check; one-shot record that a file was edited")
+  Component(resolver, "Gate resolver", "resolve_gate.sh, gate_discovery.py and helpers (generated)", "Prints the project's lint, typecheck and test commands")
+
+  Component(hostHooks, "Host hook files", "hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json", "Which script runs after an edit and at Stop")
+  Component(installers, "Host installers (generated)", "hooks/codex/install_codex_hooks.sh, hooks/grok/install_grok_hooks.sh", "Copy Codex agents and drop the legacy hook block; write Grok's global hook file")
+  Component(adapters, "Codex and Grok adapters (generated)", "hooks/common/codex_*.sh, grok_*.sh", "Turn each host's event into the shared body's input and output")
+  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh", "Format and lint one file; typecheck at Stop")
+  Component(optin, "Opt-in check (generated)", "hooks/common/opt_in.sh", "Is the untracked marker present?")
+  Component(ledger, "Touch ledger (generated)", "hooks/common/python_touch_ledger.py", "One-shot record that this session edited a file")
 }
 
-Rel(claudeCode, manifests, "Reads")
-Rel(codex, manifests, "Reads")
-Rel(claudeCode, skill, "Loads when the task matches")
-Rel(codex, skill, "Loads when the task matches")
+System_Ext(project, $projectLabel, "Owns the gate commands")
+
+Rel_D(manifests, skill, "Names")
 Rel(skill, resolver, "Tells the agent to run")
-Rel(skill, agents, "Dispatches implementation and review to")
-Rel(agents, policy, "Follow")
-Rel(claudeCode, hostHooks, "Runs hooks/hooks.json entries")
-Rel(codex, hostHooks, "Runs hooks/codex/hooks.json entries")
-Rel(grok, hostHooks, "Runs the global hook file the Grok installer writes")
-Rel(hostHooks, adapters, "Codex and Grok events go through")
-Rel(hostHooks, body, "Claude events go straight to")
+Rel(skill, agents, "Dispatches to")
+Rel(skill, policy, "Reads")
+
+Rel_D(claudeCode, hostHooks, "Runs hooks/hooks.json")
+Rel_D(codex, hostHooks, "Runs hooks/codex/hooks.json")
+Rel_D(grok, hostHooks, "Runs the copy in <U+007E>/.grok/hooks")
+Rel(installers, hostHooks, "Writes Grok's global copy of")
+Rel(hostHooks, adapters, "Codex and Grok events")
+Rel(hostHooks, body, "Claude events")
 Rel(adapters, body, "Call")
-Rel(body, common, "Use")
-Rel(body, resolver, "Stop asks for the typecheck command")
-Rel(resolver, project, "Reads build files and conventions")
+Rel(body, optin, "Check")
+Rel(body, ledger, "Record, consume")
+Rel(body, resolver, "Ask for the typecheck command")
+Rel_D(resolver, project, "Reads build files")
 @enduml

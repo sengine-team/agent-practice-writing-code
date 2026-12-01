@@ -1,0 +1,53 @@
+' Shared look for the activity, sequence, state and deployment pictures.
+' The C4 pictures take their look from the bundled C4 library instead.
+' Colours follow the C4 palette so both kinds read as one set:
+'   blue  #438DD5  this repository's parts
+'   grey  #999999  hosts and other outside systems
+'   pale  #F2F6FB  activity and state boxes
+'   amber #FFF4D6  notes and in-flight changes
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam titleFontStyle bold
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #555555
+skinparam ArrowFontSize 12
+skinparam ArrowFontColor #333333
+skinparam NoteBackgroundColor #FFF4D6
+skinparam NoteBorderColor #C9A227
+skinparam NoteFontSize 12
+
+skinparam ActivityBackgroundColor #F2F6FB
+skinparam ActivityBorderColor #438DD5
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #438DD5
+skinparam ActivityDiamondFontSize 12
+skinparam PartitionBorderColor #438DD5
+skinparam PartitionFontStyle bold
+skinparam SwimlaneTitleFontStyle bold
+
+skinparam StateBackgroundColor #F2F6FB
+skinparam StateBorderColor #438DD5
+
+skinparam maxMessageSize 200
+skinparam SequenceLifeLineBorderColor #999999
+skinparam SequenceGroupBorderColor #438DD5
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #BBBBBB
+skinparam SequenceDividerBackgroundColor #F2F6FB
+skinparam ParticipantBackgroundColor #F2F6FB
+skinparam ParticipantBorderColor #438DD5
+skinparam ActorBorderColor #08427B
+skinparam ActorBackgroundColor #FFFFFF
+skinparam DatabaseBackgroundColor #F2F6FB
+skinparam DatabaseBorderColor #438DD5
+
+skinparam NodeBackgroundColor #FFFFFF
+skinparam NodeBorderColor #999999
+skinparam FolderBackgroundColor #F2F6FB
+skinparam FolderBorderColor #438DD5
+skinparam FileBackgroundColor #FFFFFF
+skinparam FileBorderColor #438DD5
+skinparam ArtifactBackgroundColor #FFFFFF
+skinparam ArtifactBorderColor #438DD5

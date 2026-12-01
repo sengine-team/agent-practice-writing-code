@@ -1,0 +1,38 @@
+@startuml touch-ledger
+' Question: when does the end-of-turn check run, and what makes an edit record appear or disappear?
+' Sources: marketplace/shared/hooks/touch_ledger.py.tmpl (rendered as hooks/common/<lang>_touch_ledger.py)
+'   key = sha256(host, resolved repo, session id); session id from session_id (Claude, Codex) or
+'     sessionId / GROK_SESSION_ID (Grok)
+'   record: new random token into the marker (first usable state folder) and into <key>.current in
+'     the control folder; copies in other state folders removed; prune runs after
+'   consume: prune runs first; marker and .current tokens must match; both deleted; prints the path
+'   prune: TTL <ENV>_TOUCH_TTL_SECONDS default 604800 (7 days); <ENV>_TOUCH_MAX_RECORDS default and
+'     maximum 256, oldest evicted; mismatched tokens and orphan markers removed
+'   forget: only plugins with FILE_PREDICATE (writing-bash, writing-posix-shell)
+'   Every failure exits 1. post_edit.sh ignores it; coarse_*.sh treats it as "no record" and exits 0.
+!include style.iuml
+title The edit record for one host, project and session
+
+[*] --> NoRecord
+
+state "No record" as NoRecord
+state "Recorded" as Recorded : marker file holds a random token;\n<key>.current holds the same token\nand the edited path
+
+NoRecord -down-> Recorded : after-edit hook\nruns "record <repo>"
+Recorded --> Recorded : another edit:\n"record" writes\na new token
+Recorded -up-> NoRecord : Stop runs "consume <repo>"\nand the tokens match:\nboth files deleted,\nthe end-of-turn check goes on
+Recorded -up-> NoRecord : removed with no check:\npruned when older than 7 days,\noldest beyond 256 records or\nthe tokens disagree; or "forget"\n(shell plugins, script deleted)
+
+note right of NoRecord
+  Stop runs "consume <repo>" and finds
+  nothing: exit 1, and the end-of-turn
+  check stays silent.
+end note
+
+note bottom of Recorded
+  The key is a hash of host, project folder and session id.
+  Claude Code and Codex send session_id; Grok sends sessionId,
+  else the hook reads GROK_SESSION_ID. So a Claude session never
+  consumes a Codex record, and one project never another's.
+end note
+@enduml

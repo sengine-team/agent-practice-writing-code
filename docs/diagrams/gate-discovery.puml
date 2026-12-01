@@ -1,46 +1,78 @@
 @startuml gate-discovery
-title How a plugin finds a project's gate (first match wins)
+' Question: which commands will the resolver print for my project, and why those?
+' Sources:
+'   marketplace/shared/hooks/gate_discovery.py.tmpl: main() runs the stages explicit, runners, custom
+'     and stops at the first that matches; ExplicitError -> exit 2; run_runners() order: Makefile full
+'     set, justfile full set, Makefile gate, justfile gate or check, then mise, Taskfile and the
+'     language's native runners, each full set else gate or check; usable() skips a runner whose
+'     executable is missing with a note (the shell plugins keep it and note --full is incomplete);
+'     CMake-aware plugins skip a CMake-generated Makefile and ask about CMakePresets.json;
+'     run_custom(): scripts by role, CI and README as candidates, ask when unclear
+'   writing-python skills/writing-python/resolve_gate.sh print mode: exit 2 passthrough, prints a
+'     match as is, prints ask: output without defaults, otherwise prints defaults with
+'     "note: no project gate found; using defaults" and the candidate: lines
+'   The cpp gate modules were being split into smaller files on 2026-12-01; the stages and order
+'   above are the responsibilities, which the split keeps.
+!include style.iuml
+title How the resolver picks a project's gate (first match wins)
 
 start
-:Start at the project directory;
-if (A <lang>-conventions.toml with a [gate] table,
-here or in a parent up to the Git root?) then (yes)
-  if (File readable and well formed?) then (yes)
-    :Print the declared commands
+:resolve_gate.sh <project>
+hands steps 1 to 3 to gate_discovery.py;
+:1. Look for the language's conventions file,
+here or in a parent up to the Git root;
+if (Found?) then (yes)
+  if (Readable and well formed?) then (yes)
+    :Print its [gate] commands
     (source: explicit);
     stop
   else (no)
-    :Exit 2 and name the broken file;
+    :Print the error, exit 2;
     stop
   endif
 else (no)
 endif
-:Try known runners in a fixed order:
-Makefile, justfile, mise tasks, Taskfile,
-then the language's own runners;
-if (A runner has the full lint, typecheck, test set,
-or a single gate or check recipe,
-and its executable is on PATH?) then (yes)
-  :Print that runner's commands;
+
+:2. Try task runners, in this order:
+ a. Makefile with lint, typecheck and test
+ b. justfile with lint, typecheck and test
+ c. Makefile gate target
+ d. justfile gate or check recipe
+ e. mise tasks, then Taskfile, then the
+     language's runners (nox, tox, poe,
+     hatch, pdm for Python): full set,
+     else a gate or check task;
+note right
+  A runner whose program is not on PATH
+  is skipped with a note: line, and the
+  walk goes on to the next one.
+end note
+if (A runner matched?) then (yes)
+  :Print that runner's commands
+  and any note: lines;
   stop
 else (no)
-  :Print a note: line for each runner
-  skipped because its executable is missing;
 endif
-if (Executable scripts under scripts/, bin/ or tools/
-named like lint, typecheck, test, check or gate?) then (one clear script per role)
-  :Print the script commands
-  (source: script);
-  stop
-elseif (Scripts found, but the choice is unclear) then (yes)
-  :Print candidate: and ask: lines and no commands
-  (source: none). The agent asks the owner;
-  stop
-else (no scripts)
+
+:3. Look for executable scripts under
+scripts/, bin/ or tools/ named lint,
+typecheck, test, check, gate or ci;
+if (Scripts found?) then (yes)
+  if (One clear script for each\nrequired role?) then (yes)
+    :Print the scripts
+    (source: script);
+    stop
+  else (no)
+    :Print candidate: and ask: lines,
+    no commands. The agent asks the owner;
+    stop
+  endif
+else (no)
 endif
-:Print the plugin's generic defaults
-with "note: no project gate found".
-CI and README commands appear only as
-candidate: lines and are never run;
+
+:4. resolve_gate.sh prints the language's
+default commands with "note: no project
+gate found", and CI or README commands
+as candidate: lines that are never run;
 stop
 @enduml

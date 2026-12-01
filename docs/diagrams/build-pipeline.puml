@@ -1,51 +1,67 @@
 @startuml build-pipeline
-title From shared templates to the four built marketplaces
+' Question: what does `just check` run, in what order, and where can it stop?
+' Sources:
+'   justfile: check depends on hooks-check and build, then runs validate_marketplace.py, docs,
+'     agent-practice-sprawl; build runs build_marketplace.py four times
+'   scripts/render_hooks.py --check: lists missing files and content or mode differences, exit 1
+'   scripts/build_marketplace.py build_marketplace(): prepare target (refuses a non-dist folder
+'     without the build marker), per plugin in components.toml order copy skills, agents, tools,
+'     scripts, rules, hooks; stamp version last; write the host manifest; Codex also writes
+'     agents/agent-hashes.txt and stops on a digest missing from release/agent-hashes.json;
+'     then the marketplace file and the build marker
+'   scripts/validate_marketplace.py and scripts/marketplace_validation/
+'   Staging and swap (_check_target, _swap_into_place) were landing on 2026-12-01 (in flight).
+'   hooks-check landed on 2026-12-01 (commit "Check that rendered hooks match their templates")
+!include style.iuml
+title What just check runs, and where it stops
 
 start
-:Contributor edits a template in
-marketplace/shared/hooks/ or a file in a plugin;
-if (Changed a template or manifest.toml?) then (yes)
-  :just hooks
-  (render_hooks.py replaces @TOKEN@ placeholders);
-  if (Unknown plugin, unsafe path, missing template
-or token left unreplaced?) then (yes)
-    :Render stops with an error;
-    stop
-  else (no)
-    :Write generated files into each plugin
-    with a do-not-edit header;
-  endif
-else (no)
-endif
-:just build;
-fork
-  :claude, local
-  -> dist/claude-local;
-fork again
-  :codex, local
-  -> dist/codex-local;
-fork again
-  :claude, repo
-  -> dist/claude-repo;
-fork again
-  :codex, repo
-  -> dist/codex-repo;
-end fork
-note right
-  For each plugin in components.toml order:
-  copy skills, agents, hooks and other folders,
-  stamp a version, write the host's plugin manifest.
-  Codex builds also check the agent hash registry.
-end note
-:validate_marketplace.py checks all four;
-if (Validation errors?) then (yes)
-  :Print each error and exit 1;
+:just hooks-check
+(render_hooks.py --check renders in memory, writes nothing);
+if (A rendered file is missing,\nor its content or mode differs?) then (yes)
+  :List each file and say "Run: just hooks";
   stop
 else (no)
 endif
-:just docs (Agent Practice Docs index check);
+
+:just build runs build_marketplace.py four times:
+claude local, codex local, claude repo, codex repo;
+partition "One run of build_marketplace.py" {
+  if (Target unsafe, or outside dist/
+without the build marker?) then (yes)
+    :Refuse and stop;
+    stop
+  else (no)
+  endif
+  :Build into a staging folder beside the target;
+  repeat :Next plugin, in components.toml order;
+    :Copy skills, agents, hooks and the
+    other run-time folders;
+    :Stamp the version: +local.<digest> for local,
+    the release tag for repo;
+    :Write the host's plugin manifest;
+    if (Codex build?) then (yes)
+      if (An agent file's digest is missing from\nrelease/agent-hashes.json?) then (yes)
+        :Stop: "run build_agent_hash_registry.py --write";
+        stop
+      else (no)
+      endif
+      :Write agents/agent-hashes.txt;
+    else (no)
+    endif
+  repeat while (More plugins?) is (yes) not (no)
+  :Write the marketplace file and the build marker;
+  :Swap the staging folder into place, so
+  installed hooks never see a half-built folder;
+}
+
+:validate_marketplace.py reads all four dist/ folders;
+if (Marketplace, plugin or Codex hook errors?) then (yes)
+  :Print every error and exit 1;
+  stop
+else (no)
+endif
+:just docs (Agent Practice Docs strict check);
 :just agent-practice-sprawl (growth report, observe mode);
-:just test runs every plugin's suite
-from components.toml;
 stop
 @enduml

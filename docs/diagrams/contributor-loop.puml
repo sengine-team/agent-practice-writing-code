@@ -1,0 +1,46 @@
+@startuml contributor-loop
+' Question: what does a contributor run after a change, in what order, and where do they go back?
+' Sources:
+'   justfile: hooks (render_hooks.py), hooks-check (render_hooks.py --check), check (hooks-check, build,
+'     validate_marketplace.py, docs, agent-practice-sprawl), test (test_tools.bash, components.py
+'     --run-tests, pytest scripts/tests)
+'   CLAUDE.md: edit the template, never a file headed "# GENERATED FILE. Do not edit."
+'   docs/architecture/shared-hook-layer.md: rendered files are committed
+'   hooks-check and its place in just check landed on 2026-12-01 (commit "Check that rendered hooks
+'     match their templates")
+!include style.iuml
+title The contributor loop: from an edit to a commit
+
+start
+repeat
+  if (What did you change?) then (shared hook plumbing)
+    :Edit the template in marketplace/shared/hooks/
+    or its values in manifest.toml.
+    Never edit a file headed "GENERATED FILE";
+    :just hooks
+    (render_hooks.py writes every plugin's copy);
+  else (one plugin's own files)
+    :Edit skills, agents, language hook bodies
+    or tests in marketplace/plugins/writing-*/;
+  endif
+  :just check (about a minute);
+  note right
+    1. hooks-check: rendered files match their templates
+    2. build: four marketplaces into dist/
+    3. validate_marketplace.py
+    4. docs: Agent Practice Docs index check
+    5. agent-practice-sprawl: growth report (observe mode)
+  end note
+  if (just check passed?) then (yes)
+    :just test (about 12 minutes);
+    note right
+      Every plugin's suite from components.toml,
+      then the scripts/tests suite
+    end note
+  else (no)
+  endif
+repeat while (just check or just test failed?) is (yes: fix and go round again) not (no)
+:Commit the source change together
+with the regenerated hook files;
+stop
+@enduml

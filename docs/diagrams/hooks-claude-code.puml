@@ -1,0 +1,71 @@
+@startuml hooks-claude-code
+' Question: what runs, in what order, when Claude Code edits a Python file and then ends its turn?
+' Sources:
+'   writing-python hooks/hooks.json (PostToolUse matcher Write|Edit, Stop; HOOK_HOST=claude)
+'   hooks/common/post_edit.sh: .py and exists check, repo from git or cwd, ledger record before
+'     opt-in, opt_in.sh, has_ruff_config.sh, pinned ruff via uvx, resolve_gate.sh --run-file,
+'     output only when something was fixed or findings remain
+'   hooks/common/coarse_typecheck.sh: ledger consume before opt-in, first typecheck: line,
+'     tool availability check, run as written, output only on failure
+'   hooks/common/opt_in.sh (rendered from opt_in.sh.tmpl), python_touch_ledger.py (touch_ledger.py.tmpl)
+!include style.iuml
+title Claude Code hooks for one Python edit (writing-python shown)
+
+participant "Claude Code" as Host
+box "hooks/common/" #FFFFFF
+  participant "post_edit.sh" as Post
+  participant "python_touch_ledger.py" as Ledger
+  participant "opt_in.sh" as OptIn
+  participant "coarse_typecheck.sh" as Stop
+end box
+participant "ruff 0.14.0\n(through uvx)" as Ruff
+participant "resolve_gate.sh" as Resolver
+participant "Project typecheck\ncommand" as Typecheck
+
+== After each Write or Edit (PostToolUse) ==
+Host -> Post : event JSON on stdin\n(WRITING_PYTHON_HOOK_HOST=claude)
+break path is not an existing .py file, or lies outside this project
+  Post --> Host : exit 0, no output
+end
+Post -> Ledger : record <repo>
+note right of Ledger : Recorded before the opt-in check.\nA ledger failure is ignored.
+Post -> OptIn : <repo>
+OptIn --> Post : enabled, disabled,\nor exit 2 if Git tracks the marker
+break not "enabled", or has_ruff_config.sh finds no Ruff config
+  Post --> Host : exit 0, no output
+end
+Post -> Ruff : format, then check ~--fix ~--select I\n(rewrites this one file)
+Post -> Resolver : --run-file <file>
+Resolver --> Post : remaining findings (read-only lint)
+opt something was fixed or findings remain
+  Post --> Host : additionalContext: what changed, what remains,\n"re-read the file", "hooks never satisfy DONE"
+end
+
+== When the turn ends (Stop) ==
+Host -> Stop : event JSON on stdin
+Stop -> Ledger : consume <repo>
+break no matching record for this host, project and session
+  Stop --> Host : exit 0, no output
+end
+Stop -> OptIn : <repo>
+break not "enabled"
+  Stop --> Host : exit 0, no output
+end
+Stop -> Resolver : <repo> (print mode)
+Resolver --> Stop : first typecheck: line
+break no typecheck: line, or its program is not installed\n(a "uv run" line also needs the project's .venv)
+  Stop --> Host : exit 0, no output
+end
+Stop -> Typecheck : run the line as written, at the repo root
+Typecheck --> Stop : exit code and output
+alt typecheck passed
+  Stop --> Host : exit 0, no output
+else typecheck failed
+  Stop --> Host : additionalContext: command, exit code,\noutput (cut at 8000 characters)
+end
+
+note over Host, Typecheck
+  Every path exits 0, so neither hook can block Claude Code.
+  No output means "unknown", not "passed".
+end note
+@enduml

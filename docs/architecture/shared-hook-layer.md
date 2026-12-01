@@ -94,6 +94,14 @@ Many plugin tests read hook scripts straight from the source tree as
 reader see a plugin's real hook behaviour without building. Each rendered file carries a
 do-not-edit header naming its template. Run `just hooks` to regenerate the committed copies.
 
+This picture answers what to run after changing a template, and where to go back when a check
+fails:
+
+![The contributor loop: edit the template or manifest.toml and run just hooks, or edit a plugin's
+own files; run just check, whose first step, hooks-check, fails on any rendered file that differs
+from its template; then run just test; repeat until both pass, and commit the source change with
+the regenerated files.](../diagrams/contributor-loop.svg)
+
 ## Touch ledgers share one marker format
 
 All ledgers write a three-field marker that records the touched path, and print it on consume. Only
@@ -102,6 +110,14 @@ did not change when the format was unified on 2026-08-28.
 
 A marker from the old two-field writer fails closed. The consume step exits non-zero, the hook takes
 its `|| exit 0` branch, one advisory check is skipped, and the next record rewrites the marker.
+
+This picture answers when a record exists and what removes it:
+
+![The edit record for one host, project and session. "record" creates it or replaces its token.
+"consume" deletes it when the tokens match; with no record it exits 1 and the end-of-turn check
+stays silent. Pruning removes records older than 7 days, the oldest records past a cap of 256,
+and records with mismatched tokens. Separately, the shell plugins "forget" the record of a deleted
+script.](../diagrams/touch-ledger.svg)
 
 The ledger test suites render from `touch_ledger_tests.py.tmpl` with the same cross-plugin
 isolation checks in each plugin.

@@ -139,6 +139,16 @@ Claude Code and Codex load the hooks from the installed plugin. Grok needs one e
   bash dist/claude-local/plugins/writing-python/hooks/grok/install_grok_hooks.sh
   ```
 
+The picture below answers where each host's copy of the plugin lives after install, and which
+project files the plugin reads. Grok's hook file points back into your checkout's
+`dist/claude-local` folder, so keep that folder in place.
+
+![Where the files live after install. Claude Code and Codex each copy a versioned snapshot of
+the plugin into their own plugin cache and keep edit records in their plugin data folder. The
+Codex installer copies the agent files into ~/.codex/agents. Grok runs a global hook file in
+~/.grok/hooks whose commands point at dist/claude-local. All three read the project's opt-in
+marker and its gate files.](diagrams/deployment.svg)
+
 ### Opt in one project
 
 Each project opts in with an empty marker file named for the plugin. Create it at the project
@@ -162,7 +172,7 @@ A hook does nothing unless the edited file belongs to a project it recognizes:
 | --- | --- |
 | writing-python | A `ruff.toml`, `.ruff.toml`, or `pyproject.toml` with a `[tool.ruff…]` table is in the file's folder or a parent. |
 | writing-rust | A `Cargo.toml` is in the file's folder or a parent. |
-| writing-cpp | A `CMakeLists.txt`, `compile_commands.json` or `meson.build` is in the file's folder or a parent. |
+| writing-cpp | A `CMakeLists.txt`, `compile_commands.json`, `meson.build`, `.clang-tidy` or `.clang-format` is in the file's folder or a parent. A build file sets the project root when there is one. |
 | writing-typescript | The nearest `package.json` sits beside a `tsconfig.json` and an `eslint.config.*` file. |
 | writing-bash, writing-posix-shell | The file is a shell script of that dialect. No configuration file is needed. |
 
@@ -184,7 +194,15 @@ turned on, the sequence for one Python edit in Claude Code is:
    written. It skips the check silently when the command's program is not installed, or when a
    `uv run` command has no project `.venv`. The result is advice only.
 
-![Sequence of one Python edit in Claude Code](diagrams/edit-sequence.svg)
+This picture answers what each hook script runs, and where it goes quiet, for one Python edit in
+Claude Code. The [Codex](diagrams/hooks-codex.svg) and [Grok](diagrams/hooks-grok.svg) versions
+show the same steps through each host's adapter.
+
+![Claude Code hooks for one Python edit. After the edit, post_edit.sh records the edit, checks the opt-in marker and Ruff config, formats the file with pinned Ruff, lints
+it through resolve_gate.sh --run-file, and reports only when something changed or remains. At the
+end of the turn, coarse_typecheck.sh consumes the record and checks the opt-in marker. It then
+gets the typecheck: line from resolve_gate.sh, runs it, and reports only a failure. Every path
+exits 0.](diagrams/hooks-claude-code.svg)
 
 The other plugins follow the same steps. Step 4 differs by language:
 
@@ -209,6 +227,23 @@ gate. The reviewer checks a change and returns a list of problems. Writing-pytho
 Claude Code finds them in the installed plugin. Codex finds them only in `~/.codex/agents/`, where
 the plugin's Codex installer copies them; see the [Codex install steps](../README.md#install-into-codex). Even when an agent says it ran the gate,
 run the gate on its output before you accept it.
+
+The skill's own review after the gate uses a different agent in three plugins. Writing-python,
+writing-rust and writing-cpp dispatch `adversarial-review-reviewer`, which comes from the separate
+adversarial-review plugin and is not installed with them. Without that plugin, the skill gives
+the same read-only review instructions to a fresh generic agent. If the host cannot start a fresh
+agent, the skill marks the review incomplete and does not claim it passed. Writing-bash,
+writing-posix-shell and writing-typescript do not use it.
+
+This picture answers how one task moves from your request to a finished change, and where it
+loops back.
+
+![One coding task with the writing-python skill. The main agent loads the skill and resolves
+the gate, asking you when the resolver prints ask: lines. It writes the code itself, or hands it
+to python-implementer when dispatch is authorized. It then runs the gate until it passes without
+suppressions. Unless the change is a proven tiny mechanical edit, one reviewer (two for
+cross-component, public API or persistence migration changes) returns a punchlist, and accepted findings are fixed and the gate rerun. The agent reports the gate
+commands and results.](diagrams/agent-task.svg)
 
 ## Update the plugins
 
@@ -303,4 +338,4 @@ the [Codex install steps](../README.md#install-into-codex). It copies the agents
 
 ## Read the Rust lint measurements
 
-Use the Rust skill for the current lint policy. The Clippy corpus measurement is a historical draft. Its results describe the versions listed in the measurement. [Clippy corpus measurements](measurements/2026-08-21-clippy-levels.md)
+Use the Rust skill for the current lint policy. The Clippy corpus measurement was rechecked on clippy 0.1.100 on 2026-12-01. It lives only in this repository; the installed skill restates the results it relies on. [Clippy corpus measurements](measurements/2026-08-21-clippy-levels.md)

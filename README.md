@@ -50,7 +50,7 @@ just build
 | --- | --- |
 | `dist/claude-local` | Installing into Claude Code from this checkout |
 | `dist/codex-local` | Installing into Codex from this checkout |
-| `dist/claude-repo`, `dist/codex-repo` | Release builds pinned to a version tag. Most users can ignore them. |
+| `dist/claude-repo`, `dist/codex-repo` | Marketplaces named `agent-practice-writing-code-repo`. They copy the same checkout files as the local builds and point at `./plugins/<name>` inside the folder, not at a Git URL or tag. Only the version differs: it comes from the builder's `--repo-ref` option, which defaults to `v0.1.0`, so every plugin is stamped `0.1.0` whatever the checkout holds. Most users can ignore them. |
 
 Each local folder is a marketplace named `agent-practice-writing-code-local`. Run the commands
 below from the checkout, because they use `$PWD`.
@@ -86,6 +86,14 @@ The installer honors `CODEX_HOME`. It never replaces an agent file you edited: i
 says so, and exits with status 1. It also removes the hook block an older install left in
 `~/.codex/config.toml`. Run it once for each plugin you add.
 
+This picture answers where each host keeps the installed plugin, and what it reads in your
+project:
+
+![Where the files live after install. Claude Code and Codex each copy a versioned snapshot of
+the plugin from dist/ into their own plugin cache. The Codex installer copies the agent files
+into ~/.codex/agents. Grok runs a global hook file in ~/.grok/hooks that points back at
+dist/claude-local. All three read the project's opt-in marker and gate files.](docs/diagrams/deployment.svg)
+
 ### Check that the install worked
 
 1. List what is installed. Look for `writing-python@agent-practice-writing-code-local`.
@@ -110,7 +118,11 @@ optional hooks, and how to update or remove the plugins.
 
 ## How it fits with Agent Practices
 
-Each language plugin can run on its own with the project's tools. The companion projects cover other parts of the work and can be adopted independently.
+Each language plugin can run on its own with the project's tools. One optional link crosses
+plugins: after the gate, writing-python, writing-rust and writing-cpp ask for review by
+`adversarial-review-reviewer`, an agent from the separate adversarial-review plugin. Without that
+plugin, they give the same review instructions to a fresh generic agent. If the host cannot start
+one, the skill marks the review incomplete. The companion projects cover other parts of the work and can be adopted independently.
 
 | If you need to… | Use |
 | --- | --- |

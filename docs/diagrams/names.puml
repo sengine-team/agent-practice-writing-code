@@ -11,6 +11,7 @@
 ' sharedHooks | Shared hook templates | marketplace/shared/hooks | Container
 ' renderHooks | Hook renderer | Python script | Container
 ' plugins | Language plugins | Markdown, Bash, Python | Container
+' registry | Plugin registry | components.toml | Container (database)
 ' build | Marketplace builder | Python script | Container
 ' validate | Marketplace validator | Python script | Container
 ' dist | Built marketplaces | dist/ folders | Container
@@ -27,6 +28,7 @@
 !$sharedHooksLabel = "Shared hook templates"
 !$renderHooksLabel = "Hook renderer"
 !$pluginsLabel = "Language plugins"
+!$registryLabel = "Plugin registry"
 !$buildLabel = "Marketplace builder"
 !$validateLabel = "Marketplace validator"
 !$distLabel = "Built marketplaces"
