@@ -229,6 +229,40 @@ def test_explicit_commands_may_be_declared_in_a_parent_up_to_the_git_root(
     assert _first(out, "lint") == "./l"
 
 
+def test_malformed_conventions_block_available_make_gate(tmp_path: Path) -> None:
+    project = _project(tmp_path, {_CONVENTIONS: "[gate\n", "Makefile": _MAKE_FULL})
+    result = _resolve(project, _bin(tmp_path))
+    assert result.returncode == 2
+    assert "make lint" not in result.stdout
+    if _LANG in {"python", "rust"}:
+        assert _CONVENTIONS in result.stderr
+
+
+def test_named_justfile_executes_selected_recipe(tmp_path: Path) -> None:
+    if shutil.which("just") is None:
+        pytest.skip("execution check requires just")
+    recipes = (
+        "lint:\n    @true\ntypecheck:\n    @true\nfmt:\n    @true\ntest:\n    @echo "
+    )
+    project = _project(
+        tmp_path,
+        {
+            _CONVENTIONS: '[gate]\njustfile = "Justfile"\n',
+            "justfile": recipes + "other\n",
+            "Justfile": recipes + "selected\n",
+        },
+    )
+    output = subprocess.run(
+        ["bash", str(_GATE), str(project)], check=True, text=True, capture_output=True
+    )
+    command = _first(output.stdout, "test")
+    assert command == "just --justfile Justfile test"
+    result = subprocess.run(
+        command.split(), cwd=project, check=True, text=True, capture_output=True
+    )
+    assert result.stdout.strip() == "selected"
+
+
 def test_explicit_gate_missing_a_command_is_an_error(tmp_path: Path) -> None:
     project = _project(tmp_path, {_CONVENTIONS: _explicit_toml(lint="./l")})
 

@@ -228,8 +228,12 @@ if [[ -n "$justfile" ]]; then
     fail 'justfile gate is missing required recipes that run without arguments'
   fi
   printf 'root: %s\nmanager: just\n' "$root"
-  has_recipe format && printf 'format: just format\n'
-  printf 'lint: just lint\ntypecheck: just typecheck\ntest: just test\n'
+  if has_recipe format; then
+    printf 'format: just --justfile %s format\n' "$justfile"
+  fi
+  for task in lint typecheck test; do
+    printf '%s: just --justfile %s %s\n' "$task" "$justfile" "$task"
+  done
   exit 0
 fi
 

@@ -335,8 +335,9 @@ def just_runner(
                 "so the justfile gate is skipped; install just to use it"
             )
         return None
+    prefix = f"just --justfile {justfile}" if name else "just"
     return Runner(
-        "justfile", justfile, "just", frozenset(usable), lambda task: f"just {task}"
+        "justfile", justfile, "just", frozenset(usable), lambda task: f"{prefix} {task}"
     )
 
 
@@ -353,6 +354,15 @@ def _table(value: object) -> dict[str, object]:
         return {}
     items = cast("dict[object, object]", value)
     return {str(key): item for key, item in items.items()}
+
+
+def _explicit_gate(path: Path) -> dict[str, object]:
+    try:
+        with path.open("rb") as handle:
+            declaration = tomllib.load(handle)
+    except (OSError, ValueError) as error:
+        raise ExplicitError(f"cannot read {path}: {error}") from error
+    return _table(declaration.get("gate"))
 
 
 def mise_runner(root: Path) -> Runner | None:
@@ -700,7 +710,7 @@ def gate_preset_names(root: Path, lang: str) -> tuple[str, str, str] | None:
     path = find_conventions(root, lang)
     if path is None:
         return None
-    gate = _table(_toml(path).get("gate"))
+    gate = _explicit_gate(path)
     given = {key: gate[key] for key in PRESET_KEYS if key in gate}
     if not given:
         return None
@@ -1078,7 +1088,7 @@ def run_explicit(root: Path, lang: str, legacy_present: bool, result: Result) ->
     path = find_conventions(root, lang)
     if path is None:
         return False
-    gate = _table(_toml(path).get("gate"))
+    gate = _explicit_gate(path)
     if PROFILES[lang].cmake_aware and _run_explicit_presets(root, lang, gate, result):
         return True
     generic = {key: gate.get(key, "") for key in GENERIC_KEYS}

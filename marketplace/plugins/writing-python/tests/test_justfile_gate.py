@@ -265,7 +265,7 @@ def test_justfile_without_just_and_without_pyproject_uses_bare_tools(
 
     result = _resolve(project, _env(_bin_dir(tmp_path, with_just=False)))
 
-    assert "lint:      ruff check --fix . && ruff format ." in result.stdout
+    assert "lint:      ruff check --fix -- <touched> && ruff format -- <touched>" in result.stdout
     assert "`just` is not installed" in result.stdout
 
 

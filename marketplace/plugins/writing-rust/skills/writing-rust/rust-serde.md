@@ -71,18 +71,61 @@ exactly like `v1`, silently dropping the field it does not recognize.
 `strict v2`, generated from a struct declaring `#[serde(deny_unknown_fields)]`, refuses that same
 payload outright.
 
-That refusal is right for one case and wrong for almost every other. It is right when
-`StrictConfig` describes a payload nobody else produces: a config file this program writes and
-reads itself. There, an unrecognized field really is a typo worth catching immediately.
+Choose strict parsing when an unfamiliar key makes the operation unsafe or signals a typo in
+a closed configuration schema. For a viewer reading an independently updated service, accepting
+an additive field keeps the old viewer working. An editor also has to decide what it will save.
 
-It is wrong the moment the payload comes from something this program does not control end to end.
-Two examples: a newer version of a service on the other end of an API, or an older consumer
-reading a message a newer producer started adding a field to. The producer's new field is not a
-mistake; the consumer simply has no use for it yet. `deny_unknown_fields` turns that ordinary,
-harmless situation into every old consumer breaking the moment the producer ships.
+### Can an older editor save a newer file without losing settings?
 
-The mirror case breaks the other direction, and it is the more common one in practice: the
-*consumer* adds a field to its own struct.
+Use the same input for two operations. A status viewer reads `max_retries` and exits.
+Ignoring an unfamiliar `timeout_ms` is sufficient there. An editor reads the same file,
+changes `max_retries` from 3 to 4, and saves it. Serializing the viewer's one-field struct
+silently drops the timeout. The next service restart would see a different configuration.
+
+For a JSON editor that must preserve unfamiliar values, keep the parsed object, validate
+the setting being edited, and replace just that member. This costs memory for the whole
+object and preserves JSON values rather than the original whitespace or byte layout.
+If the file carries a signature over the original bytes, that contract needs a different
+save procedure. If the editor cannot safely interpret a newer schema, reject the edit
+before opening the file for writing.
+
+To reproduce the choice, create a scratch binary crate with Cargo, enable Serde's
+`derive` feature, and add `serde_json`. The source below is for `src/main.rs`. It compares
+both saved documents after parsing them again. The comparison checks the complete object,
+so losing the timeout or failing to update the retry count fails the exercise.
+
+```text
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+#[derive(Deserialize, Serialize)]
+struct ViewerSettings {
+    max_retries: u32,
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let input = r#"{"max_retries":3,"timeout_ms":500}"#;
+    let mut viewer: ViewerSettings = serde_json::from_str(input)?;
+    assert_eq!(viewer.max_retries, 3);
+    viewer.max_retries = 4;
+    let saved = serde_json::to_string(&viewer)?;
+    assert_eq!(serde_json::from_str::<Value>(&saved)?, json!({"max_retries":4}));
+
+    let mut document: Value = serde_json::from_str(input)?;
+    let retries = document.get_mut("max_retries").ok_or("missing max_retries")?;
+    u32::try_from(retries.as_u64().ok_or("expected a retry count")?)?;
+    *retries = json!(4);
+    let saved = serde_json::to_string(&document)?;
+    assert_eq!(serde_json::from_str::<Value>(&saved)?, json!({"max_retries":4,"timeout_ms":500}));
+    Ok(())
+}
+```
+
+With `serde = { version = "=1.0.229", features = ["derive"] }` and
+`serde_json = "=1.0.151"` under `[dependencies]`, `cargo run --quiet` exits 0
+with no output. The typed viewer and the editor make different promises about saved data.
+
+### What if an older producer omits a field?
 
 Every payload already sitting in a queue, a log, or an older producer's response was written before
 that field existed, so it is simply absent from the wire.

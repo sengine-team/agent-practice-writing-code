@@ -75,3 +75,13 @@ Repeated linear scans inside a loop can turn a simple operation into quadratic w
 export const indexById = <T extends { id: string }>(values: readonly T[]): Map<string, T> =>
   new Map(values.map((value) => [value.id, value]));
 ```
+
+## Decide whether the input needs a second pass
+
+The [two-pass proof](proofs/consumed-iterator.test.ts) supplies a set containing 1 and 2. Its contract counts both entries on each pass, for a total of 4. Saving one iterator gives 2 because the first traversal exhausts it. With a set that stays unchanged during both passes, iterate the set twice. Each pass gets a fresh iterator, and neither needs a copy.
+
+Change the input contract to a one-shot stream and the choice changes. If both passes only count entries, count once and double the result. If the second pass must revisit individual entries, keep a snapshot when the input has a known size limit. A snapshot costs space proportional to that limit and preserves the first pass's values even if the source changes. For an unbounded source, establish how much history the algorithm needs before promising replay.
+
+## Decide what counts as the same record
+
+The [membership proof](proofs/object-equality.test.ts) stores one record with ID `a` and looks up a separately allocated record with ID `a`. A set of objects misses. For membership after a reload, store the IDs and look up the incoming ID. The lookup succeeds even when the two objects carry different display names. If two unsaved drafts can have the same placeholder ID, this choice merges them. Assign each draft its own key if the UI must select them independently.

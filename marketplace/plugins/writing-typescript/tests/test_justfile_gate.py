@@ -119,10 +119,10 @@ def test_justfile_gate_prints_just_recipes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines()[1:] == [
         "manager: just",
-        "format: just format",
-        "lint: just lint",
-        "typecheck: just typecheck",
-        "test: just test",
+        "format: just --justfile justfile format",
+        "lint: just --justfile justfile lint",
+        "typecheck: just --justfile justfile typecheck",
+        "test: just --justfile justfile test",
     ]
 
 

@@ -78,3 +78,9 @@ register(() => {
   void save().catch((error: unknown) => console.error(error));
 });
 ```
+
+## Decide what cancellation promises the caller
+
+The [cancellation proof](proofs/ignored-cancellation.test.ts) starts a delayed read, aborts it before the timer fires, and expects rejection. Returning 42 after the abort breaks that contract even if the view ignores the result. For a delay owned by this caller, pass its signal to a cancellable timer and return the resulting promise. The caller now has a rejection to handle, and cancelling also releases the pending wait.
+
+If two views share one read, decide who owns its lifetime before wiring either view's signal to the transport. When closing one view should leave the other waiting, let the shared owner control cancellation. Test the distinction with two subscribers and a deferred response. Close the first view, resolve the read, and check that the second view receives the value and the first receives no update.

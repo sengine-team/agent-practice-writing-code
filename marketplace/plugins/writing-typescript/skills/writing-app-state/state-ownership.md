@@ -42,3 +42,9 @@ A delivery constraint does not redefine the value. If the requested scope preser
 Do not require a whole-repository migration. Keep legacy shared state where it still has clear consumers and writes. When a change crosses an ownership boundary, migrate the affected value and its readers together. Avoid dual writes. If a staged migration briefly needs compatibility reads, name the authoritative path and remove the bridge in the same scoped plan.
 
 Backend records and jobs remain authoritative. A browser can poll, subscribe, cache, or optimistically display them, but it must not invent terminal job transitions that disagree with the backend. Python ownership changes require writing-python. Node server implementation belongs to writing-node when that skill exists.
+
+## Trace a refresh through two screens
+
+Suppose a list and a detail screen show project A. A refresh starts while both show its old name. The backend then returns a new name. Let both screens read the project from the same query cache entry. If the refresh has workflow state, let the machine track the pending operation. Copying the records into the machine would make them available in its snapshot, but every cache update would then need a matching machine update.
+
+Exercise the choice by changing the name in the cache while the detail screen is open. Both subscribed screens should show the new name without a workflow transition. Then reject a refresh and check that the prior name remains visible alongside the error. The repository’s react-query-xstate fixture checks the source for a field named `copiedProjects`. A renamed copy could pass that check. The two-screen exercise checks what users see. See the [state testing guide](state-testing.md) for related checks.

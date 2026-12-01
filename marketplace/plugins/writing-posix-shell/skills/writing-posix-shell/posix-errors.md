@@ -68,3 +68,9 @@ input; `set -u` cannot decide the application's policy. Do not conceal errors wi
 blanket `|| true` or turn incomplete stages into published output.
 
 Source: [POSIX.1-2017 shell language and set](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html).
+
+## Decide when a replacement file becomes visible
+
+Suppose another process reads the last successful report while the script above builds its replacement. The destination already contains `previous`. If input is missing, opening the destination for direct output would truncate the only good report before the producer could report failure. Stage the finite input and filtered result beside the destination, then publish after both commands succeed. Budget temporary space for both files while the previous report still exists.
+
+Exercise both paths in a scratch directory. Run the example with a missing input and an existing report containing `previous`. Check the nonzero exit status and read the report back. It should still contain `previous`. Repeat with input containing `old`. This time the command should succeed and the report should contain `new`. If consumers need a live stream, establish how they will recognize and discard an incomplete result before choosing streaming output.

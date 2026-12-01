@@ -18,6 +18,13 @@ strict baseline, and the gate-resolution order live in the plugin.
       format = "./ci/format"   # optional
 
   Or name a runner file: `makefile = "Makefile"` or `justfile = "justfile"`.>
+- A named justfile selects the exact file. With both `justfile` and `Justfile` present,
+  `justfile = "Justfile"` prints `just --justfile Justfile test` for the test recipe.
+  If the conventions TOML cannot be read, correct the reported file and resolve again.
+- When the resolver prints Ruff defaults, replace both occurrences of `<touched>` with
+  the Python files you changed. For a change to `src/read.py`, run
+  `ruff check --fix -- src/read.py && ruff format -- src/read.py`. Keep the printed
+  `uv run` prefix on each command when the project uses it. Quote each path containing spaces.
 - Scoped tests: `uv run pytest tests/<area you changed> -q` (or `-k`). Full suite is
   integration-only, run SERIALLY.
 - DONE = this project's print-mode gate + scoped tests. `resolve_gate.sh --run` is a uniform

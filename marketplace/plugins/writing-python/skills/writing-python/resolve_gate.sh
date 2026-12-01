@@ -206,13 +206,13 @@ _resolve_typecheck() {
 case "$branch" in
   pyproject)
     echo "source:    defaults"
-    echo "lint:      uv run ruff check --fix . && uv run ruff format ."
+    echo "lint:      uv run ruff check --fix -- <touched> && uv run ruff format -- <touched>"
     echo "typecheck: $(_resolve_typecheck 'uv run ')"
     echo "test:      uv run pytest tests/<area>   # scoped; full suite is integration-only"
     ;;
   bare)
     echo "source:    defaults"
-    echo "lint:      ruff check --fix . && ruff format ."
+    echo "lint:      ruff check --fix -- <touched> && ruff format -- <touched>"
     echo "typecheck: $(_resolve_typecheck '')"
     echo "test:      pytest tests/<area>"
     ;;

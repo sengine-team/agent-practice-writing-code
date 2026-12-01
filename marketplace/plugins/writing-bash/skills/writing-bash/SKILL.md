@@ -60,7 +60,7 @@ Read only the reference relevant to the change:
 
 - [bash-errors.md](bash-errors.md): conditional errexit, substitutions and status handling.
 - [bash-quoting.md](bash-quoting.md): arguments, filenames and command construction.
-- [bash-processes.md](bash-processes.md): producers, pipelines, traps and publication.
+- [bash-processes.md](bash-processes.md): producers, pipelines, traps, publication and cleanup during active builds.
 - [bash-testing.md](bash-testing.md): child-shell behavioral evidence and tool limits.
 - [bash-portability.md](bash-portability.md): actual version and utility contracts.
 

@@ -28,7 +28,8 @@ Project settings win (config-as-spec): run the project's gate; do not invent a s
 writing-rust and writing-typescript, through one shared `gate_discovery.py`.
 1. **Explicit.** A `[gate]` table in `python-conventions.toml`, at the project root or a parent up to
    the git root. Name the commands (`lint`, `typecheck`, `test`, optional `format`) or name a
-   `makefile` or `justfile`. The owner's declaration wins over everything below.
+   `makefile` or `justfile`. See the [conventions sample](python-conventions.sample.md).
+   A malformed conventions file stops resolution with exit 2. Correct the named file and rerun the resolver.
 2. **Known runners**, in this order. Each needs its executable on `PATH`; otherwise the resolver
    prints a `note:` line saying what it skipped and goes on.
    1. `Makefile` with `lint`, `typecheck` and `test` targets (a `format:` target is optional).
@@ -52,11 +53,11 @@ writing-rust and writing-typescript, through one shared `gate_discovery.py`.
    CircleCI and others) and README or CONTRIBUTING commands are only reported as `candidate:`
    lines; nothing from them is ever run.
 4. **Generic defaults**, always with `note: no project gate found; using defaults`:
-   `pyproject.toml` has `[tool.ruff]` / `[tool.basedpyright]` → use raw `uv run`:
-       uv run ruff check --fix <touched> && uv run ruff format <touched>
-       uv run basedpyright <touched>
-       uv run pytest <tests covering touched surface>
-   Else `ruff` / `basedpyright` (or `pyright`) / `pytest` on `PATH`.
+   When `pyproject.toml` declares a Ruff table, the resolver prefixes the defaults with
+   `uv run`. Otherwise it prints bare commands. Replace both `<touched>` placeholders in
+   the lint command with the changed Python paths. Run the printed typecheck at project scope
+   and select tests for the changed area. The conventions sample above shows a one-file example.
+
 Why this order: the owner's word wins; a Makefile stays ahead of a justfile so adding a justfile
 never changes how an existing repo resolves; a complete lint/typecheck/test set beats a lone gate
 recipe in make and just because the Stop hook and the DONE gate want the separate commands; and

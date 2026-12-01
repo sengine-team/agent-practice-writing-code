@@ -336,7 +336,7 @@ If the repo has `.rust-conventions.md`, read it for project-specific deltas befo
 (behavior clippy pedantic does not catch, worked examples → `rust-antipatterns.md`.)
 (test layout, `insta` snapshots, `proptest`, `criterion` → `rust-testing.md`.)
 (SAFETY comments, MIRI, FFI/bindgen boundaries → `rust-unsafe.md`.)
-(serde derive attributes, borrowed deserialization, enum tagging → `rust-serde.md`.)
+(Serde derive attributes, borrowed deserialization, enum tagging, preserving unfamiliar fields during edits → [rust-serde.md](rust-serde.md).)
 (`clap`, exit codes, stdout/stderr split → `rust-cli.md`.)
 (`axum`, `tower` layers, `tracing` spans → `rust-services.md`.)
 (public API design, semver, feature flags, doctests, naming → `rust-api.md`.)

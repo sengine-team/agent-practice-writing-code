@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from typing import TYPE_CHECKING
 
+import pytest
 from conftest import SKILL_DIR, TESTS_DIR
 
 if TYPE_CHECKING:
@@ -73,6 +74,25 @@ def test_gate_pyproject_with_ruff(tmp_path: Path) -> None:
     assert "uv run basedpyright" in result.stdout, (
         f"ruff-only pyproject still defaults typecheck to basedpyright; got:\n{result.stdout}"
     )
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_default_lint_only_edits_touched_path(tmp_path: Path, configured: bool) -> None:
+    if shutil.which("ruff") is None:
+        pytest.skip("execution check requires ruff")
+    if configured:
+        (tmp_path / "pyproject.toml").write_text("[tool.ruff]\n")
+    untouched = tmp_path / "untouched.py"
+    untouched.write_bytes(b"x=1\n")
+    changed = tmp_path / "changed file.py"
+    changed.write_bytes(b"y=2\n")
+    result = _run_gate(tmp_path)
+    assert result.returncode == 0
+    lint = next(row for row in result.stdout.splitlines() if row.startswith("lint:"))
+    command = lint.split(":", 1)[1].replace("<touched>", '"changed file.py"')
+    subprocess.run(["bash", "-c", command], cwd=tmp_path, check=True)
+    assert changed.read_bytes() == b"y = 2\n"
+    assert untouched.read_bytes() == b"x=1\n"
 
 
 def test_gate_pyproject_typecheck_mypy(tmp_path: Path) -> None:
