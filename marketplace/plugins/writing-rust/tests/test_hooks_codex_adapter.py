@@ -707,7 +707,7 @@ def test_migration_absent_file_does_not_create_config(
     tmp_path: Path, mode: tuple[str, ...]
 ) -> None:
     config = tmp_path / "missing-parent" / "config.toml"
-    result = _run_installer(config, *mode)
+    result = _run_installer(config, *mode, "--agents-dir", str(tmp_path / "agents"))
     assert result.returncode == 0
     assert not config.exists()
     assert not config.parent.exists()

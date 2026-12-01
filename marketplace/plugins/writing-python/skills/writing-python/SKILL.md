@@ -229,9 +229,9 @@ the guarantee — the gate is:
 - **Codex (plugin installed):** Codex custom agents are TOML in `~/.codex/agents/` — the
   personal scope only; Codex never reads agent definitions from a project's `.codex/agents/`
   (`name` / `description` / `developer_instructions`, plus optional `config.toml` keys); the
-  marketplace install copies this plugin's `agents/python-implementer.toml` +
-  `agents/python-reviewer.toml` there, then `spawn_agent` targets them by name. Both pin
-  `model = "gpt-5.6-terra"` and
+  plugin's `hooks/codex/install_codex_hooks.sh` copies `agents/python-implementer.toml` +
+  `agents/python-reviewer.toml` there (`codex plugin add` does not), then `spawn_agent` targets
+  them by name. Both pin `model = "gpt-5.6-terra"` and
   `model_reasoning_effort = "high"` — the mid tier, matching the Claude agents' `model: sonnet`.
   Codex resolves a spawn's model as explicit spawn value → agent file → `[agents]` defaults →
   parent session, so without the pin a subagent inherits the session flagship; and selecting a

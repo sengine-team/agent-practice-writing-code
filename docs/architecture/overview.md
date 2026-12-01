@@ -176,9 +176,11 @@ plugin in `components.toml` order, the builder does four things:
 3. It writes the host's plugin manifest with that version. For Codex it removes the agent list,
    which the Codex manifest format does not accept.
 4. For Codex it also writes `agents/agent-hashes.txt`. This file lists every digest each shipped
-   agent file has had, taken from `release/agent-hashes.json`. An installer can use it to tell an
-   old shipped copy from a user's own edit. The build stops if an agent file's current digest is
-   missing from the registry; `scripts/build_agent_hash_registry.py --write` updates it.
+   agent file has had, taken from `release/agent-hashes.json`. The plugin's
+   `hooks/codex/install_codex_hooks.sh` uses it to tell an old shipped copy in
+   `~/.codex/agents/` from a user's own edit, so it refreshes only the former. The build stops
+   if an agent file's current digest is missing from the registry;
+   `scripts/build_agent_hash_registry.py --write` updates it.
 
 Last, the builder writes the marketplace file: `.claude-plugin/marketplace.json` for Claude, or
 `.agents/plugins/marketplace.json` for Codex. It also writes a marker file. Without that marker,

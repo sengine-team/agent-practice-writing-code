@@ -206,8 +206,8 @@ Each plugin ships two agents. The implementer writes code under the skill's rule
 gate. The reviewer checks a change and returns a list of problems. Writing-python's are
 `python-implementer` and `python-reviewer`; the other plugins follow the same naming.
 
-Claude Code finds them in the installed plugin. Codex finds them only in `~/.codex/agents/`; see the
-[Codex install steps](../README.md#install-into-codex). Even when an agent says it ran the gate,
+Claude Code finds them in the installed plugin. Codex finds them only in `~/.codex/agents/`, where
+the plugin's Codex installer copies them; see the [Codex install steps](../README.md#install-into-codex). Even when an agent says it ran the gate,
 run the gate on its output before you accept it.
 
 ## Update the plugins
@@ -223,8 +223,10 @@ claude plugin update writing-python@agent-practice-writing-code-local
 
 Restart every open Claude Code session afterwards. For Codex, rebuild the same way, start a new
 session, and approve any changed hooks in `/hooks`. Check `codex plugin list` for the new version.
-If you copied agent files into `~/.codex/agents/`, copy them again. Back up any agent file you
-edited first, because the copy overwrites it.
+Then run each plugin's Codex installer again to refresh its agents in `~/.codex/agents/`:
+`bash dist/codex-local/plugins/writing-python/hooks/codex/install_codex_hooks.sh`. It replaces only
+a file that matches a version the plugin shipped. It keeps an agent file you edited and exits with
+status 1; move that file aside and run the installer again to take the new version.
 
 A rebuild gives a plugin a new version only when its content changed. The version ends in
 `+local.` and a short digest of the plugin's files.
@@ -244,7 +246,10 @@ codex plugin marketplace remove agent-practice-writing-code-local
 Then clean up what lives outside the plugin:
 
 - Delete each project's `.claude/<plugin>-gate.local` marker.
-- Delete any agent files you copied into `~/.codex/agents/`, such as `python-implementer.toml`.
+- For Codex, run each plugin's Codex installer with `--uninstall`:
+  `bash dist/codex-local/plugins/writing-python/hooks/codex/install_codex_hooks.sh --uninstall`.
+  It deletes the plugin's agents from `~/.codex/agents/` unless you edited them. Delete an edited
+  one yourself.
 - For Grok, run the installer with `--uninstall`:
   `bash dist/claude-local/plugins/writing-python/hooks/grok/install_grok_hooks.sh --uninstall`.
 
@@ -289,11 +294,12 @@ Python 3.11 or newer first on `PATH`.
 plugin folder. Restart the session.
 
 **Codex runs each hook twice.** An older install left a hook block in `~/.codex/config.toml`. Run
-the plugin's Codex hook script with no options to remove that block:
+the plugin's Codex installer to remove that block:
 `bash dist/codex-local/plugins/writing-python/hooks/codex/install_codex_hooks.sh`.
 
-**Codex cannot find the implementer or reviewer agent.** Copy the plugin's `agents/*.toml` files
-into `~/.codex/agents/`, as in the [Codex install steps](../README.md#install-into-codex).
+**Codex cannot find the implementer or reviewer agent.** Run the plugin's Codex installer, as in
+the [Codex install steps](../README.md#install-into-codex). It copies the agents into
+`~/.codex/agents/`, or `$CODEX_HOME/agents/` when `CODEX_HOME` is set.
 
 ## Read the Rust lint measurements
 

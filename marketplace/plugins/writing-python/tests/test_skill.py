@@ -172,8 +172,10 @@ def test_skill_subagent_section_marketplace_vendors_claude() -> None:
     )
 
 
-def test_skill_subagent_section_marketplace_copies_codex() -> None:
-    """Dispatch section must say the marketplace install copies the Codex agent TOMLs.
+def test_skill_subagent_section_names_the_codex_agent_installer() -> None:
+    """Dispatch section must name the installer that copies the Codex agent TOMLs.
+
+    ``codex plugin add`` does not copy them; ``hooks/codex/install_codex_hooks.sh`` does.
 
     Real regression guard: the OLD stale caveat ("No installer copies them there yet") also
     contained "copies", so a bare ``"copies" in section`` would pass on a revert. Instead assert
@@ -185,9 +187,10 @@ def test_skill_subagent_section_marketplace_copies_codex() -> None:
     assert "no installer" not in section.lower(), (
         "stale caveat 'No installer ... yet' must be gone from the subagent section"
     )
-    assert "copies this plugin's" in section, (
-        "subagent section must say the install 'copies this plugin's' agent TOMLs (new wording)"
+    assert "`hooks/codex/install_codex_hooks.sh` copies" in section, (
+        "subagent section must name the installer that copies the agent TOMLs"
     )
+    assert "`codex plugin add` does not" in section
 
 
 def test_no_claudeism_in_subagent_section() -> None:

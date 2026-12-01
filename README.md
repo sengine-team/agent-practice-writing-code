@@ -74,13 +74,17 @@ codex plugin marketplace add "$PWD/dist/codex-local"
 codex plugin add writing-python@agent-practice-writing-code-local
 ```
 
-Codex reads custom agents only from `~/.codex/agents/`. If Codex cannot find the
-`python-implementer` or `python-reviewer` agent later, copy the plugin's agent files there:
+Codex reads custom agents only from `~/.codex/agents/`, and `codex plugin add` does not put them
+there. Run the plugin's Codex installer to copy the `python-implementer` and `python-reviewer`
+agents in:
 
 ```sh
-mkdir -p ~/.codex/agents
-cp dist/codex-local/plugins/writing-python/agents/*.toml ~/.codex/agents/
+bash dist/codex-local/plugins/writing-python/hooks/codex/install_codex_hooks.sh
 ```
+
+The installer honors `CODEX_HOME`. It never replaces an agent file you edited: it keeps the file,
+says so, and exits with status 1. It also removes the hook block an older install left in
+`~/.codex/config.toml`. Run it once for each plugin you add.
 
 ### Check that the install worked
 

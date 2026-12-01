@@ -2,18 +2,23 @@
 # GENERATED FILE. Do not edit.
 # Source: marketplace/shared/hooks/install_codex_hooks.sh.tmpl
 # Regenerate with: just hooks
-# install_codex_hooks.sh — migrate or restore the legacy Codex config block
+# install_codex_hooks.sh — install the Codex agents and remove the legacy hook block
 #
 #   install_codex_hooks.sh [--plugin-root PATH] [--config PATH]
-#                          [--rollback] [--uninstall]
+#                          [--agents-dir PATH] [--rollback] [--uninstall]
 #
-# Normal mode and --uninstall remove the legacy config block. --rollback
-# restores it. New plugin-native hooks must be trusted in the Codex TUI (/hooks).
+# Normal mode copies the plugin's agents/*.toml into the agents directory
+# (default: agents/ beside the config, ${CODEX_HOME:-$HOME/.codex}/agents)
+# and removes the legacy config block. --uninstall removes both. Neither
+# replaces nor deletes an agent file you edited. --rollback restores the
+# legacy block and leaves the agents alone. New plugin-native hooks must be
+# trusted in the Codex TUI (/hooks).
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 plugin_root="$(cd "$here/../.." && pwd)"
 config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+agents_dir=""
 rollback=0
 uninstall=0
 
@@ -35,6 +40,14 @@ while [[ $# -gt 0 ]]; do
       config="$2"
       shift 2
       ;;
+    --agents-dir)
+      [[ $# -ge 2 && "$2" != -* ]] || {
+        echo "missing value for --agents-dir" >&2
+        exit 2
+      }
+      agents_dir="$2"
+      shift 2
+      ;;
     --rollback)
       [[ "$uninstall" -eq 0 ]] || {
         echo "--rollback and --uninstall cannot be combined" >&2
@@ -52,7 +65,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      sed -n '5,11p' "$0"
+      sed -n '5,15p' "$0"
       exit 0
       ;;
     *)
@@ -61,6 +74,10 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ -z "$agents_dir" ]]; then
+  agents_dir="$(dirname -- "$config")/agents"
+fi
 
 template="$here/managed_block.toml"
 [[ -f "$template" ]] || { echo "missing $template" >&2; exit 1; }
@@ -291,4 +308,103 @@ finally:
 
 action = "restored legacy" if rollback else "migrated legacy"
 print(f"{action} writing-python Codex hooks in {config}")
+PY
+
+if [[ "$rollback" -eq 1 ]]; then
+  exit 0
+fi
+
+export WP_AGENTS_DIR="$agents_dir"
+export WP_UNINSTALL="$uninstall"
+
+python3 <<'PY'
+from __future__ import annotations
+
+import hashlib
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+source_dir = Path(os.environ["WP_PLUGIN_ROOT"]) / "agents"
+agents_dir = Path(os.environ["WP_AGENTS_DIR"])
+uninstall = os.environ["WP_UNINSTALL"] == "1"
+sources = sorted(source_dir.glob("*.toml"))
+if not sources:
+    raise SystemExit(0)
+
+# agent-hashes.txt (written by the Codex build) lists every digest each
+# shipped agent file has had. A copy whose digest is listed is an older
+# shipped version, safe to refresh or remove; anything else is a local edit.
+shipped: dict[str, set[str]] = {}
+hashes = source_dir / "agent-hashes.txt"
+if hashes.is_file():
+    for line in hashes.read_text(encoding="utf-8").splitlines():
+        digest, _, name = line.partition("  ")
+        if name:
+            shipped.setdefault(name, set()).add(digest)
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def write_atomically(target: Path, data: bytes, mode: int) -> None:
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=target.parent, prefix=f".{target.name}.", suffix=".tmp", delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(data)
+        temporary_path.chmod(mode)
+        temporary_path.replace(target)
+        temporary_path = None
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+if agents_dir.is_symlink() and not agents_dir.is_dir():
+    raise SystemExit(f"refusing broken symlink Codex agents directory: {agents_dir}")
+kept: list[Path] = []
+for source in sources:
+    data = source.read_bytes()
+    target = agents_dir / source.name
+    if not target.exists() and not target.is_symlink():
+        if uninstall:
+            continue
+        agents_dir.mkdir(parents=True, exist_ok=True)
+        write_atomically(target, data, 0o644)
+        print(f"installed Codex agent {target}")
+        continue
+    if target.is_symlink() or not target.is_file():
+        kept.append(target)
+        continue
+    current = target.read_bytes()
+    known = current == data or digest(current) in shipped.get(source.name, set())
+    if not known:
+        kept.append(target)
+    elif uninstall:
+        target.unlink()
+        print(f"removed Codex agent {target}")
+    elif current == data:
+        print(f"Codex agent already current: {target}")
+    else:
+        write_atomically(target, data, target.stat().st_mode & 0o7777)
+        print(f"updated Codex agent {target}")
+
+for target in kept:
+    advice = (
+        "Delete it yourself if you no longer want it."
+        if uninstall
+        else "Move it aside and run the installer again to use the shipped agent."
+    )
+    print(
+        f"kept {target}: it is not a shipped version of {target.name}, so it "
+        f"may hold your own edits. {advice}",
+        file=sys.stderr,
+    )
+if kept and not uninstall:
+    raise SystemExit(1)
 PY

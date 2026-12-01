@@ -344,8 +344,9 @@ that does invoke the skill still may not RUN the gate. The gate is the guarantee
   (`agents/cpp-implementer.md`). It carries these conventions and runs the gate. Use
   `cpp-reviewer` to check the result. The marketplace install vendors both into the plugin.
 - **Codex (plugin installed):** Codex custom agents are TOML in `~/.codex/agents/`, in the
-  personal scope only; Codex never reads a project's `.codex/agents/`. The install copies
-  `agents/cpp-implementer.toml` and `agents/cpp-reviewer.toml` there, and `spawn_agent` targets
+  personal scope only; Codex never reads a project's `.codex/agents/`. The plugin's
+  `hooks/codex/install_codex_hooks.sh` copies `agents/cpp-implementer.toml` and
+  `agents/cpp-reviewer.toml` there (`codex plugin add` does not), and `spawn_agent` targets
   them by name. Both pin `model = "gpt-5.6-terra"` and `model_reasoning_effort = "high"`, the mid
   tier matching the Claude agents' `model: sonnet`. Without the pin a subagent inherits the
   session flagship, and a model without an explicit effort falls back to its default. If a CLI

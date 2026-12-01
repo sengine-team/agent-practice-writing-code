@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
@@ -702,7 +703,7 @@ def test_migration_absent_file_does_not_create_config(
     tmp_path: Path, mode: tuple[str, ...]
 ) -> None:
     config = tmp_path / "missing-parent" / "config.toml"
-    result = _run_installer(config, *mode)
+    result = _run_installer(config, *mode, "--agents-dir", str(tmp_path / "agents"))
     assert result.returncode == 0
     assert not config.exists()
     assert not config.parent.exists()
@@ -1171,8 +1172,194 @@ def test_codex_installer_help_prints_the_usage_block_without_the_generated_heade
     assert "Regenerate with: just hooks" not in result.stdout
     assert "set -euo pipefail" not in result.stdout
     assert result.stdout.startswith(
-        "# install_codex_hooks.sh — migrate or restore the legacy Codex config block"
+        "# install_codex_hooks.sh — install the Codex agents and remove the legacy hook block"
     )
-    assert result.stdout.rstrip("\n").endswith(
-        "# restores it. New plugin-native hooks must be trusted in the Codex TUI (/hooks)."
+    assert result.stdout.rstrip("\n").endswith("# trusted in the Codex TUI (/hooks).")
+
+
+_AGENT_NAMES = ("python-implementer.toml", "python-reviewer.toml")
+
+
+def _agent_plugin_root(tmp_path: Path, *, hashes: str | None = None) -> Path:
+    """A plugin root holding the shipped agent TOMLs, as the Codex build stages it."""
+    root = tmp_path / "plugin"
+    (root / "agents").mkdir(parents=True)
+    for name in _AGENT_NAMES:
+        shutil.copy(PLUGIN_DIR / "agents" / name, root / "agents" / name)
+    shutil.copy(
+        PLUGIN_DIR / "agents" / "python-implementer.md",
+        root / "agents" / "python-implementer.md",
     )
+    if hashes is not None:
+        (root / "agents" / "agent-hashes.txt").write_text(hashes, encoding="utf-8")
+    return root
+
+
+def _run_agent_installer(
+    plugin_root: Path, codex_home: Path, *arguments: str
+) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env["CODEX_HOME"] = str(codex_home)
+    return subprocess.run(
+        ["bash", str(_INSTALL), "--plugin-root", str(plugin_root), *arguments],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+
+def test_installer_copies_agent_tomls_into_codex_home_agents(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+
+    result = _run_agent_installer(root, codex_home)
+
+    assert result.returncode == 0, result.stderr
+    agents = codex_home / "agents"
+    assert sorted(path.name for path in agents.iterdir()) == list(_AGENT_NAMES)
+    for name in _AGENT_NAMES:
+        assert (agents / name).read_bytes() == (root / "agents" / name).read_bytes()
+        assert stat.S_IMODE((agents / name).stat().st_mode) == 0o644
+    assert not (codex_home / "config.toml").exists()
+
+
+def test_installer_agents_dir_defaults_beside_the_config(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    config = tmp_path / "elsewhere" / "config.toml"
+
+    result = _run_agent_installer(
+        root, tmp_path / "unused-home", "--config", str(config)
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in (config.parent / "agents").iterdir()) == list(
+        _AGENT_NAMES
+    )
+    assert not (tmp_path / "unused-home").exists()
+
+
+def test_installer_agent_install_is_idempotent(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+    _run_agent_installer(root, codex_home)
+    target = codex_home / "agents" / "python-reviewer.toml"
+    target.chmod(0o600)
+
+    result = _run_agent_installer(root, codex_home)
+
+    assert result.returncode == 0, result.stderr
+    assert "already current" in result.stdout
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert list((codex_home / "agents").glob(".*.tmp")) == []
+
+
+def test_installer_refreshes_an_older_shipped_agent(tmp_path: Path) -> None:
+    old = b'name = "python-reviewer"\n# an older shipped version\n'
+    old_digest = hashlib.sha256(old).hexdigest()
+    root = _agent_plugin_root(tmp_path, hashes=f"{old_digest}  python-reviewer.toml\n")
+    codex_home = tmp_path / "codex-home"
+    target = codex_home / "agents" / "python-reviewer.toml"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(old)
+    target.chmod(0o640)
+
+    result = _run_agent_installer(root, codex_home)
+
+    assert result.returncode == 0, result.stderr
+    assert f"updated Codex agent {target}" in result.stdout
+    assert target.read_bytes() == (root / "agents" / target.name).read_bytes()
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+
+
+def test_installer_keeps_an_edited_agent_and_fails(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+    target = codex_home / "agents" / "python-implementer.toml"
+    target.parent.mkdir(parents=True)
+    edited = b'name = "python-implementer"\n# my own edit\n'
+    target.write_bytes(edited)
+
+    result = _run_agent_installer(root, codex_home)
+
+    assert result.returncode == 1
+    assert target.read_bytes() == edited
+    assert f"kept {target}" in result.stderr
+    assert "Move it aside" in result.stderr
+    # The other agent is still installed.
+    assert (codex_home / "agents" / "python-reviewer.toml").is_file()
+
+
+def test_installer_never_writes_through_an_agent_symlink(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+    elsewhere = tmp_path / "elsewhere.toml"
+    elsewhere.write_bytes(b"# not ours\n")
+    target = codex_home / "agents" / "python-reviewer.toml"
+    target.parent.mkdir(parents=True)
+    target.symlink_to(elsewhere)
+
+    for arguments in ((), ("--uninstall",)):
+        result = _run_agent_installer(root, codex_home, *arguments)
+        assert f"kept {target}" in result.stderr
+        assert target.is_symlink()
+        assert elsewhere.read_bytes() == b"# not ours\n"
+
+
+def test_uninstall_removes_shipped_agents_and_keeps_edited_ones(
+    tmp_path: Path,
+) -> None:
+    old = b"# an older shipped reviewer\n"
+    root = _agent_plugin_root(
+        tmp_path,
+        hashes=f"{hashlib.sha256(old).hexdigest()}  python-reviewer.toml\n",
+    )
+    codex_home = tmp_path / "codex-home"
+    agents = codex_home / "agents"
+    agents.mkdir(parents=True)
+    (agents / "python-reviewer.toml").write_bytes(old)
+    (agents / "python-implementer.toml").write_bytes(b"# my own edit\n")
+    (agents / "someone-else.toml").write_bytes(b"# unrelated\n")
+
+    result = _run_agent_installer(root, codex_home, "--uninstall")
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(p.name for p in agents.iterdir()) == [
+        "python-implementer.toml",
+        "someone-else.toml",
+    ]
+    assert "Delete it yourself" in result.stderr
+
+
+def test_uninstall_without_installed_agents_creates_nothing(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+
+    result = _run_agent_installer(root, codex_home, "--uninstall")
+
+    assert result.returncode == 0, result.stderr
+    assert not codex_home.exists()
+
+
+def test_rollback_leaves_agents_alone(tmp_path: Path) -> None:
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+
+    result = _run_agent_installer(root, codex_home, "--rollback")
+
+    assert result.returncode == 0, result.stderr
+    assert (codex_home / "config.toml").is_file()
+    assert not (codex_home / "agents").exists()
+
+
+def test_config_error_stops_before_any_agent_is_written(tmp_path: Path) -> None:
+    """An invalid legacy config stops the run before any agent is written."""
+    root = _agent_plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+    codex_home.mkdir()
+    (codex_home / "config.toml").write_text(f"{BEGIN}\n", encoding="utf-8")
+
+    result = _run_agent_installer(root, codex_home)
+
+    assert result.returncode != 0
+    assert not (codex_home / "agents").exists()

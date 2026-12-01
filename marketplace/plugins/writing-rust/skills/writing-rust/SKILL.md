@@ -423,9 +423,9 @@ skills at all. So auto-discovery is never the guarantee — the gate is:
 - **Codex (plugin installed):** Codex custom agents are TOML in `~/.codex/agents/` — the
   personal scope only; Codex never reads agent definitions from a project's `.codex/agents/`
   (`name` / `description` / `developer_instructions`, plus optional `config.toml` keys). The
-  marketplace install copies this plugin's `agents/rust-implementer.toml` +
-  `agents/rust-reviewer.toml` there. Then `spawn_agent` targets them by name. Both pin
-  `model = "gpt-5.6-terra"` and
+  plugin's `hooks/codex/install_codex_hooks.sh` copies `agents/rust-implementer.toml` +
+  `agents/rust-reviewer.toml` there (`codex plugin add` does not). Then `spawn_agent` targets
+  them by name. Both pin `model = "gpt-5.6-terra"` and
   `model_reasoning_effort = "high"` — the mid tier, matching the Claude agents' `model: sonnet`.
   Codex resolves a spawn's model as explicit spawn value → agent file → `[agents]` defaults →
   parent session, so without the pin a subagent inherits the session flagship. Selecting a
