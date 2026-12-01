@@ -1,0 +1,141 @@
+[growth]
+mode = "observe"
+dup_min_lines = 8
+source = ["marketplace/plugins/*/**/*.mjs", "marketplace/plugins/*/**/*.py", "marketplace/plugins/*/**/*.sh", "scripts/**/*.py"]
+tests = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
+generated = []
+vendor = []
+
+[hygiene]
+require_files = ["AGENTS.md"]
+pytest_timeout = true
+max_unpushed_commits = 30
+
+[[module]]
+name = "tests"
+paths = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
+budget_lines = 68806
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+
+[[module]]
+name = "writing-bash-hooks"
+paths = ["marketplace/plugins/writing-bash/hooks/**"]
+budget_lines = 1577
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-bash-skills"
+paths = ["marketplace/plugins/writing-bash/skills/**"]
+budget_lines = 2702
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-cpp-hooks"
+paths = ["marketplace/plugins/writing-cpp/hooks/**"]
+budget_lines = 1830
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = []
+consumers = []
+
+[[module]]
+name = "writing-cpp-skills"
+paths = ["marketplace/plugins/writing-cpp/skills/**"]
+budget_lines = 3073
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-posix-shell-hooks"
+paths = ["marketplace/plugins/writing-posix-shell/hooks/**"]
+budget_lines = 1577
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-posix-shell-skills"
+paths = ["marketplace/plugins/writing-posix-shell/skills/**"]
+budget_lines = 2763
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-python-hooks"
+paths = ["marketplace/plugins/writing-python/hooks/**"]
+budget_lines = 1775
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = []
+consumers = []
+
+[[module]]
+name = "writing-python-skills"
+paths = ["marketplace/plugins/writing-python/skills/**"]
+budget_lines = 1696
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-rust-hooks"
+paths = ["marketplace/plugins/writing-rust/hooks/**"]
+budget_lines = 1752
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = []
+consumers = []
+
+[[module]]
+name = "writing-rust-skills"
+paths = ["marketplace/plugins/writing-rust/skills/**"]
+budget_lines = 1960
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-typescript-hooks"
+paths = ["marketplace/plugins/writing-typescript/hooks/**"]
+budget_lines = 1552
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = []
+consumers = []
+
+[[module]]
+name = "writing-typescript-skills"
+paths = ["marketplace/plugins/writing-typescript/skills/**"]
+budget_lines = 1813
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "scripts"
+paths = ["scripts/**"]
+budget_lines = 1921
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "unassigned"
+paths = []
+budget_lines = 0
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."

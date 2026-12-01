@@ -1,4 +1,4 @@
-<!-- docgraph: ignore -->
+<!-- agent-practice-docs: ignore -->
 <!-- agent-practice-docs: ignore -->
 # Verify the deployed interpreter and utilities
 

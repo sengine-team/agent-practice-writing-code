@@ -1,4 +1,4 @@
-<!-- docgraph: ignore -->
+<!-- agent-practice-docs: ignore -->
 <!-- agent-practice-docs: ignore -->
 # Package TypeScript conventions
 

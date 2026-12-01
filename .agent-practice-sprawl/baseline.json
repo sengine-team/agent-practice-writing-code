@@ -1,0 +1,1226 @@
+{
+  "graph_rule": 1,
+  "sections": {
+    "arch-api-break": {},
+    "arch-dead-code": {},
+    "arch-dead-shim": {},
+    "arch-middle-man": {},
+    "arch-passthrough": {},
+    "arch-repeated-literal": {
+      "literal::GROK_SESSION_ID": {
+        "value": 6
+      },
+      "literal::XDG_RUNTIME_DIR": {
+        "value": 6
+      }
+    },
+    "arch-shim": {},
+    "arch-single-impl": {},
+    "arch-unused-dependency": {},
+    "arch-version-pair": {},
+    "boundary-edges": {},
+    "boundary-edges-full": {},
+    "clones": {
+      "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh <> marketplace/plugins/writing-cpp/hooks/codex/install_codex_hooks.sh": {
+        "value": 256
+      },
+      "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh <> marketplace/plugins/writing-posix-shell/hooks/codex/install_codex_hooks.sh": {
+        "value": 256
+      },
+      "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh <> marketplace/plugins/writing-python/hooks/codex/install_codex_hooks.sh": {
+        "value": 256
+      },
+      "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh <> marketplace/plugins/writing-rust/hooks/codex/install_codex_hooks.sh": {
+        "value": 256
+      },
+      "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh <> marketplace/plugins/writing-typescript/hooks/codex/install_codex_hooks.sh": {
+        "value": 256
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py <> marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py": {
+        "value": 130
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py <> marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py": {
+        "value": 471
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py <> marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py": {
+        "value": 475
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py <> marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py": {
+        "value": 396
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py <> marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py": {
+        "value": 396
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py <> marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py": {
+        "value": 396
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-cpp/hooks/common/codex_coarse_check.sh": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-posix-shell/hooks/common/codex_coarse_check.sh": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/codex_coarse_typecheck.sh": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-rust/hooks/common/codex_coarse_check.sh": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-typescript/hooks/common/codex_coarse_typecheck.sh": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh": {
+        "value": 263
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-posix-shell/hooks/common/codex_post_edit.sh": {
+        "value": 269
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-python/hooks/common/codex_post_edit.sh": {
+        "value": 211
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/codex_post_edit.sh": {
+        "value": 211
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-typescript/hooks/common/codex_post_edit.sh": {
+        "value": 126
+      },
+      "marketplace/plugins/writing-bash/hooks/common/file_predicate.py <> marketplace/plugins/writing-posix-shell/hooks/common/file_predicate.py": {
+        "value": 18
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-cpp/hooks/common/grok_coarse_check.sh": {
+        "value": 10
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-posix-shell/hooks/common/grok_coarse_check.sh": {
+        "value": 10
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/grok_coarse_typecheck.sh": {
+        "value": 10
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-rust/hooks/common/grok_coarse_check.sh": {
+        "value": 10
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-typescript/hooks/common/grok_coarse_typecheck.sh": {
+        "value": 10
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh": {
+        "value": 70
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-posix-shell/hooks/common/grok_post_edit.sh": {
+        "value": 72
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-python/hooks/common/grok_post_edit.sh": {
+        "value": 70
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/grok_post_edit.sh": {
+        "value": 70
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-typescript/hooks/common/grok_post_edit.sh": {
+        "value": 48
+      },
+      "marketplace/plugins/writing-bash/hooks/common/has_bash_config.sh <> marketplace/plugins/writing-posix-shell/hooks/common/has_posix_shell_config.sh": {
+        "value": 17
+      },
+      "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh <> marketplace/plugins/writing-cpp/hooks/grok/install_grok_hooks.sh": {
+        "value": 61
+      },
+      "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh <> marketplace/plugins/writing-posix-shell/hooks/grok/install_grok_hooks.sh": {
+        "value": 62
+      },
+      "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh <> marketplace/plugins/writing-python/hooks/grok/install_grok_hooks.sh": {
+        "value": 61
+      },
+      "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh <> marketplace/plugins/writing-rust/hooks/grok/install_grok_hooks.sh": {
+        "value": 61
+      },
+      "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh <> marketplace/plugins/writing-typescript/hooks/grok/install_grok_hooks.sh": {
+        "value": 61
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py": {
+        "value": 50
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py <> marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py": {
+        "value": 1242
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py": {
+        "value": 1242
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py <> marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py": {
+        "value": 1242
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py <> marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py": {
+        "value": 1242
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py <> marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py": {
+        "value": 1242
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py <> marketplace/plugins/writing-cpp/skills/writing-cpp/justfile_recipes.py": {
+        "value": 181
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/justfile_recipes.py": {
+        "value": 181
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py <> marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py": {
+        "value": 181
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py <> marketplace/plugins/writing-rust/skills/writing-rust/justfile_recipes.py": {
+        "value": 181
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py <> marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py": {
+        "value": 181
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/resolve_gate.sh <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/resolve_gate.sh": {
+        "value": 17
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py": {
+        "value": 348
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py": {
+        "value": 521
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/coarse_typecheck.sh": {
+        "value": 20
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/coarse_check.sh <> marketplace/plugins/writing-rust/hooks/common/coarse_check.sh": {
+        "value": 70
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-python/hooks/common/codex_post_edit.sh": {
+        "value": 58
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/codex_post_edit.sh": {
+        "value": 58
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh <> marketplace/plugins/writing-typescript/hooks/common/codex_post_edit.sh": {
+        "value": 143
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py <> marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py": {
+        "value": 79
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py <> marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py": {
+        "value": 79
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py <> marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py": {
+        "value": 79
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-python/hooks/common/grok_post_edit.sh": {
+        "value": 17
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/grok_post_edit.sh": {
+        "value": 17
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh <> marketplace/plugins/writing-typescript/hooks/common/grok_post_edit.sh": {
+        "value": 39
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh <> marketplace/plugins/writing-python/hooks/common/post_edit.sh": {
+        "value": 86
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/post_edit.sh": {
+        "value": 47
+      },
+      "marketplace/plugins/writing-python/hooks/common/post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/post_edit.sh": {
+        "value": 51
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh <> marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh": {
+        "value": 16
+      },
+      "scripts/validate_marketplace.py <> scripts/validate_marketplace.py": {
+        "value": 24
+      }
+    },
+    "edges": {},
+    "exceptions": {},
+    "fork-or-upstream": {},
+    "functions": {
+      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
+        "value": 18
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::run_static": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
+        "value": 29
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_parse_config": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_project_pattern_notes": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_tidy": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::build_report": {
+        "value": 18
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::full_gate": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::read_overrides": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::resolve": {
+        "value": 18
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py::main": {
+        "value": 18
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::run_static": {
+        "value": 17
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::_option_call_policy": {
+        "value": 29
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::header_policy": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::_parse_config": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py::_prune": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_custom": {
+        "value": 24
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_explicit": {
+        "value": 46
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_runners": {
+        "value": 21
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::taskfile_runner": {
+        "value": 16
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::tox_runner": {
+        "value": 19
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py::_usable_from_text": {
+        "value": 22
+      },
+      "scripts/validate_marketplace.py::_validate_codex_gate_handler": {
+        "value": 22
+      },
+      "scripts/validate_marketplace.py::_validate_codex_hook_payload": {
+        "value": 21
+      }
+    },
+    "module-capability": {},
+    "module-cluster": {
+      "scripts::clusters": {
+        "value": 0
+      },
+      "writing-bash-hooks::clusters": {
+        "value": 0
+      },
+      "writing-bash-skills::clusters": {
+        "value": 0
+      },
+      "writing-cpp-hooks::clusters": {
+        "value": 0
+      },
+      "writing-cpp-skills::clusters": {
+        "value": 0
+      },
+      "writing-posix-shell-hooks::clusters": {
+        "value": 0
+      },
+      "writing-posix-shell-skills::clusters": {
+        "value": 0
+      },
+      "writing-python-hooks::clusters": {
+        "value": 0
+      },
+      "writing-python-skills::clusters": {
+        "value": 0
+      },
+      "writing-rust-hooks::clusters": {
+        "value": 0
+      },
+      "writing-rust-skills::clusters": {
+        "value": 0
+      },
+      "writing-typescript-hooks::clusters": {
+        "value": 0
+      },
+      "writing-typescript-skills::clusters": {
+        "value": 0
+      }
+    },
+    "module-consumer": {},
+    "module-prefixes": {},
+    "module-surface": {},
+    "reimplementation": {
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_same_bytes#file-hash": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::read_presets#json-io": {
+        "value": 1
+      },
+      "scripts/build_agent_hash_registry.py::load_registry#json-io": {
+        "value": 1
+      },
+      "scripts/build_marketplace.py::_content_token#file-hash": {
+        "value": 1
+      },
+      "scripts/build_marketplace.py::_read_json#json-io": {
+        "value": 1
+      },
+      "scripts/build_marketplace.py::_write_json#json-io": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::_read_json#json-io": {
+        "value": 1
+      }
+    },
+    "smell-async": {},
+    "smell-changelog-comment": {},
+    "smell-cognitive-complexity": {
+      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::_full": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::run_static": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_set_options": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_without_header_comment": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_parse_config": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_validate_config_relationships": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::classify_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/tests/test_corpus.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_tidy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_yaml_value": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::build_report": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::full_gate": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::read_overrides": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::resolve": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/tests/cpp_doc_markers.py::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py::main": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::run_static": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::_option_call_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::_set_options": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::_without_header_comment": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::_parse_config": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::_validate_config_relationships": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::classify_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/tests/test_corpus.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/tests/test_sibling_isolation.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py::_prune": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::ci_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::nox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::taskfile_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::tox_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py::_usable_from_text": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/tests/doc_examples.py::<module>": {
+        "value": 3
+      },
+      "marketplace/plugins/writing-typescript/tests/doc_markers.py::<module>": {
+        "value": 4
+      },
+      "marketplace/plugins/writing-typescript/tests/run_behavior_evals.py::<module>": {
+        "value": 5
+      },
+      "marketplace/plugins/writing-typescript/tests/test_baselines.py::<module>": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::_validate_codex_gate_handler": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::_validate_codex_hook_payload": {
+        "value": 1
+      }
+    },
+    "smell-cognitive-complexity-full": {},
+    "smell-commented-out-code": {
+      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/hooks/common/file_predicate.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/justfile_recipes.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/file_predicate.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/justfile_recipes.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/justfile_recipes.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-commented-out-code-full": {},
+    "smell-complex-boolean": {},
+    "smell-deep-nesting": {},
+    "smell-doc-signature-mismatch": {},
+    "smell-file-complexity": {
+      "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::<module>": {
+        "value": 1
+      },
+      "scripts/build_marketplace.py::<module>": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-furb": {
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_relative_path": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::_relative_path": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/tests/conftest.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/tests/test_sample.py::<module>": {
+        "value": 4
+      },
+      "marketplace/plugins/writing-python/tests/test_skill.py::<module>": {
+        "value": 23
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/tests/test_skill.py::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::doc_candidates": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::make_runner": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/tests/doc_markers.py::<module>": {
+        "value": 3
+      }
+    },
+    "smell-hedging-comment": {},
+    "smell-narrating-comment": {},
+    "smell-numbered-name": {},
+    "smell-or-true": {
+      "marketplace/plugins/writing-bash/hooks/common/coarse_check.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-bash/hooks/common/post_edit.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/grok_coarse_check.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/coarse_check.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/grok_coarse_check.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/post_edit.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-python/hooks/common/grok_coarse_typecheck.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-python/hooks/common/post_edit.sh::<module>": {
+        "value": 3
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-rust/hooks/common/grok_coarse_check.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-rust/hooks/common/post_edit.sh::<module>": {
+        "value": 3
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::<module>": {
+        "value": 5
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::_has_lints_clippy_table": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/codex_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/grok_coarse_typecheck.sh::cleanup": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/grok_post_edit.sh::<module>": {
+        "value": 2
+      },
+      "marketplace/plugins/writing-typescript/hooks/common/post_edit.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/resolve_gate.sh::<module>": {
+        "value": 7
+      }
+    },
+    "smell-perf": {},
+    "smell-placeholder": {},
+    "smell-skipped-test": {},
+    "smell-suppression": {
+      "scripts/validate_marketplace.py::<module>": {
+        "value": 2
+      }
+    },
+    "smell-swallowed-exception": {
+      "marketplace/plugins/writing-cpp/tests/fixtures/corpus/d28_swallowed_exception.cpp::<module>": {
+        "value": 1
+      }
+    },
+    "smell-swallowed-exception-full": {},
+    "smell-test-without-assertion": {
+      "marketplace/plugins/writing-python/tests/test_doc_examples.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/tests/test_react_skill.py::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/tests/test_tooling_references.py::<module>": {
+        "value": 1
+      }
+    },
+    "smell-todo-without-owner": {},
+    "smell-too-many-parameters": {
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::format_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::format_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "scripts/build_marketplace.py::build_marketplace": {
+        "value": 1
+      },
+      "scripts/components.py::_reject_command_outside_repo": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::_validate_codex_gate_handler": {
+        "value": 1
+      },
+      "scripts/validate_marketplace.py::_validate_pinned_codex_hooks": {
+        "value": 1
+      }
+    },
+    "smell-too-many-returns": {
+      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::_full": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_static_classification": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::classify_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py::main": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::_option_call_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py::header_policy": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::_static_classification": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py::classify_file": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/hooks/common/coarse_typecheck.sh::<module>": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py::run_runners": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::pick": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_explicit": {
+        "value": 1
+      },
+      "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py::run_runners": {
+        "value": 1
+      }
+    },
+    "smell-vague-name": {},
+    "vendor-or-clean-room": {}
+  },
+  "version": 1
+}

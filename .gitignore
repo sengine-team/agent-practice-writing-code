@@ -14,3 +14,4 @@ marketplace/plugins/image-pipelines/tests/**/output/
 marketplace/plugins/image-pipelines/**/*.blend1
 # Test tools linked by scripts/provision_shell_tools.bash.
 .superpowers/shell-tools/
+.complexipy_cache/

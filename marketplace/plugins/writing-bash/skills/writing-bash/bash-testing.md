@@ -1,4 +1,4 @@
-<!-- docgraph: ignore -->
+<!-- agent-practice-docs: ignore -->
 <!-- agent-practice-docs: ignore -->
 # Test the script's own process contract
 
