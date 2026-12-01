@@ -204,39 +204,41 @@ def find(runner: Runner, role: str, lang: str) -> str | None:
     return next((name for name in role_names(role, lang) if name in runner.names), None)
 
 
+def _pick_shell(runner: Runner, lang: str) -> dict[str, str] | None:
+    commands: dict[str, str] = {}
+    for role in PROFILES[lang].required_roles:
+        name = find(runner, role, lang)
+        if name is None:
+            return None
+        commands[role] = runner.command(name)
+    fmt = find(runner, "format", lang)
+    if fmt is not None:
+        commands["format"] = runner.command(fmt)
+    return commands
+
+
+def _pick_checked(runner: Runner, lang: str) -> dict[str, str] | None:
+    commands: dict[str, str] = {}
+    fmt = find(runner, "format", lang)
+    if fmt is not None:
+        commands["format"] = runner.command(fmt)
+    needs_typecheck = PROFILES[lang].needs_typecheck
+    roles = ("lint", "typecheck", "test") if needs_typecheck else ("lint", "test")
+    for role in roles:
+        name = find(runner, role, lang)
+        if name is None:
+            return None
+        commands[role] = runner.command(name)
+    return commands
+
+
 def pick(runner: Runner, lang: str) -> dict[str, str] | None:
     """Commands from a runner that defines the full set for this language."""
     if runner.prebuilt is not None:
         return dict(runner.prebuilt)
     if lang in {"bash", "posix"}:
-        commands = {}
-        for role in PROFILES[lang].required_roles:
-            name = find(runner, role, lang)
-            if name is None:
-                return None
-            commands[role] = runner.command(name)
-        fmt = find(runner, "format", lang)
-        if fmt is not None:
-            commands["format"] = runner.command(fmt)
-        return commands
-    lint, test = find(runner, "lint", lang), find(runner, "test", lang)
-    fmt = find(runner, "format", lang)
-    commands: dict[str, str] = {}
-    if fmt is not None:
-        commands["format"] = runner.command(fmt)
-    if lint is None or test is None:
-        return None
-    if not PROFILES[lang].needs_typecheck:
-        return {**commands, "lint": runner.command(lint), "test": runner.command(test)}
-    typecheck = find(runner, "typecheck", lang)
-    if typecheck is None:
-        return None
-    return {
-        **commands,
-        "lint": runner.command(lint),
-        "typecheck": runner.command(typecheck),
-        "test": runner.command(test),
-    }
+        return _pick_shell(runner, lang)
+    return _pick_checked(runner, lang)
 
 
 def pick_gate(

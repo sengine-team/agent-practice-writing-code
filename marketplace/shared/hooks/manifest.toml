@@ -260,6 +260,42 @@ writing-typescript = "skills/writing-typescript/gate_cmake.py"
 writing-bash = "skills/writing-bash/gate_cmake.py"
 writing-posix-shell = "skills/writing-posix-shell/gate_cmake.py"
 
+# Readers for the mise, Task, poe, hatch and pdm runners; imported by gate_runners.py and gate_discovery.py.
+[[files]]
+template = "gate_runners_config.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_runners_config.py"
+writing-rust = "skills/writing-rust/gate_runners_config.py"
+writing-cpp = "skills/writing-cpp/gate_runners_config.py"
+writing-typescript = "skills/writing-typescript/gate_runners_config.py"
+writing-bash = "skills/writing-bash/gate_runners_config.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_runners_config.py"
+
+# Readers for the nox and tox runners; imported by gate_runners.py.
+[[files]]
+template = "gate_runners_python.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_runners_python.py"
+writing-rust = "skills/writing-rust/gate_runners_python.py"
+writing-cpp = "skills/writing-cpp/gate_runners_python.py"
+writing-typescript = "skills/writing-typescript/gate_runners_python.py"
+writing-bash = "skills/writing-bash/gate_runners_python.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_runners_python.py"
+
+# CMake preset file reading; imported by gate_cmake.py and gate_discovery.py.
+[[files]]
+template = "gate_cmake_presets.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_cmake_presets.py"
+writing-rust = "skills/writing-rust/gate_cmake_presets.py"
+writing-cpp = "skills/writing-cpp/gate_cmake_presets.py"
+writing-typescript = "skills/writing-typescript/gate_cmake_presets.py"
+writing-bash = "skills/writing-bash/gate_cmake_presets.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_cmake_presets.py"
+
 # The gate ladder tests, one rendering per plugin.
 [[files]]
 template = "gate_discovery_tests.py.tmpl"

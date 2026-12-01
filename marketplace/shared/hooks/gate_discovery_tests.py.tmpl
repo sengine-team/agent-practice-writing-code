@@ -237,7 +237,7 @@ def test_malformed_conventions_block_available_make_gate(tmp_path: Path) -> None
 
 def test_named_justfile_executes_selected_recipe(tmp_path: Path) -> None:
     if shutil.which("just") is None:
-        pytest.skip("execution check requires just")
+        pytest.skip("missing tool: just (install it with your package manager; mise.toml does not pin it)")
     recipes = (
         "lint:\n    @true\ntypecheck:\n    @true\nfmt:\n    @true\ntest:\n    @echo "
     )

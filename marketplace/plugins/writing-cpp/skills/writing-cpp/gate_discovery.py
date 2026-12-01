@@ -46,15 +46,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gate_cmake import (
     CMAKE_GENERATED,
-    PRESET_FILES,
     PresetPlan,
-    cache_variables,
     cmake_generated,
     gate_preset_names,
     preset_candidates,
     preset_commands,
-    preset_field,
     preset_plan,
+)
+from gate_cmake_presets import (
+    PRESET_FILES,
+    cache_variables,
+    preset_field,
     read_presets,
 )
 from gate_profiles import (
@@ -89,10 +91,9 @@ from gate_runners import (
     bare_format_note,
     just_runner,
     make_runner,
-    mise_runner,
     native_runners,
-    taskfile_runner,
 )
+from gate_runners_config import mise_runner, taskfile_runner
 
 # Every name below was public in the single-file resolver. Callers and tests reach them
 # through this module, so they stay importable from here.
