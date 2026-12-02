@@ -262,7 +262,7 @@ target as it was.
 ### Validation checks the built marketplaces, not the source
 
 The validator reads all four folders under `dist/` and reports every error it finds. Its checks
-fall into three groups:
+fall into four groups:
 
 - **Marketplace.** Each folder has its build marker and a well-formed marketplace file. The plugin
   set and order match `components.toml`.

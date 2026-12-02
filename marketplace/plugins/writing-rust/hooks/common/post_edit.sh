@@ -44,9 +44,14 @@ if command -v cargo >/dev/null 2>&1 && command -v rustfmt >/dev/null 2>&1; then
   edition="$(_crate_edition "$crate_dir")"
   h0="$(hook_file_hash "$abs")"
   if [[ -n "$edition" ]]; then
-    rustfmt --edition "$edition" "$abs" >/dev/null 2>&1 || true
+    rustfmt_ok=0
+    rustfmt --edition "$edition" "$abs" >/dev/null 2>&1 || rustfmt_ok=$?
   else
-    rustfmt "$abs" >/dev/null 2>&1 || true
+    rustfmt_ok=0
+    rustfmt "$abs" >/dev/null 2>&1 || rustfmt_ok=$?
+  fi
+  if ((rustfmt_ok != 0)); then
+    hook_debug "rustfmt failed (exit $rustfmt_ok) for $abs"
   fi
   h1="$(hook_file_hash "$abs")"
   if [[ "$h0" != "$h1" ]]; then

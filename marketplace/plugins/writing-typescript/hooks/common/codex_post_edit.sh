@@ -132,7 +132,7 @@ if [[ -s "$deletes_file" && -n "$file_predicate" ]]; then
   ledger="$hook_ledger"
   repo="$(git rev-parse --show-toplevel 2>/dev/null)" || repo="$(pwd -P)"
   while IFS= read -r -d '' removed_path; do
-    "$python_bin" - "$input_file" "$removed_path" <<'PYFORGET' |
+    if ! "$python_bin" - "$input_file" "$removed_path" <<'PYFORGET' |
 import json
 import sys
 from pathlib import Path
@@ -141,7 +141,10 @@ event = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 event["tool_input"] = {"file_path": sys.argv[2]}
 print(json.dumps(event))
 PYFORGET
-      "$python_bin" "$ledger" forget "$repo" >/dev/null 2>&1 || true
+      "$python_bin" "$ledger" forget "$repo" >/dev/null 2>&1
+    then
+      hook_debug "ledger forget failed for $removed_path"
+    fi
   done <"$deletes_file"
 elif [[ -s "$deletes_file" ]]; then
   ledger="$hook_ledger"
@@ -193,7 +196,7 @@ with Path(sys.argv[2]).open("wb") as stream:
 PY
   if [[ -f "$ledger" ]]; then
     while IFS= read -r -d '' repo && IFS= read -r -d '' anchor; do
-      "$python_bin" - "$input_file" "$anchor" <<'PY' |
+      if ! "$python_bin" - "$input_file" "$anchor" <<'PY' |
 import json
 import sys
 from pathlib import Path
@@ -204,7 +207,10 @@ if not isinstance(event, dict):
 event["tool_input"] = {"file_path": sys.argv[2]}
 print(json.dumps(event))
 PY
-        "$python_bin" "$ledger" record "$repo" >/dev/null 2>&1 || true
+        "$python_bin" "$ledger" record "$repo" >/dev/null 2>&1
+      then
+        hook_debug "ledger record failed for $repo"
+      fi
     done <"$unique_repos_file"
   fi
 fi

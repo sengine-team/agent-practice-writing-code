@@ -18,6 +18,8 @@ PLUGIN_DIR = Path(__file__).resolve().parent.parent
 _COMMON = PLUGIN_DIR / "hooks" / "common"
 _POST = _COMMON / "post_edit.sh"
 _COARSE = _COMMON / "coarse_check.sh"
+_CODEX = _COMMON / "codex_post_edit.sh"
+_GROK = _COMMON / "grok_post_edit.sh"
 _PREFIX = "writing-rust hook: "
 _MARKER = ".claude/writing-rust-gate.local"
 _SWITCH = "WRITING_RUST_HOOK_DEBUG"
@@ -30,16 +32,28 @@ def _run(
     state: Path,
     debug: str | None,
 ) -> subprocess.CompletedProcess[str]:
+    return _run_text(script, json.dumps(event), cwd, state, debug)
+
+
+def _run_text(
+    script: Path,
+    text: str,
+    cwd: Path,
+    state: Path,
+    debug: str | None,
+) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop(_SWITCH, None)
     env["CLAUDE_PLUGIN_ROOT"] = str(PLUGIN_DIR)
+    # hooks.json sets the host for the Claude Code route; the adapters set their own.
+    env["WRITING_RUST_HOOK_HOST"] = "claude"
     env["WRITING_RUST_TOUCH_STATE_DIR"] = str(state / "state")
     env["WRITING_RUST_TOUCH_CONTROL_DIR"] = str(state / "control")
     if debug is not None:
         env[_SWITCH] = debug
     return subprocess.run(
         ["bash", str(script)],
-        input=json.dumps(event),
+        input=text,
         capture_output=True,
         text=True,
         env=env,
@@ -149,3 +163,46 @@ def test_end_of_turn_debug_on_explains_the_missing_edit_record(
     assert _reason_lines(loud.stderr) == [
         "skip: no edit record to consume for this session"
     ]
+
+
+def _codex_event(source: Path) -> dict[str, object]:
+    patch = f"*** Begin Patch\n*** Update File: {source}\n@@\n-x\n+y\n*** End Patch\n"
+    return {"session_id": "s", "tool_name": "apply_patch", "tool_input": {"patch": patch}}
+
+
+def test_codex_adapter_debug_off_is_silent(tmp_path: Path) -> None:
+    repo, source = _repo(tmp_path)
+    result = _run(_CODEX, _codex_event(source), repo, tmp_path, None)
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert result.stderr == ""
+
+
+def test_codex_adapter_debug_on_explains_the_opt_in_skip(tmp_path: Path) -> None:
+    repo, source = _repo(tmp_path)
+    loud = _run(_CODEX, _codex_event(source), repo, tmp_path, "1")
+    assert loud.returncode == 0
+    assert loud.stdout == ""
+    reasons = _reason_lines(loud.stderr)
+    # The body gives the reason, then the adapter notes that no advisory came back.
+    assert len(reasons) == 2
+    assert reasons[0].startswith(f"skip: not opted in (marker {_MARKER} missing")
+    assert reasons[1] == "skip: post-edit body produced no advisory"
+
+
+def test_grok_adapter_debug_off_is_silent(tmp_path: Path) -> None:
+    repo, source = _repo(tmp_path)
+    result = _run(_GROK, _event(source), repo, tmp_path, None)
+    assert result.returncode == 0
+    assert result.stdout == ""
+    assert result.stderr == ""
+
+
+def test_grok_adapter_debug_on_explains_the_opt_in_skip(tmp_path: Path) -> None:
+    repo, source = _repo(tmp_path)
+    loud = _run(_GROK, _event(source), repo, tmp_path, "1")
+    assert loud.returncode == 0
+    assert loud.stdout == ""
+    reasons = _reason_lines(loud.stderr)
+    assert len(reasons) == 1
+    assert reasons[0].startswith(f"skip: not opted in (marker {_MARKER} missing")

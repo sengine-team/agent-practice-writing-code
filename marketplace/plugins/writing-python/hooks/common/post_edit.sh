@@ -28,9 +28,13 @@ ruff_ok=0
 if UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" --version >/dev/null 2>&1; then
   ruff_ok=1
   h0="$(hook_file_hash "$abs")"
-  UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" format -- "$abs" >/dev/null 2>&1 || true
+  if ! UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" format -- "$abs" >/dev/null 2>&1; then
+    hook_debug "ruff format failed for $abs"
+  fi
   h1="$(hook_file_hash "$abs")"
-  UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" check --fix --select I --no-cache -- "$abs" >/dev/null 2>&1 || true
+  if ! UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" check --fix --select I --no-cache -- "$abs" >/dev/null 2>&1; then
+    hook_debug "ruff check --fix --select I failed for $abs"
+  fi
   h2="$(hook_file_hash "$abs")"
   parts=()
   [[ "$h0" != "$h1" ]] && parts+=("ruff format")

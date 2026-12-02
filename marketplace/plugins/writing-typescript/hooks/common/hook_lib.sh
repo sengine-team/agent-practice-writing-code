@@ -132,9 +132,12 @@ PY
   # while ledger failures remain advisory and cannot block PostToolUse.
   if [[ -f "$hook_ledger" ]]; then
     # A ledger failure only skips the later end-of-turn check; it must not stop this hook.
-    # The status is kept, not announced: the debug output lists one line per skip reason.
+    # Reported through hook_debug only when the record itself fails.
     hook_ledger_status=0
     printf '%s' "$hook_input" | python3 "$hook_ledger" record "$hook_repo" >/dev/null 2>&1 || hook_ledger_status=$?
+    if ((hook_ledger_status != 0)); then
+      hook_debug "ledger record failed (exit $hook_ledger_status) for $hook_repo"
+    fi
   fi
   hook_require_opt_in
 }

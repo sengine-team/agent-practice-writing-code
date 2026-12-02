@@ -20,8 +20,9 @@ writing-posix-shell, writing-python, writing-rust and writing-typescript. Read t
 
 ## Commands
 
-- `just check` builds all four marketplaces, validates them, then runs `just docs` and
-  `just agent-practice-sprawl`. It takes about a minute.
+- `just check` runs `just hooks-check`, builds all four marketplaces, checks the agent hash
+  registry, validates the marketplaces, then runs `just docs` and `just agent-practice-sprawl`. It
+  takes about a minute.
 - `just test` runs every plugin's tests. It takes about 12 minutes.
 - `just ci` runs both.
 - `just agent-practice-sprawl --format json` prints growth findings as JSON.

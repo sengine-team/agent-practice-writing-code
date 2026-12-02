@@ -62,7 +62,13 @@ else
 fi
 
 # Record every eligible edit before the optional lint advisory.
-[[ ! -f "$ledger" ]] || printf '%s' "$input" | python3 "$ledger" record "$repo" >/dev/null 2>&1 || true
+if [[ -f "$ledger" ]]; then
+  ledger_status=0
+  printf '%s' "$input" | python3 "$ledger" record "$repo" >/dev/null 2>&1 || ledger_status=$?
+  if ((ledger_status != 0)); then
+    hook_debug "ledger record failed (exit $ledger_status) for $repo"
+  fi
+fi
 state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
   hook_debug "skip: opt-in marker .claude/writing-typescript-gate.local is tracked by git; refusing it"
   exit 0

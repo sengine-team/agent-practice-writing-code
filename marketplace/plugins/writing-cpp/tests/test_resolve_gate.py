@@ -207,10 +207,16 @@ def test_generic_configure_uses_clang_plus_plus_and_rejects_gcc_database(
     assert "-DCMAKE_CXX_COMPILER=clang++" in found["lint"][0]
     gcc_note = next(note for note in found["note"] if "GCC-only" in note)
     assert "-fconcepts-diagnostics-depth=2" in gcc_note
-    if shutil.which("clang-tidy") is not None:
-        run = run_gate("--run", str(project))
-        assert run.returncode == 2
-        assert "GCC-only" in run.stdout + run.stderr
+
+
+@requires_tools("clang-tidy")
+def test_run_rejects_gcc_database(tmp_path: Path) -> None:
+    project = copy_fixture("gcc-database", tmp_path)
+
+    run = run_gate("--run", str(project))
+
+    assert run.returncode == 2
+    assert "GCC-only" in run.stdout + run.stderr
 
 
 # --- print mode: presets ------------------------------------------------------------------------

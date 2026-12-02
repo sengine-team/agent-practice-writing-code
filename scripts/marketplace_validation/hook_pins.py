@@ -21,12 +21,9 @@ CODEX_RECOGNIZED_HOOK_EVENTS: frozenset[str] = frozenset(
     }
 )
 
-# The shared PostToolUse+Stop gate-hook convention (writing-python,
-# writing-typescript, writing-rust). Membership is decided by whether either
-# of these keys is present, not by exact set equality against the full hooks
-# dict -- an attacker who adds an unrelated recognized event key (e.g.
-# "Notification": [{"hooks": [{"type": "command", "command": "true"}]}]) must
-# not be able to use that extra key to duck out of the strict pinning below.
-# The exact-key-set requirement is still enforced, just as its own assertion
-# that fires independently of (and cannot suppress) the strict shape check.
+# The PostToolUse+Stop gate-hook convention that the gate plugins share. A plugin's
+# hooks.json follows it when either of these keys is present, not when its keys equal
+# this set exactly: an unrelated recognized event key (e.g. "Notification") must not let
+# a plugin duck out of the convention. The validator then requires the exact key set as
+# its own assertion, so an extra key still fails.
 GATE_HOOK_EVENTS: frozenset[str] = frozenset({"PostToolUse", "Stop"})

@@ -289,6 +289,18 @@ writing-typescript = "skills/writing-typescript/gate_runners.py"
 writing-bash = "skills/writing-bash/gate_runners.py"
 writing-posix-shell = "skills/writing-posix-shell/gate_runners.py"
 
+# Notes on why a task runner was skipped or only partly used; imported by gate_discovery.py.
+[[files]]
+template = "gate_notes.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_notes.py"
+writing-rust = "skills/writing-rust/gate_notes.py"
+writing-cpp = "skills/writing-cpp/gate_notes.py"
+writing-typescript = "skills/writing-typescript/gate_notes.py"
+writing-bash = "skills/writing-bash/gate_notes.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_notes.py"
+
 # The [gate] table's key groups; imported by gate_discovery.py from the same folder.
 [[files]]
 template = "gate_explicit.py.tmpl"

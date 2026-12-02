@@ -96,7 +96,7 @@ autofix.
 
 **Stop** first requires an edit to an existing Rust file from the same host, repo, and
 session. Only then may it run the project's print-mode lint line as an advisory. The Rust-touch
-ledger entry is one-shot (mirroring `python_touch_ledger.py`), so Bash-only activity stays silent.
+ledger entry is one-shot (see this plugin's `rust_touch_ledger.py`), so Bash-only activity stays silent.
 
 Claude and Grok use the same Rust-touch guard.
 **Claude:** reads `hooks/hooks.json` directly.

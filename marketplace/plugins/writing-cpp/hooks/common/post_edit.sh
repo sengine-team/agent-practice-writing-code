@@ -55,7 +55,9 @@ if ! clang-format --version >/dev/null 2>&1; then
 fi
 if [[ -f "$project/.clang-format" || -f "$project/_clang-format" ]]; then
   h0="$(hook_file_hash "$abs")"
-  clang-format -i --style=file --fallback-style=none "$abs" >/dev/null 2>&1 || true
+  if ! clang-format -i --style=file --fallback-style=none "$abs" >/dev/null 2>&1; then
+    hook_debug "clang-format -i failed for $abs"
+  fi
   h1="$(hook_file_hash "$abs")"
   if [[ "$h0" != "$h1" ]]; then
     applied="clang-format -i --style=file (scoped to this file only)"
