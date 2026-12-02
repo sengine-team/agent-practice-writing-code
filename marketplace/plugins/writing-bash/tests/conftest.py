@@ -45,7 +45,7 @@ def pytest_runtest_makereport(
             f"{item.nodeid}: {reason}\n"
             f"{_REQUIRE_TOOLS_ENV}=1 (set by `just test`) forbids skipping a test "
             "for a missing tool. Install it and rerun. mise.toml pins only the "
-            "shell and Node tools (run `mise install`); install any other tool "
+            "shell, Node and ruff tools (run `just setup`); install any other tool "
             "with its own installer or your system package manager."
         )
     return report

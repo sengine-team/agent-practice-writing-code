@@ -6,6 +6,10 @@ set positional-arguments
 default:
     @just --list
 
+# Install the test tools pinned in mise.toml: shells, Node and ruff.
+setup:
+    mise install
+
 build:
     python3 scripts/build_marketplace.py --host claude --mode local
     python3 scripts/build_marketplace.py --host codex --mode local
