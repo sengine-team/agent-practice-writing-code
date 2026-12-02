@@ -11,6 +11,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}"
 gate="${WRITING_RUST_GATE_RESOLVER:-$plugin_root/skills/writing-rust/resolve_gate.sh}"
 ledger="${WRITING_RUST_TOUCH_LEDGER:-$here/rust_touch_ledger.py}"
@@ -25,24 +27,45 @@ if repo_candidate="$("$git_cmd" rev-parse --show-toplevel 2>/dev/null)"; then
   repo="$repo_candidate"
 fi
 [[ -z "$repo" ]] && repo="$hook_cwd"
-[[ -d "$repo" ]] || exit 0
+if [[ ! -d "$repo" ]]; then
+  hook_debug "skip: project directory $repo does not exist"
+  exit 0
+fi
 
 # Consume the one-shot marker before any opt-in, resolver, availability, or
 # project command work. Unknown ledger state must never run the expensive gate.
-[[ -f "$ledger" ]] || exit 0
-printf '%s' "$input" | python3 "$ledger" consume "$repo" >/dev/null 2>&1 || exit 0
+if [[ ! -f "$ledger" ]]; then
+  hook_debug "skip: touch ledger $ledger is missing"
+  exit 0
+fi
+if ! printf '%s' "$input" | python3 "$ledger" consume "$repo" >/dev/null 2>&1; then
+  hook_debug "skip: no edit record to consume for this session"
+  exit 0
+fi
 
-state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || exit 0
-[[ "$state" == "enabled" ]] || exit 0
+state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: opt-in marker .claude/writing-rust-gate.local is tracked by git; refusing it"
+  exit 0
+}
+if [[ "$state" != "enabled" ]]; then
+  hook_debug "skip: not opted in (marker .claude/writing-rust-gate.local missing)"
+  exit 0
+fi
 
-print_out="$(bash "$gate" "$repo" 2>/dev/null)" || exit 0
+print_out="$(bash "$gate" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: gate resolver could not print the gate for $repo"
+  exit 0
+}
 # First lint: line; strip label + leading spaces.
 lint_line="$(
   printf '%s\n' "$print_out" | sed -n 's/^lint:[[:space:]]*//p' | head -n 1
 )"
 lint_line="${lint_line%%#*}" # drop trailing comments from print mode
 lint_line="$(printf '%s' "$lint_line" | sed 's/[[:space:]]*$//')"
-[[ -n "$lint_line" ]] || exit 0
+if [[ -z "$lint_line" ]]; then
+  hook_debug "skip: resolver printed no lint: line"
+  exit 0
+fi
 
 # --- Recognized-checker availability (no hook-driven install/fetch) ---
 # make *, just *: project owns the recipe — always attempt (just needs `just`).
@@ -79,6 +102,7 @@ _lint_tool_available() {
 }
 
 if ! _lint_tool_available "$lint_line"; then
+  hook_debug "skip: the tool for '${lint_line}' is not available"
   exit 0
 fi
 
@@ -89,7 +113,11 @@ out="$(
   cd "$repo" && bash -c "$lint_line" 2>&1
 )" || rc=$?
 
-[[ "$rc" -eq 0 ]] && exit 0
+if [[ "$rc" -eq 0 ]]; then
+  hook_debug "skip: ${lint_line} passed (exit 0)"
+  exit 0
+fi
+hook_debug "ran: ${lint_line} exited $rc; emitting advisory"
 
 # Truncate huge lint floods for the hook payload.
 max=8000

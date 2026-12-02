@@ -64,6 +64,35 @@ def _advisory(kind: str, message: str) -> None:
     )
 
 
+def _debug(message: str) -> None:
+    """Explain a hook decision on stderr, only when @ENV@_HOOK_DEBUG=1."""
+    if os.environ.get("@ENV@_HOOK_DEBUG") == "1":
+        try:
+            print(f"@NAME@ hook: {message}", file=sys.stderr)
+        except OSError:
+            pass
+
+
+_NOT_OPTED_IN = (
+    "skip: not opted in (marker .claude/@NAME@-gate.local missing or tracked by git)"
+)
+
+
+def _inside(root: Path, path: Path) -> bool:
+    try:
+        path.relative_to(root)
+    except ValueError:
+        return False
+    return True
+
+
+def _unusable_reason(root: Path, path: Path) -> str | None:
+    """Why an edited path gets no check, or None when it may be checked."""
+    if not path.is_file():
+        return f"skip: file does not exist ({path})"
+    return None if _enabled(root) else _NOT_OPTED_IN
+
+
 def main() -> int:
     try:
         payload = sys.stdin.read()
@@ -72,10 +101,15 @@ def main() -> int:
         mode = sys.argv[1]
         if mode == "stop":
             touch = _ledger("consume", root, payload)
-            if touch.returncode or not _enabled(root):
+            if touch.returncode:
+                _debug("skip: no edit record to consume for this session")
+                return 0
+            if not _enabled(root):
+                _debug(_NOT_OPTED_IN)
                 return 0
             path = Path(touch.stdout.removesuffix("\n"))
             if not accepts_file(root, path):
+                _debug(f"skip: {path} is not a file this plugin owns")
                 return 0
         else:
             match event:
@@ -88,14 +122,23 @@ def main() -> int:
                     normalized["tool_input"] = {"file_path": str(path)}
                     payload = json.dumps(normalized)
                 case _:
+                    _debug("skip: no file_path in hook input")
                     return 0
-            path.relative_to(root)
+            if not _inside(root, path):
+                _debug(f"skip: path outside project ({path})")
+                return 0
             # Invalidate a matching stale touch even when the marker was removed.
-            if not path.is_file() or not _enabled(root):
+            reason = _unusable_reason(root, path)
+            if reason:
+                _debug(reason)
                 _ledger("forget", root, payload)
                 return 0
             classified = classify(root, path)
             if not owns_dialect(classified.dialect):
+                _debug(
+                    f"skip: {path} is not owned by @NAME@ "
+                    f"(dialect {classified.dialect}: {classified.reason})"
+                )
                 _ledger("forget", root, payload)
                 if classified.dialect == "unknown" and (
                     path.suffix in {".sh", ".bash", ".bats"}
@@ -114,12 +157,20 @@ def main() -> int:
         result = _run(
             ["bash", resolver, "--run", str(config_root(root, path)), str(path)], root
         )
+        _debug(f"ran: static gate exited {result.returncode}")
         if result.returncode:
             _advisory(
                 "Stop" if mode == "stop" else "static", result.stdout + result.stderr
             )
-    except (ImportError, OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+    except (
+        ImportError,
+        OSError,
+        RuntimeError,
+        ValueError,
+        subprocess.TimeoutExpired,
+    ) as error:
         # Hooks are advisory; deterministic completion requires the project gate.
+        _debug(f"skip: hook error {error!r}")
         return 0
     return 0
 

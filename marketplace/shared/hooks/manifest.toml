@@ -3,6 +3,7 @@
 
 [plugins.writing-python]
 NAME = "writing-python"
+DEBUG_FILE = "sample.py"
 ENV = "WRITING_PYTHON"
 IP = "WP"
 SUFFIX = '".py"'
@@ -20,6 +21,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-rust]
 NAME = "writing-rust"
+DEBUG_FILE = "sample.rs"
 ENV = "WRITING_RUST"
 IP = "WR"
 SUFFIX = '".rs"'
@@ -37,6 +39,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-cpp]
 NAME = "writing-cpp"
+DEBUG_FILE = "sample.cpp"
 ENV = "WRITING_CPP"
 IP = "WC"
 SUFFIX = '(".cpp", ".cc", ".cxx", ".c++", ".hpp", ".hh", ".hxx", ".h", ".ipp", ".tpp", ".cppm", ".ixx")'
@@ -54,6 +57,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-typescript]
 NAME = "writing-typescript"
+DEBUG_FILE = "sample.ts"
 ENV = "WRITING_TYPESCRIPT"
 IP = "WT"
 SUFFIX = '(".ts", ".tsx", ".mts", ".cts")'
@@ -71,6 +75,7 @@ print("is not guaranteed. The advisory hook never fixes files.")'''
 
 [plugins.writing-bash]
 NAME = "writing-bash"
+DEBUG_FILE = "sample.bash"
 ENV = "WRITING_BASH"
 IP = "WB"
 SUFFIX = '".bash"'
@@ -86,6 +91,7 @@ GROK_NOTE = 'print("Note: Grok model injection is not guaranteed; hooks never sa
 
 [plugins.writing-posix-shell]
 NAME = "writing-posix-shell"
+DEBUG_FILE = "sample.sh"
 ENV = "WRITING_POSIX_SHELL"
 IP = "WPS"
 SUFFIX = '".sh"'
@@ -108,6 +114,28 @@ writing-cpp = "hooks/common/opt_in.sh"
 writing-typescript = "hooks/common/opt_in.sh"
 writing-bash = "hooks/common/opt_in.sh"
 writing-posix-shell = "hooks/common/opt_in.sh"
+
+[[files]]
+template = "hook_debug.sh.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/hook_debug.sh"
+writing-rust = "hooks/common/hook_debug.sh"
+writing-cpp = "hooks/common/hook_debug.sh"
+writing-typescript = "hooks/common/hook_debug.sh"
+writing-bash = "hooks/common/hook_debug.sh"
+writing-posix-shell = "hooks/common/hook_debug.sh"
+
+[[files]]
+template = "hook_debug_tests.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "tests/test_hooks_debug.py"
+writing-rust = "tests/test_hooks_debug.py"
+writing-cpp = "tests/test_hooks_debug.py"
+writing-typescript = "tests/test_hooks_debug.py"
+writing-bash = "tests/test_hooks_debug.py"
+writing-posix-shell = "tests/test_hooks_debug.py"
 
 [[files]]
 template = "grok_coarse.sh.tmpl"

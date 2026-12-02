@@ -1,0 +1,11 @@
+# shellcheck shell=bash
+# hook_debug.sh: sourced helper for the @NAME@ hooks. It sets no shell options.
+# hook_debug MESSAGE...: when @ENV@_HOOK_DEBUG=1, write one line to stderr saying why a
+# hook stopped or what it ran. Without the variable it prints nothing, so default hook
+# output stays unchanged. It always returns 0 and never blocks the host.
+hook_debug() {
+  [[ "${@ENV@_HOOK_DEBUG:-}" == "1" ]] || return 0
+  # The line is advice only: a closed or full stderr must never fail the hook.
+  printf '@NAME@ hook: %s\n' "$*" >&2 || true
+  return 0
+}

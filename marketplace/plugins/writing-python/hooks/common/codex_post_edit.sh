@@ -6,9 +6,13 @@
 # Every adapter failure is advisory and therefore fails open without output.
 set -euo pipefail
 trap 'exit 0' ERR
-exec 2>/dev/null
+if [[ "${WRITING_PYTHON_HOOK_DEBUG:-}" != "1" ]]; then
+  exec 2>/dev/null
+fi
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-${WRITING_PYTHON_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}"
 export CLAUDE_PLUGIN_ROOT="$plugin_root"
 export WRITING_PYTHON_HOOK_HOST=codex
@@ -236,7 +240,10 @@ PY
   fi
 fi
 
-[[ -s "$paths_file" ]] || exit 0
+if [[ ! -s "$paths_file" ]]; then
+  hook_debug "skip: adapter found no owned file path in the Codex edit event"
+  exit 0
+fi
 while IFS= read -r -d '' path; do
   "$python_bin" - "$path" "$input_file" >"$payload_file" <<'PY'
 import json
@@ -270,7 +277,10 @@ if isinstance(context, str) and context:
 PY
 done <"$paths_file"
 
-[[ -s "$contexts_file" ]] || exit 0
+if [[ ! -s "$contexts_file" ]]; then
+  hook_debug "skip: post-edit body produced no advisory"
+  exit 0
+fi
 "$python_bin" - "$contexts_file" <<'PY'
 import json
 import sys

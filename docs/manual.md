@@ -314,7 +314,15 @@ Fix it and run the resolver again.
 **The resolver says Python 3.11 or newer is required.** The resolvers run on `python3`. Put
 Python 3.11 or newer first on `PATH`.
 
-**The hooks stay silent.** Check each condition in turn:
+**The hooks stay silent.** Ask the hook why. Set `WRITING_<LANGUAGE>_HOOK_DEBUG=1` in the
+environment that starts your agent, for example `WRITING_PYTHON_HOOK_DEBUG=1`. The names are
+`WRITING_PYTHON`, `WRITING_RUST`, `WRITING_CPP`, `WRITING_TYPESCRIPT`, `WRITING_BASH` and
+`WRITING_POSIX_SHELL`. Each hook then writes one line to stderr for every decision, such as
+`writing-python hook: skip: not opted in (marker .claude/writing-python-gate.local missing)` or
+`skip: path outside project`. Hook output and exit status do not change, and the hooks still
+never block the host. Where your host shows hook stderr, the line names the failing condition.
+Without the switch the hooks print nothing extra. If the lines do not show, or you want to check
+by hand, go through each condition in turn:
 
 1. The marker `.claude/<plugin>-gate.local` exists at the project root and Git does not track it.
 2. The project has the configuration the hook needs; see

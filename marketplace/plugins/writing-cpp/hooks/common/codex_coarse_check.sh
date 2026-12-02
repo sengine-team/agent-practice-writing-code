@@ -6,9 +6,13 @@
 # Every adapter failure is advisory and therefore fails open without output.
 set -euo pipefail
 trap 'exit 0' ERR
-exec 2>/dev/null
+if [[ "${WRITING_CPP_HOOK_DEBUG:-}" != "1" ]]; then
+  exec 2>/dev/null
+fi
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-${WRITING_CPP_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}"
 export CLAUDE_PLUGIN_ROOT="$plugin_root"
 export WRITING_CPP_HOOK_HOST=codex
@@ -19,8 +23,11 @@ coarse="${WRITING_CPP_COARSE_BODY:-$here/coarse_check.sh}"
 input_file="$(mktemp)"
 trap 'rm -f "$input_file"' EXIT
 cat >"$input_file"
-out="$(bash "$coarse" <"$input_file" 2>/dev/null)"
-[[ -n "$out" ]] || exit 0
+out="$(bash "$coarse" <"$input_file")"
+if [[ -z "$out" ]]; then
+  hook_debug "skip: end-of-turn body produced no advisory"
+  exit 0
+fi
 "$python_bin" - "$out" <<'PY'
 import json
 import sys

@@ -11,6 +11,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}"
 gate="${WRITING_PYTHON_GATE_RESOLVER:-$plugin_root/skills/writing-python/resolve_gate.sh}"
 ledger="${WRITING_PYTHON_TOUCH_LEDGER:-$here/python_touch_ledger.py}"
@@ -25,24 +27,45 @@ if repo_candidate="$("$git_cmd" rev-parse --show-toplevel 2>/dev/null)"; then
   repo="$repo_candidate"
 fi
 [[ -z "$repo" ]] && repo="$hook_cwd"
-[[ -d "$repo" ]] || exit 0
+if [[ ! -d "$repo" ]]; then
+  hook_debug "skip: project directory $repo does not exist"
+  exit 0
+fi
 
 # Consume the one-shot marker before any opt-in, resolver, availability, or
 # project command work. Unknown ledger state must never run the expensive gate.
-[[ -f "$ledger" ]] || exit 0
-printf '%s' "$input" | python3 "$ledger" consume "$repo" >/dev/null 2>&1 || exit 0
+if [[ ! -f "$ledger" ]]; then
+  hook_debug "skip: touch ledger $ledger is missing"
+  exit 0
+fi
+if ! printf '%s' "$input" | python3 "$ledger" consume "$repo" >/dev/null 2>&1; then
+  hook_debug "skip: no edit record to consume for this session"
+  exit 0
+fi
 
-state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || exit 0
-[[ "$state" == "enabled" ]] || exit 0
+state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: opt-in marker .claude/writing-python-gate.local is tracked by git; refusing it"
+  exit 0
+}
+if [[ "$state" != "enabled" ]]; then
+  hook_debug "skip: not opted in (marker .claude/writing-python-gate.local missing)"
+  exit 0
+fi
 
-print_out="$(bash "$gate" "$repo" 2>/dev/null)" || exit 0
+print_out="$(bash "$gate" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: gate resolver could not print the gate for $repo"
+  exit 0
+}
 # First typecheck: line; strip label + leading spaces.
 typecheck_line="$(
   printf '%s\n' "$print_out" | sed -n 's/^typecheck:[[:space:]]*//p' | head -n 1
 )"
 typecheck_line="${typecheck_line%%#*}" # drop trailing comments from print mode
 typecheck_line="$(printf '%s' "$typecheck_line" | sed 's/[[:space:]]*$//')"
-[[ -n "$typecheck_line" ]] || exit 0
+if [[ -z "$typecheck_line" ]]; then
+  hook_debug "skip: resolver printed no typecheck: line"
+  exit 0
+fi
 
 # --- Recognized-checker availability (no hook-driven sync/install/fetch) ---
 # make *, just *: project owns the recipe — always attempt (just needs `just`).
@@ -105,15 +128,20 @@ fi
 if [[ "$needs_venv" -eq 1 && ! -d "$repo/.venv" ]]; then
   # Bare tools on PATH can still run without a project .venv.
   case "$typecheck_line" in
-    uv\ run\ *) exit 0 ;;
+    uv\ run\ *)
+      hook_debug "skip: no .venv at $repo for ${typecheck_line}"
+      exit 0
+      ;;
   esac
   # bare basedpyright etc.: only need PATH
   if ! command -v "${typecheck_line%% *}" >/dev/null 2>&1; then
+    hook_debug "skip: ${typecheck_line%% *} is not on PATH"
     exit 0
   fi
 fi
 
 if ! _typecheck_tool_available "$typecheck_line"; then
+  hook_debug "skip: the checker for '${typecheck_line}' is not available"
   exit 0
 fi
 
@@ -137,7 +165,11 @@ out="$(
   cd "$repo" && PATH="$typecheck_path" bash -c "$typecheck_line" 2>&1
 )" || rc=$?
 
-[[ "$rc" -eq 0 ]] && exit 0
+if [[ "$rc" -eq 0 ]]; then
+  hook_debug "skip: ${typecheck_line} passed (exit 0)"
+  exit 0
+fi
+hook_debug "ran: ${typecheck_line} exited $rc; emitting advisory"
 
 # Truncate huge typecheck floods for the hook payload.
 max=8000

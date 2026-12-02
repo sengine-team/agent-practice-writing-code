@@ -18,9 +18,13 @@
 # for scrollback / tests / future host support.
 set -euo pipefail
 trap 'exit 0' ERR
-exec 2>/dev/null
+if [[ "${WRITING_CPP_HOOK_DEBUG:-}" != "1" ]]; then
+  exec 2>/dev/null
+fi
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-${GROK_PLUGIN_ROOT:-${WRITING_CPP_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}}"
 export CLAUDE_PLUGIN_ROOT="$plugin_root"
 export WRITING_CPP_HOOK_HOST=grok
@@ -92,8 +96,12 @@ print(json.dumps(payload))
 PY
 )" || exit 0
 
-[[ -z "${payload:-}" ]] && exit 0
+if [[ -z "${payload:-}" ]]; then
+  hook_debug "skip: adapter found no owned file path in the Grok edit event"
+  exit 0
+fi
 if ! printf '%s' "$payload" | bash "$post" >"$child_file"; then
+  hook_debug "skip: post-edit body exited nonzero; failing open"
   exit 0
 fi
 cat "$child_file"

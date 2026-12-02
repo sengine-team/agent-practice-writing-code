@@ -9,6 +9,8 @@ set -euo pipefail
 trap 'exit 0' ERR
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}"
 gate="${WRITING_CPP_GATE_RESOLVER:-$plugin_root/skills/writing-cpp/resolve_gate.sh}"
 ledger="${WRITING_CPP_TOUCH_LEDGER:-$here/cpp_touch_ledger.py}"
@@ -46,18 +48,28 @@ sys.stdout.buffer.write(os.fsencode(value) + b"\0")
 )
 if ! IFS= read -r -d '' file_path <&8; then
   exec 8<&-
+  hook_debug "skip: no file_path in hook input"
   exit 0
 fi
 exec 8<&-
 
 file_path_for_checks="$(
   python3 -c 'import sys; sys.stdout.write(sys.argv[1].strip())' "$file_path" 2>/dev/null
-)" || exit 0
+)" || {
+  hook_debug "skip: could not read the edited path"
+  exit 0
+}
 case "$file_path_for_checks" in
   *.cpp | *.cc | *.cxx | *.c++ | *.hpp | *.hh | *.hxx | *.h | *.ipp | *.tpp | *.cppm | *.ixx) ;;
-  *) exit 0 ;;
+  *)
+    hook_debug "skip: not a C++ source or header file ($file_path_for_checks)"
+    exit 0
+    ;;
 esac
-[[ -f "$file_path" ]] || exit 0
+if [[ ! -f "$file_path" ]]; then
+  hook_debug "skip: file does not exist ($file_path)"
+  exit 0
+fi
 
 abs=""
 abs_dir=""
@@ -77,10 +89,12 @@ PY
 )
 if ! IFS= read -r -d '' abs <&9; then
   exec 9<&-
+  hook_debug "skip: could not resolve $file_path"
   exit 0
 fi
 if ! IFS= read -r -d '' abs_dir <&9; then
   exec 9<&-
+  hook_debug "skip: could not resolve $file_path"
   exit 0
 fi
 exec 9<&-
@@ -95,6 +109,7 @@ if [[ -z "$repo" ]]; then
   else
     # Git identity is unknown and the edit is outside this hook invocation's
     # project. Never let an external edit report on the current repository.
+    hook_debug "skip: path outside project ($abs)"
     exit 0
   fi
 fi
@@ -106,18 +121,30 @@ if [[ -f "$ledger" ]]; then
 fi
 
 # opt_in exit 2 (tracked marker) → silent exit 0; never surface infra as lint.
-state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || exit 0
-[[ "$state" == "enabled" ]] || exit 0
+state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: opt-in marker .claude/writing-cpp-gate.local is tracked by git; refusing it"
+  exit 0
+}
+if [[ "$state" != "enabled" ]]; then
+  hook_debug "skip: not opted in (marker .claude/writing-cpp-gate.local missing)"
+  exit 0
+fi
 
 # Not part of any C++ project → silent exit 0. The root is the topmost build marker inside the
 # repository (see has_cpp_config.sh), where the compile database is searched for.
-project="$(bash "$here/has_cpp_config.sh" "$abs" "$repo")" || exit 0
+project="$(bash "$here/has_cpp_config.sh" "$abs" "$repo")" || {
+  hook_debug "skip: no C++ build or style marker found above $abs"
+  exit 0
+}
 
 # A .h file may be C or C++. Format and check it only when the project says it is C++: a C++
 # database entry for it, or a .cpp, .cc or .cxx beside it. Otherwise a C header would be
 # reflowed with a C++ style.
 if [[ "$abs" == *.h ]]; then
-  bash "$gate" --cpp-file "$project" "$abs" >/dev/null 2>&1 || exit 0
+  if ! bash "$gate" --cpp-file "$project" "$abs" >/dev/null 2>&1; then
+    hook_debug "skip: $abs is a .h file the project does not treat as C++"
+    exit 0
+  fi
 fi
 
 # --- Format autofix (the ONLY thing that may write to the repository).
@@ -129,6 +156,7 @@ fi
 # findings.
 applied=""
 if ! clang-format --version >/dev/null 2>&1; then
+  hook_debug "skip: clang-format is not available"
   exit 0
 fi
 if [[ -f "$project/.clang-format" || -f "$project/_clang-format" ]]; then
@@ -147,7 +175,11 @@ out="$(bash "$gate" --run "$project" "$abs" 2>&1)" || rc=$?
 
 # Emit when we mutated the file's formatting and/or the gate found a violation. rc == 2 (the
 # check could not run) with nothing applied is unknown: silence, never a claim of green.
-[[ -n "$applied" || "$rc" -eq 1 ]] || exit 0
+if [[ -z "$applied" && "$rc" -ne 1 ]]; then
+  hook_debug "skip: nothing to report (no format applied, gate exit $rc)"
+  exit 0
+fi
+hook_debug "ran: clang-format applied=${applied:-none} gate exit=$rc; emitting advisory"
 
 python3 - "$abs" "$applied" "$rc" "$out" <<'PY'
 import json

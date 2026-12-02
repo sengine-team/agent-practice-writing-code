@@ -6,6 +6,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_debug.sh
+if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
 plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}"
 gate="$plugin_root/skills/writing-python/resolve_gate.sh"
 ledger="${WRITING_PYTHON_TOUCH_LEDGER:-$here/python_touch_ledger.py}"
@@ -44,15 +46,25 @@ sys.stdout.buffer.write(os.fsencode(value) + b"\0")
 )
 if ! IFS= read -r -d '' file_path <&8; then
   exec 8<&-
+  hook_debug "skip: no file_path in hook input"
   exit 0
 fi
 exec 8<&-
 
 file_path_for_checks="$(
   python3 -c 'import sys; sys.stdout.write(sys.argv[1].strip())' "$file_path" 2>/dev/null
-)" || exit 0
-[[ -z "$file_path_for_checks" || "$file_path_for_checks" != *.py ]] && exit 0
-[[ -f "$file_path" ]] || exit 0
+)" || {
+  hook_debug "skip: could not read the edited path"
+  exit 0
+}
+if [[ -z "$file_path_for_checks" || "$file_path_for_checks" != *.py ]]; then
+  hook_debug "skip: not a .py file ($file_path_for_checks)"
+  exit 0
+fi
+if [[ ! -f "$file_path" ]]; then
+  hook_debug "skip: file does not exist ($file_path)"
+  exit 0
+fi
 
 abs=""
 abs_dir=""
@@ -72,10 +84,12 @@ PY
 )
 if ! IFS= read -r -d '' abs <&9; then
   exec 9<&-
+  hook_debug "skip: could not resolve $file_path"
   exit 0
 fi
 if ! IFS= read -r -d '' abs_dir <&9; then
   exec 9<&-
+  hook_debug "skip: could not resolve $file_path"
   exit 0
 fi
 exec 9<&-
@@ -90,6 +104,7 @@ if [[ -z "$repo" ]]; then
   else
     # Git identity is unknown and the edit is outside this hook invocation's
     # project. Never let an external edit enable the current repository's Stop.
+    hook_debug "skip: path outside project ($abs)"
     exit 0
   fi
 fi
@@ -101,10 +116,19 @@ if [[ -f "$ledger" ]]; then
 fi
 
 # opt_in exit 2 (tracked marker) → silent exit 0; never surface infra as lint.
-state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || exit 0
-[[ "$state" == "enabled" ]] || exit 0
+state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
+  hook_debug "skip: opt-in marker .claude/writing-python-gate.local is tracked by git; refusing it"
+  exit 0
+}
+if [[ "$state" != "enabled" ]]; then
+  hook_debug "skip: not opted in (marker .claude/writing-python-gate.local missing)"
+  exit 0
+fi
 
-bash "$here/has_ruff_config.sh" "$abs" || exit 0
+if ! bash "$here/has_ruff_config.sh" "$abs"; then
+  hook_debug "skip: no ruff config found above $abs"
+  exit 0
+fi
 
 # --- Style autofix (format + isort only). Mutates the single file when opt-in.
 # Same pin + isolation as --run-file. Does NOT --fix other rule families (e.g. F401).
@@ -132,11 +156,16 @@ if [[ "$ruff_ok" -eq 1 ]]; then
   out="$("$gate" --run-file "$abs" 2>&1)" || rc=$?
 else
   # Could not resolve pin → unknown; stay silent (do not invent violations).
+  hook_debug "skip: uvx could not run ruff@${pin}"
   exit 0
 fi
 
 # Emit when we mutated style and/or there are remaining lint violations.
-[[ -n "$applied" || "$rc" -eq 1 ]] || exit 0
+if [[ -z "$applied" && "$rc" -ne 1 ]]; then
+  hook_debug "skip: nothing to report (no style autofix applied, ruff exit $rc)"
+  exit 0
+fi
+hook_debug "ran: ruff@${pin} autofix=${applied:-none} exit=$rc; emitting advisory"
 
 python3 - "$pin" "$abs" "$applied" "$rc" "$out" <<'PY'
 import json

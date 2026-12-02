@@ -6,6 +6,16 @@ tests = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", 
 # Rendered copies of marketplace/shared/hooks templates (just hooks). One copy of each
 # template stays measured, in writing-python or else writing-bash; the rest are generated.
 generated = [
+    "marketplace/plugins/writing-bash/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-bash/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-cpp/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-cpp/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-posix-shell/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-posix-shell/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-rust/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-rust/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-typescript/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-typescript/tests/test_hooks_debug.py",
     "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh",
     "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py",
     "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh",
