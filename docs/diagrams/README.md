@@ -52,7 +52,7 @@ matched to the C4 palette.
 
 ## Render the pictures again
 
-Render with a locally installed PlantUML. Do not use a web PlantUML server. Run from this folder:
+Use a locally installed PlantUML, never a web PlantUML server. Run this from the diagrams folder:
 
 ```sh
 plantuml -failfast2 -tsvg *.puml
@@ -63,7 +63,7 @@ last rendered with PlantUML 1.2026.9.
 
 Write a literal `~` as `<U+007E>`. PlantUML reads `~` as an escape character, so `~/.grok`
 renders as `/.grok`. Two option flags in one C4 description, such as `--write ... --check`,
-render as struck-through text, and a leading `*` becomes a bullet; reword or escape them.
+render as struck-through text, and a leading `*` becomes a bullet. Reword or escape them.
 
 When the code a picture follows changes, update the `.puml` file, render it again, open the SVG
 to check it, and commit both files.

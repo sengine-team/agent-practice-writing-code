@@ -8,8 +8,8 @@ last_verified: 2026-12-01
 # How the Writing Code plugins fit together
 
 This repository builds six language plugins from one source tree. Each plugin gives a coding
-agent four things. They are a skill with the language's rules, two helper agents, a resolver that
-finds the project's checks, and optional hooks that comment on each edit. Shared hook code is written once
+agent four things: a skill with the language's rules, two helper agents, a resolver that finds the
+project's checks, and optional hooks that comment on each edit. Shared hook code is written once
 as templates and copied into every plugin. A build script then stages the plugins into four
 marketplaces that Claude Code and Codex install from.
 
@@ -56,7 +56,7 @@ The repository has eight parts, shown in the [container diagram](../diagrams/con
 
 ## Inside one language plugin
 
-Every plugin has the same shape. Writing-python is the example below; the others differ in their
+Every plugin has the same shape. The others differ from writing-python, the example below, in their
 language rules and checks, not in their structure. The
 [component diagram](../diagrams/component-plugin.svg) shows how the pieces call each other.
 
@@ -109,7 +109,7 @@ each agent file repeats the key rules. The implementer must run the gate before 
 The reviewer is read-only and returns a list of problems.
 
 `review-policy.json` sets how many reviewers to use and which review angles to cover. Every
-plugin's skill reads it. Only the writing-bash and writing-posix-shell agents also read it; the
+plugin's skill reads it. Only the writing-bash and writing-posix-shell agents also read it. The
 other four plugins' agents rely on the skill and do not open the file.
 
 This picture answers how one task moves through the main agent, the implementer and the reviewer,
@@ -149,12 +149,17 @@ shared and generated: the hook library `hook_lib.sh`, the debug helper `hook_deb
 check, the edit record, the Codex and Grok adapters and installers, and the gate discovery module.
 
 The hook library holds the steps each hook used to repeat. The Python, Rust and C++ bodies and
-every Codex and Grok adapter source it. `hook_post_prepare` reads and resolves the edited path,
-finds the repository, records the edit and checks the opt-in marker. `hook_stop_prepare` consumes
-the edit record and checks the marker. `hook_stop_resolve` and `hook_stop_emit` find the
-end-of-turn command, run it and report a failure. `hook_adapter_init` starts a Codex or Grok
-adapter. The TypeScript bodies source only the debug helper, and the two shell plugins' bodies
-run a shared Python hook module instead.
+every Codex and Grok adapter source it. Its functions are:
+
+- `hook_post_prepare` reads and resolves the edited path, finds the repository, records the edit
+  and checks the opt-in marker.
+- `hook_stop_prepare` consumes the edit record and checks the marker.
+- `hook_stop_resolve` and `hook_stop_emit` find the end-of-turn command, run it and report a
+  failure.
+- `hook_adapter_init` starts a Codex or Grok adapter.
+
+The TypeScript bodies source only the debug helper. The two shell plugins' bodies run a shared
+Python hook module instead.
 
 The edit record makes the end-of-turn check run only after a real edit. The after-edit hook
 records that this host and session edited a file of the language in this project. The end-of-turn
@@ -313,7 +318,7 @@ and release/agent-hashes.json, copies every plugin and stages dist/; scripts-val
 from scripts-build and reads dist/; tests exercise the plugins and both script
 modules.](../diagrams/module-map.svg)
 
-## Evidence
+## What was read and run to write this page
 
 - Code read on 2026-12-01: `justfile`, `components.toml`, `scripts/build_marketplace.py`,
   `scripts/validate_marketplace.py` and its `marketplace_validation` package,
