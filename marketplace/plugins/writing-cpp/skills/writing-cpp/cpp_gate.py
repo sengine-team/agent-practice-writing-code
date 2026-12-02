@@ -29,6 +29,19 @@ from typing import TYPE_CHECKING, Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_discovery as gd
+from cpp_commands import (
+    file_regex,
+    format_argv,
+    format_command,
+    format_groups,
+    runnable,
+    tidy_argv,
+    tidy_steps,
+)
+from cpp_database import find_database
+from cpp_files import HEADER_SUFFIXES, SOURCE_SUFFIXES, is_cpp_header
+from cpp_model import Report
+from cpp_notes import gcc_note
 from cpp_project import (
     CI_NOTE,
     DEFAULTS_NOTE,
@@ -36,27 +49,11 @@ from cpp_project import (
     GENERIC_BUILD_STEP,
     GENERIC_CONFIGURE,
     GENERIC_TEST,
-    HEADER_SUFFIXES,
-    SOURCE_SUFFIXES,
     GateError,
-    find_database,
-    is_cpp_header,
     read_tidy_config,
     regex_escape,
 )
-from cpp_report import (
-    Report,
-    build_report,
-    config_line,
-    file_regex,
-    format_argv,
-    format_command,
-    format_groups,
-    gcc_note,
-    runnable,
-    tidy_argv,
-    tidy_steps,
-)
+from cpp_report import build_report, config_line
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
