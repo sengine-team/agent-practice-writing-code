@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/install_grok_hooks.sh.tmpl
+# Rendered from marketplace/shared/hooks/install_grok_hooks.sh.tmpl
 # Regenerate with: just hooks
 # install_grok_hooks.sh — install writing-cpp into ~/.grok/hooks/ (global, always trusted)
 #

@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_runners_config.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_runners_config.py.tmpl
 # Regenerate with: just hooks
 """Readers for runners whose task names sit in a config file: mise, Task, poe, hatch and pdm.
 

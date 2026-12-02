@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/grok_post_edit.sh.tmpl
+# Rendered from marketplace/shared/hooks/grok_post_edit.sh.tmpl
 # Regenerate with: just hooks
 # grok_post_edit.sh — Grok PostToolUse adapter → shared post_edit.sh
 #

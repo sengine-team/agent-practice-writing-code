@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/touch_ledger.py.tmpl
+# Rendered from marketplace/shared/hooks/touch_ledger.py.tmpl
 # Regenerate with: just hooks
 """Record and atomically consume per-host Bash-edit session markers."""
 

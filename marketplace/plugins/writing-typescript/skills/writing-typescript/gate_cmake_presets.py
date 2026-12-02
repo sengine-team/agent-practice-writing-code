@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_cmake_presets.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_cmake_presets.py.tmpl
 # Regenerate with: just hooks
 """CMake preset files read into tables, with `inherits` and cacheVariables resolved.
 

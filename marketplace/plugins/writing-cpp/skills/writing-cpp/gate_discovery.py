@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_discovery.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_discovery.py.tmpl
 # Regenerate with: just hooks
 """Find a project's lint, typecheck and test commands without running anything.
 

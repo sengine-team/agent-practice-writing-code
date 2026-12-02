@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_discovery_tests.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_discovery_tests.py.tmpl
 # Regenerate with: just hooks
 """The gate ladder: explicit declaration, known runners, custom-setup evidence, defaults.
 

@@ -51,7 +51,7 @@ _REQUIRED_BITS = 0o244
 
 HEADER = (
     "# GENERATED FILE. Do not edit.\n"
-    "# Source: marketplace/shared/hooks/{template}\n"
+    "# Rendered from marketplace/shared/hooks/{template}\n"
     "# Regenerate with: just hooks\n"
 )
 

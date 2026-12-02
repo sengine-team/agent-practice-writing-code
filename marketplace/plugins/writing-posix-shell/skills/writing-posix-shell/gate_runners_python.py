@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_runners_python.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_runners_python.py.tmpl
 # Regenerate with: just hooks
 """Readers for the nox and tox runners, which list sessions and environments in Python or INI files.
 

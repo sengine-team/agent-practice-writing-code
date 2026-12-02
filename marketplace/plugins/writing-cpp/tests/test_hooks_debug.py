@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/hook_debug_tests.py.tmpl
+# Rendered from marketplace/shared/hooks/hook_debug_tests.py.tmpl
 # Regenerate with: just hooks
 """Tests for the WRITING_CPP_HOOK_DEBUG switch on the writing-cpp hook bodies.
 

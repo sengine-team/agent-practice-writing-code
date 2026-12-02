@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/hook_debug.sh.tmpl
+# Rendered from marketplace/shared/hooks/hook_debug.sh.tmpl
 # Regenerate with: just hooks
 # shellcheck shell=bash
 # hook_debug.sh: sourced helper for the writing-cpp hooks. It sets no shell options.

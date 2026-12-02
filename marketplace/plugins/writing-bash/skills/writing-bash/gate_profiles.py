@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_profiles.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_profiles.py.tmpl
 # Regenerate with: just hooks
 """Language profiles, runner records and the shared TOML helpers of the gate resolver.
 

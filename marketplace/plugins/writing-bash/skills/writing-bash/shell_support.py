@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/shell_support.py.tmpl
+# Rendered from marketplace/shared/hooks/shell_support.py.tmpl
 # Regenerate with: just hooks
 """Static shell-file classification shared by the shell language plugins.
 

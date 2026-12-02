@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/shell_file_predicate.py.tmpl
+# Rendered from marketplace/shared/hooks/shell_file_predicate.py.tmpl
 # Regenerate with: just hooks
 """Route owned Bash files using this installed plugin's classifier."""
 

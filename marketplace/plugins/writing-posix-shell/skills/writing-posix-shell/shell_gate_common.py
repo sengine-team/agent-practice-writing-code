@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/shell_gate_common.py.tmpl
+# Rendered from marketplace/shared/hooks/shell_gate_common.py.tmpl
 # Regenerate with: just hooks
 """Shared literal-header, static-tool and shell AST mechanics.
 

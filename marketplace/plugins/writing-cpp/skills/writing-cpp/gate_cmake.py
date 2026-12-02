@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_cmake.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_cmake.py.tmpl
 # Regenerate with: just hooks
 """CMake preset reading for the C++ gate: profiles with cmake_aware set.
 

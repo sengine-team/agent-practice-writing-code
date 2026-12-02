@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_explicit.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_explicit.py.tmpl
 # Regenerate with: just hooks
 """Which of the [gate] table's key groups a project declared, for gate_discovery.py.
 

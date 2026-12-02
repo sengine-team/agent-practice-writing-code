@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/grok_coarse.sh.tmpl
+# Rendered from marketplace/shared/hooks/grok_coarse.sh.tmpl
 # Regenerate with: just hooks
 # grok_coarse_typecheck.sh — Grok Stop → shared coarse_typecheck.sh
 set -euo pipefail

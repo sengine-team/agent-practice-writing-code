@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/hook_lib.sh.tmpl
+# Rendered from marketplace/shared/hooks/hook_lib.sh.tmpl
 # Regenerate with: just hooks
 # shellcheck shell=bash
 # hook_lib.sh: sourced steps shared by the writing-typescript post-edit, end-of-turn and adapter scripts.

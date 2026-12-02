@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/justfile_recipes.py.tmpl
+# Rendered from marketplace/shared/hooks/justfile_recipes.py.tmpl
 # Regenerate with: just hooks
 """List the recipes a justfile defines that `just <recipe>` can run with no arguments.
 

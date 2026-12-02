@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_notes.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_notes.py.tmpl
 # Regenerate with: just hooks
 """Plain-language notes on why a task runner was skipped or only partly used.
 

@@ -1,5 +1,5 @@
 # GENERATED FILE. Do not edit.
-# Source: marketplace/shared/hooks/gate_runners.py.tmpl
+# Rendered from marketplace/shared/hooks/gate_runners.py.tmpl
 # Regenerate with: just hooks
 """Readers for each task runner's own files: Make, just, cargo aliases, xtask and the native set.
 
