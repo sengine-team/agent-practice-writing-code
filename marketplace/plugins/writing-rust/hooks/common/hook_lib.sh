@@ -132,7 +132,9 @@ PY
   # while ledger failures remain advisory and cannot block PostToolUse.
   if [[ -f "$hook_ledger" ]]; then
     # A ledger failure only skips the later end-of-turn check; it must not stop this hook.
-    printf '%s' "$hook_input" | python3 "$hook_ledger" record "$hook_repo" >/dev/null 2>&1 || true
+    # The status is kept, not announced: the debug output lists one line per skip reason.
+    hook_ledger_status=0
+    printf '%s' "$hook_input" | python3 "$hook_ledger" record "$hook_repo" >/dev/null 2>&1 || hook_ledger_status=$?
   fi
   hook_require_opt_in
 }
@@ -274,6 +276,8 @@ hook_tmp_cleanup() {
   local path
   for path in ${hook_tmp_files[@]+"${hook_tmp_files[@]}"}; do
     # Cleanup runs at exit and must not change the hook's status.
-    rm -f "$path" >/dev/null 2>&1 || true
+    if ! rm -f "$path" >/dev/null 2>&1; then
+      hook_debug "cleanup failed: could not remove $path"
+    fi
   done
 }

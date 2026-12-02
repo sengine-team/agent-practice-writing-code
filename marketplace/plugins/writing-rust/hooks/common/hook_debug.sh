@@ -9,6 +9,6 @@
 hook_debug() {
   [[ "${WRITING_RUST_HOOK_DEBUG:-}" == "1" ]] || return 0
   # The line is advice only: a closed or full stderr must never fail the hook.
-  printf 'writing-rust hook: %s\n' "$*" >&2 || true
+  printf 'writing-rust hook: %s\n' "$*" >&2 || return 0
   return 0
 }
