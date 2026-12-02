@@ -1,8 +1,8 @@
 ---
 kind: reference
-status: draft
+status: active
 created: 2026-08-21
-last_verified: 2026-08-22
+last_verified: 2026-12-01
 ---
 
 # What each clippy level catches in the writing-rust defect corpus
@@ -10,7 +10,7 @@ last_verified: 2026-08-22
 ## Agent Index
 
 - **Kind:** reference
-- **Status:** draft
+- **Status:** active
 - **Read when:** deciding what goes in `strict-lints.toml`'s allow list, deciding what belongs in
   `rust-antipatterns.md`, citing a claim about what clippy default, pedantic, or nursery catches
   in this corpus, or citing a claim about what `avoid-breaking-exported-api` silences on a public
@@ -39,6 +39,12 @@ found.
 
 Every claim below is only true at these versions. A later clippy release can move a lint between
 groups or add a new one.
+
+On 2026-12-01 the corpus results were re-run with `rustc 1.99.1 (58cf8f9c3 2026-10-13)` and
+`clippy 0.1.100 (0ef1bc3860 2026-11-09)`. All three levels, run with `cargo clean` between them,
+gave the same table and the same raw diagnostics as below. `test_measured_lints.py` passed against
+`expected-lints.json`. The `avoid-breaking-exported-api` section was not re-run; its numbers are
+still the 0.1.98 measurement.
 
 ## Method
 

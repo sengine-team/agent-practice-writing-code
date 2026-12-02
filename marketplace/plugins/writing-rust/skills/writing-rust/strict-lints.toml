@@ -11,6 +11,7 @@
 # that coverage by setting `avoid-breaking-exported-api = false` in its own clippy.toml.
 #
 # Each allow entry cites its reason in docs/measurements/2026-08-21-clippy-levels.md.
+# That path is in the agent-practice-writing-code source repository; the file is not installed with the plugin.
 #
 # The reason lives as a comment on the line directly above its entry, never as a key inside
 # the entry's own table. Cargo's `[lints]` table recognizes only `level` and `priority` --

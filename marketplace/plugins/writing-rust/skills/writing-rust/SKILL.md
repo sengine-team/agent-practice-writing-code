@@ -277,8 +277,10 @@ unsafe fn read_at(ptr: *const u8, len: usize) -> &'static [u8] {
 
 ## Behavior (judgment)
 These are judgment calls, not lint rules. Measured against this plugin's seventeen-defect corpus,
-clippy pedantic (0.1.98) catches 10 of 17 defects and nursery adds nothing beyond pedantic
-(`docs/measurements/2026-08-21-clippy-levels.md`). The seven defects it does not catch are
+clippy pedantic (0.1.98, rechecked on 0.1.100) catches 10 of 17 defects and nursery adds
+nothing beyond pedantic. The measurement is `docs/measurements/2026-08-21-clippy-levels.md` in
+the agent-practice-writing-code source repository. It is not installed with the plugin, so the results that
+matter are stated here and in `rust-antipatterns.md`. The seven defects it does not catch are
 items 1 through 7 below — exactly the behavior a model has to get right without tooling
 support.
 
@@ -317,8 +319,8 @@ they would flag is `pub`.
 This table cannot override that default; the key is a `clippy.toml` threshold, not a lint level.
 So a project restores that coverage on its own public surface by setting
 `avoid-breaking-exported-api = false` in its own `clippy.toml`. See `rust-api.md` for the
-mechanism, shown across four self-parameter shapes, and
-`docs/measurements/2026-08-21-clippy-levels.md` for the full 15-lint measurement.
+mechanism, shown across four self-parameter shapes. The full 15-lint measurement is in the
+source repository's `docs/measurements/2026-08-21-clippy-levels.md`, not in the installed plugin.
 (depth and worked examples → `rust-antipatterns.md`.)
 
 ## 5. Discipline
@@ -355,6 +357,8 @@ mechanical change.
 Otherwise, dispatch one `adversarial-review-reviewer` with the changed paths,
 relevant tests and references, gate results, and selected lenses. Always use the required lenses;
 add the optional performance lens when relevant.
+`adversarial-review-reviewer` belongs to the separate adversarial-review plugin. writing-rust
+does not ship or install it, so a standalone writing-rust install uses the fallback below.
 
 When the named profile is unavailable in a standalone writing-rust install, use the fallback only
 if the host supports a fresh isolated generic agent. Dispatch one fresh generic agent per reviewer

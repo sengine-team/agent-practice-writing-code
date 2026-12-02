@@ -1,7 +1,7 @@
 ---
 name: posix-shell-reviewer
 description: Read-only POSIX shell reviewer of portability, failure paths and multi-shell gate evidence.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

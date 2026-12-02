@@ -328,7 +328,8 @@ bad input — the same shape as `parse_port` above.
 Every public function that returns a `Result` needs a `# Errors` section explaining when it
 returns `Err`. This plugin's defect corpus lists `clippy::missing_errors_doc` as one of the ten
 defects clippy pedantic catches, per the measurements in
-`docs/measurements/2026-08-21-clippy-levels.md`. A reader who writes a public fallible function
+`docs/measurements/2026-08-21-clippy-levels.md` (in the source repository, not the installed
+plugin). A reader who writes a public fallible function
 without one hits this lint on the very first `cargo clippy` run. The wrong form:
 
 ```rust

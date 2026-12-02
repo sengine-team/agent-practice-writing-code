@@ -1,7 +1,7 @@
 ---
 name: bash-reviewer
 description: Read-only Bash reviewer of failure paths, compatibility and project-gate evidence.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 

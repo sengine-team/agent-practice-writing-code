@@ -6,7 +6,9 @@ pedantic already flags belongs to the lint output itself, not to a reference doc
 gets that from the compiler, not from prose.
 
 `docs/measurements/2026-08-21-clippy-levels.md` measured all three clippy levels against this
-plugin's seventeen-defect corpus, on rustc 1.98.0 and clippy 0.1.98. Default catches 4 of the 17
+plugin's seventeen-defect corpus, on rustc 1.98.0 and clippy 0.1.98, and a recheck on clippy
+0.1.100 gave the same results. That file is in the agent-practice-writing-code source repository, not in the
+installed plugin; every result this document cites from it is restated here. Default catches 4 of the 17
 defects. Pedantic catches 10, adding 6 more on top of default. Nursery, measured the same way,
 catches the identical 10 that pedantic already catches, nothing more. That result is the direct
 evidence behind this plugin's decision to ship pedantic and leave nursery off.

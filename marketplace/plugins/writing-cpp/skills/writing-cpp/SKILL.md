@@ -309,6 +309,8 @@ mechanical change.
 Otherwise, dispatch one `adversarial-review-reviewer` with the changed paths, relevant tests and
 references, gate results, and selected lenses. Always use the required lenses; add the optional
 performance lens when relevant.
+`adversarial-review-reviewer` belongs to the separate adversarial-review plugin. writing-cpp
+does not ship or install it, so a standalone writing-cpp install uses the fallback below.
 
 When the named profile is unavailable in a standalone writing-cpp install, use the fallback only
 if the host supports a fresh isolated generic agent. Dispatch one fresh generic agent per reviewer
