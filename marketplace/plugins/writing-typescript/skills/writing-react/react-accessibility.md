@@ -1,20 +1,20 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@3.2.4"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    "@testing-library/react": "16.3.0"
-    "@testing-library/user-event": "14.6.5"
-    "@types/node": "26.2.0"
-    "@types/react": "19.2.18"
-    "@types/react-dom": "19.2.4"
-    jsdom: "30.0.1"
-    react: "19.2.8"
-    react-dom: "19.2.8"
-    react-router: "8.3.0"
+    "@testing-library/react": "16.3.3"
+    "@testing-library/user-event": "14.6.13"
+    "@types/node": "26.6.11"
+    "@types/react": "19.3.3"
+    "@types/react-dom": "19.3.0"
+    jsdom: "31.0.1"
+    react: "19.3.1"
+    react-dom: "19.3.1"
+    react-router: "8.5.3"
 example_proofs:
 ---
 

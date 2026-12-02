@@ -1,10 +1,10 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
 example_proofs:
 ---

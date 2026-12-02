@@ -77,18 +77,18 @@ REFERENCES = {
     ),
 }
 REACT_DEPENDENCIES = {
-    "@testing-library/react": "16.3.0",
-    "@types/node": "26.2.0",
-    "@types/react": "19.2.18",
-    "@types/react-dom": "19.2.4",
-    "jsdom": "30.0.1",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
 }
 INTERACTION_DEPENDENCIES = {
     **REACT_DEPENDENCIES,
-    "@testing-library/user-event": "14.6.5",
-    "react-router": "8.3.0",
+    "@testing-library/user-event": "14.6.13",
+    "react-router": "8.5.3",
 }
 INTERACTION_REFERENCES = frozenset(
     {"react-router.md", "react-testing-library.md", "react-accessibility.md"}
@@ -221,7 +221,6 @@ def test_nonillustrative_react_examples_execute(name: str) -> None:
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
             runtime_example_numbers=(1,),

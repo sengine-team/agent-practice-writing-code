@@ -271,7 +271,7 @@ def run_document(
         _copy_toolchain(cached_toolchain, project)
         generated = generate_modules(examples, project / "generated")
         _copy_proofs(document, generated, project)
-        _write_configs(project)
+        _write_configs(project, examples[0].toolchain)
         _install_offline(project, pnpm_command)
         _run_gates(project, generated, pnpm_command)
         _run_runtime_examples(project, generated, pnpm_command, runtime_example_numbers)
@@ -818,7 +818,19 @@ def _proof_imports_module(
     return False
 
 
-def _write_configs(project: Path) -> None:
+def _types_option(toolchain: Toolchain) -> str:
+    """Name @types/node when the toolchain pins it.
+
+    TypeScript 6 no longer loads every installed @types package by default, so
+    a toolchain that pins @types/node lists it in compilerOptions.types, as a
+    project would.
+    """
+    if "@types/node" in toolchain.dependencies:
+        return '    "types": ["node"],\n'
+    return ""
+
+
+def _write_configs(project: Path, toolchain: Toolchain) -> None:
     skill_root = Path(__file__).resolve().parents[1] / "skills" / "writing-typescript"
     shutil.copy2(skill_root / "eslint.baseline.mjs", project / "eslint.baseline.mjs")
     shutil.copy2(skill_root / "strict-tsconfig.json", project / "strict-tsconfig.json")
@@ -826,7 +838,9 @@ def _write_configs(project: Path) -> None:
         """{
   "extends": "./strict-tsconfig.json",
   "compilerOptions": {
-    "module": "NodeNext",
+"""
+        + _types_option(toolchain)
+        + """    "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "target": "ES2022",
     "noEmit": true
@@ -943,7 +957,8 @@ def _write_module_tsconfig(project: Path, module: GeneratedModule) -> Path:
         "{\n"
         '  "extends": "./strict-tsconfig.json",\n'
         '  "compilerOptions": {\n'
-        '    "module": "NodeNext",\n'
+        + _types_option(module.example.toolchain)
+        + '    "module": "NodeNext",\n'
         '    "moduleResolution": "NodeNext",\n'
         '    "target": "ES2022",\n'
         '    "noEmit": true\n'

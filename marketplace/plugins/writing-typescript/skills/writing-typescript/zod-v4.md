@@ -1,12 +1,12 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    zod: "4.4.3"
+    zod: "4.6.7"
 example_proofs:
 ---
 
@@ -18,7 +18,7 @@ Which value will the rest of the program use after validation?
 
 ## Return the parsed output
 
-Zod's [basic usage guide](https://zod.dev/basics) says `.parse()` returns a typed deep clone. Zod 4.4.3 was the stable package tested on 2026-08-21; the approved minimum remains Zod 4 with TypeScript 5.5+.
+Zod's [basic usage guide](https://zod.dev/basics) says `.parse()` returns a typed deep clone. Zod 4.6.7 was the stable package tested on 2026-12-02; the approved minimum remains Zod 4 with TypeScript 5.5+.
 
 ```ts
 // example: good
@@ -41,7 +41,7 @@ it("returns the parsed numeric output", () => {
 
 **Gate coverage:** `tsc` proves the declared `z.input` and `z.output` types. Tests must prove accepted inputs, rejected inputs, defaults, coercions, and transforms at runtime.
 
-**Version boundary:** The package-root import shown here is Zod 4. Zod's official [versioning guide](https://zod.dev/v4/versioning) records that `zod@4.0.0` moved Zod 4 to the package root. This reference was tested with Zod 4.4.3.
+**Version boundary:** The package-root import shown here is Zod 4. Zod's official [versioning guide](https://zod.dev/v4/versioning) records that `zod@4.0.0` moved Zod 4 to the package root. This reference was tested with Zod 4.6.7.
 
 ## Await schemas with asynchronous work
 
@@ -72,4 +72,4 @@ it("awaits and returns the transformed output", async () => {
 
 **Gate coverage:** Typed lint can catch an unhandled returned promise. Only a runtime test proves that asynchronous refinements and transforms resolve or reject as intended.
 
-**Version boundary:** `.parseAsync()` is part of Zod 4.4.3. Check the installed Zod 4 release notes before adopting newer schema APIs.
+**Version boundary:** `.parseAsync()` is part of Zod 4.6.7. Check the installed Zod 4 release notes before adopting newer schema APIs.

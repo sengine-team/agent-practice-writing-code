@@ -15,7 +15,7 @@ FIXTURES = TESTS_DIR / "fixtures/dogfood"
 RESULTS = TESTS_DIR / "dogfood-results.json"
 CONTRACTS = {
     "node-tool": {
-        "command": ["corepack", "pnpm", "run", "typecheck"],
+        "command": ["pnpm", "run", "typecheck"],
         "diagnostics": ["TS2349"],
         "exit_code": 2,
         "layer": "typecheck",
@@ -23,7 +23,7 @@ CONTRACTS = {
         "skills": ["writing-typescript"],
     },
     "vite-app": {
-        "command": ["corepack", "pnpm", "run", "test"],
+        "command": ["pnpm", "run", "test"],
         "diagnostics": ["VITE_PUBLIC_ENV_RUNTIME_PROOF"],
         "exit_code": 1,
         "layer": "runtime-proof",
@@ -32,7 +32,6 @@ CONTRACTS = {
     },
     "react-router-framework": {
         "command": [
-            "corepack",
             "pnpm",
             "run",
             "test",
@@ -47,7 +46,6 @@ CONTRACTS = {
     },
     "react-query-xstate": {
         "command": [
-            "corepack",
             "pnpm",
             "run",
             "test",
@@ -108,7 +106,6 @@ def _expected_payload() -> dict[str, object]:
                 "fixture_digest": _tree_digest(root),
                 "id": fixture_id,
                 "install_command": [
-                    "corepack",
                     "pnpm",
                     "install",
                     "--offline",
@@ -140,7 +137,7 @@ def test_dogfood_fixtures_are_pinned_minimal_pnpm_projects() -> None:
     for fixture in CONTRACTS:
         root = FIXTURES / fixture
         package = json.loads((root / "package.json").read_text(encoding="utf-8"))
-        assert package["packageManager"] == "pnpm@11.9.0"
+        assert package["packageManager"] == "pnpm@12.25.1"
         assert (root / "pnpm-lock.yaml").is_file()
         assert (root / "defects/defect.patch").is_file()
         for group in ("dependencies", "devDependencies"):

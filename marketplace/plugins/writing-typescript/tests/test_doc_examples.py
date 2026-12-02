@@ -31,13 +31,13 @@ FIXTURES = Path(__file__).parent / "fixtures" / "doc_examples"
 TOOLCHAINS = Path(__file__).parent / "toolchains"
 
 
-def _toolchain(*, dependency_version: str = "16.3.0") -> Toolchain:
+def _toolchain(*, dependency_version: str = "16.3.3") -> Toolchain:
     return Toolchain(
-        node="24.19.0",
+        node="26.14.0",
         typescript="6.0.3",
-        eslint="10.8.1",
-        typescript_eslint="8.67.0",
-        test_runner="vitest@3.2.4",
+        eslint="10.16.0",
+        typescript_eslint="8.74.0",
+        test_runner="vitest@5.1.2",
         dependencies={"@testing-library/react": dependency_version},
     )
 
@@ -46,9 +46,9 @@ def test_canonical_toolchain_hash_uses_sorted_compact_json() -> None:
     toolchain = _toolchain()
 
     expected = (
-        b'{"dependencies":{"@testing-library/react":"16.3.0"},"eslint":"10.8.1",'
-        b'"node":"24.19.0","test_runner":"vitest@3.2.4",'
-        b'"typescript":"6.0.3","typescript_eslint":"8.67.0"}'
+        b'{"dependencies":{"@testing-library/react":"16.3.3"},"eslint":"10.16.0",'
+        b'"node":"26.14.0","test_runner":"vitest@5.1.2",'
+        b'"typescript":"6.0.3","typescript_eslint":"8.74.0"}'
     )
     assert canonical_toolchain_bytes(toolchain) == expected
     assert toolchain_hash(toolchain) == hashlib.sha256(expected).hexdigest()
@@ -86,7 +86,7 @@ def test_validate_toolchain_rejects_lockfile_importer_drift(tmp_path: Path) -> N
     (toolchain_dir / "package.json").write_bytes(package_json_bytes(toolchain))
     lockfile = (TOOLCHAINS / toolchain_hash(toolchain) / "pnpm-lock.yaml").read_bytes()
     (toolchain_dir / "pnpm-lock.yaml").write_bytes(
-        lockfile.replace(b"specifier: 16.3.0", b"specifier: 16.4.0", 1)
+        lockfile.replace(b"specifier: 16.3.3", b"specifier: 16.4.0", 1)
     )
 
     with pytest.raises(DocumentExampleError, match=r"pnpm-lock\.yaml drift"):
@@ -104,14 +104,14 @@ def test_lock_validation_uses_root_importer_not_unrelated_lock_text(
     lockfile = (TOOLCHAINS / toolchain_hash(toolchain) / "pnpm-lock.yaml").read_text(
         encoding="utf-8"
     )
-    mismatched = lockfile.replace("specifier: 16.3.0", "specifier: 16.4.0", 1)
+    mismatched = lockfile.replace("specifier: 16.3.3", "specifier: 16.4.0", 1)
     (toolchain_dir / "pnpm-lock.yaml").write_text(
         mismatched
         + """
 packages:
   unrelated:
       '@testing-library/react':
-        specifier: 16.3.0
+        specifier: 16.3.3
 """,
         encoding="utf-8",
     )
@@ -146,7 +146,7 @@ def test_lock_validation_rejects_extra_root_importer_dependency(tmp_path: Path) 
     "mutated",
     [
         lambda text: text.replace(
-            "        version: 10.8.1", "        version: 10.8.2", 1
+            "        version: 10.16.0", "        version: 10.16.1", 1
         ),
         lambda text: text[: text.index("\nsnapshots:\n") + len("\nsnapshots:\n")],
     ],
@@ -183,14 +183,14 @@ def test_lock_validation_rejects_duplicate_and_unreachable_entries(
     )
     if kind == "package":
         mutated = lockfile.replace(
-            "  eslint@10.8.1:\n", "  eslint@10.8.1:\n  eslint@10.8.1:\n", 1
+            "  eslint@10.16.0:\n", "  eslint@10.16.0:\n  eslint@10.16.0:\n", 1
         )
     elif kind == "snapshot":
         packages_end = lockfile.index("\nsnapshots:\n")
         prefix = lockfile[:packages_end]
         snapshots = lockfile[packages_end:]
         mutated = prefix + snapshots.replace(
-            "  eslint@10.8.1:\n", "  eslint@10.8.1:\n  eslint@10.8.1:\n", 1
+            "  eslint@10.16.0:\n", "  eslint@10.16.0:\n  eslint@10.16.0:\n", 1
         )
     else:
         mutated = lockfile.replace(
@@ -698,20 +698,20 @@ def test_document_execution_does_not_mutate_source_tree(
 
     def installed(project: Path, command: tuple[str, ...]) -> None:
         assert project.is_dir()
-        assert command == ("corepack", "pnpm")
+        assert command == ("pnpm",)
 
     def gated(
         project: Path, generated: tuple[GeneratedModule, ...], command: tuple[str, ...]
     ) -> None:
         assert project.is_dir()
         assert len(generated) == 3
-        assert command == ("corepack", "pnpm")
+        assert command == ("pnpm",)
 
     monkeypatch.setattr(doc_examples, "_install_offline", installed)
     monkeypatch.setattr(doc_examples, "_run_gates", gated)
     monkeypatch.setattr(doc_examples, "_run_behavior_proofs", gated)
 
-    generated = run_document(document, TOOLCHAINS, pnpm_command=("corepack", "pnpm"))
+    generated = run_document(document, TOOLCHAINS, pnpm_command=("pnpm",))
     assert len(generated) == 3
     assert (document.read_bytes(), proof.read_bytes()) == before
 
@@ -726,7 +726,6 @@ def test_real_execution_skips_only_when_offline_pnpm_cache_is_unavailable() -> N
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
         )
@@ -767,18 +766,14 @@ def test_refresh_replaces_only_the_document_toolchain(
     old_target.symlink_to(Path(".versions") / "old", target_is_directory=True)
 
     def write_lock(directory: Path, command: tuple[str, ...]) -> None:
-        assert command == ("corepack", "pnpm")
+        assert command == ("pnpm",)
         (directory / "pnpm-lock.yaml").write_bytes(
-            (
-                TOOLCHAINS
-                / "c01ca96d65e2bbf8a526834afb72f64e36e2e4269380fa92256796b98d1a311f"
-                / "pnpm-lock.yaml"
-            ).read_bytes()
+            (TOOLCHAINS / toolchain_hash(toolchain) / "pnpm-lock.yaml").read_bytes()
         )
 
     monkeypatch.setattr(refresh_toolchain_locks, "_refresh_lock", write_lock)
     target = refresh_document(
-        FIXTURES / "sample.md", toolchains, pnpm_command=("corepack", "pnpm")
+        FIXTURES / "sample.md", toolchains, pnpm_command=("pnpm",)
     )
 
     assert marker.read_text(encoding="utf-8") == "keep\n"
@@ -804,7 +799,7 @@ def test_refresh_publishes_a_toolchain_directory_that_honors_the_umask(
     previous_umask = os.umask(0o002)
     try:
         target = refresh_document(
-            FIXTURES / "sample.md", toolchains, pnpm_command=("corepack", "pnpm")
+            FIXTURES / "sample.md", toolchains, pnpm_command=("pnpm",)
         )
     finally:
         os.umask(previous_umask)
@@ -834,9 +829,7 @@ def test_refresh_rejects_invalid_staged_lock_without_replacing_pointer(
 
     monkeypatch.setattr(refresh_toolchain_locks, "_refresh_lock", malformed_lock)
     with pytest.raises(DocumentExampleError, match=r"pnpm-lock\.yaml drift"):
-        refresh_document(
-            FIXTURES / "sample.md", toolchains, pnpm_command=("corepack", "pnpm")
-        )
+        refresh_document(FIXTURES / "sample.md", toolchains, pnpm_command=("pnpm",))
     assert pointer.readlink() == Path(".versions") / "previous"
     validate_toolchain(toolchains, toolchain)
 
@@ -855,6 +848,6 @@ def test_unsupported_hash_fails_before_offline_install(
         run_document(
             FIXTURES / "sample.md",
             tmp_path / "toolchains",
-            pnpm_command=("corepack", "pnpm"),
+            pnpm_command=("pnpm",),
         )
     assert not called

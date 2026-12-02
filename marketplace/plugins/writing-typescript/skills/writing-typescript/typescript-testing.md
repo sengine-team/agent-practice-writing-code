@@ -1,12 +1,12 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@3.2.4"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    "@testing-library/react": "16.3.0"
+    "@testing-library/react": "16.3.3"
 example_proofs:
 ---
 
@@ -24,7 +24,7 @@ A test that changes shared state can make later tests depend on execution order.
 | --- | --- |
 | TypeScript 5.5+ | Supported minimum for typed test code. |
 | Node 20+ | The built-in test runner is stable; individual mocking APIs have their own histories. |
-| Node 24.19.0 | Example runtime. |
+| Node 26.14.0 | Example runtime. |
 
 **Preferred pattern:** Register cleanup immediately after acquisition. Restore patched functions, environment variables, fake timers, event listeners, temporary files, servers, and workers. Prefer setup for each test over shared mutable fixtures.
 

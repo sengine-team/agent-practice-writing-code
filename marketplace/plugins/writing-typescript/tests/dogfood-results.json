@@ -9,7 +9,6 @@
       },
       "defect": {
         "command": [
-          "corepack",
           "pnpm",
           "run",
           "typecheck"
@@ -22,10 +21,9 @@
         "patch": "defects/defect.patch",
         "patch_digest": "88e76a7955ececde8a8358edb5a5c51a7363b232e39a314403af00d35d44a2aa"
       },
-      "fixture_digest": "74cbdd763017af57698aad33b1debe4d9eb718a7011d3e62a32da6c42f78640a",
+      "fixture_digest": "9a80c4d5678ffb30d05b2266173866ff3a71e8bb05d88cbb7e1ff22012ae2bca",
       "id": "node-tool",
       "install_command": [
-        "corepack",
         "pnpm",
         "install",
         "--offline",
@@ -53,7 +51,6 @@
       },
       "defect": {
         "command": [
-          "corepack",
           "pnpm",
           "run",
           "test"
@@ -66,10 +63,9 @@
         "patch": "defects/defect.patch",
         "patch_digest": "7b2e79ad90035092704aa5abc9ce1757fd41156650f8a49b04d2347db133aad3"
       },
-      "fixture_digest": "4e65c2f8b2c26d71098fbc98e02910e850ad70a3b0ae0f1ea37b13487cdc0033",
+      "fixture_digest": "8c2d272bcc504b646f9176f15cfba8c356ebb96941c2868ec70b48a7a5671022",
       "id": "vite-app",
       "install_command": [
-        "corepack",
         "pnpm",
         "install",
         "--offline",
@@ -97,7 +93,6 @@
       },
       "defect": {
         "command": [
-          "corepack",
           "pnpm",
           "run",
           "test",
@@ -112,10 +107,9 @@
         "patch": "defects/defect.patch",
         "patch_digest": "9fcdf8707eb8a5bcaba559b1f11b2f9eb3452e3022b7f16059f53181be0cf88d"
       },
-      "fixture_digest": "8d764703212c9afb431b772ca55738c19ed95315550c50f99753f1eefa68eebd",
+      "fixture_digest": "543d04572f83a00eb5ff4a7d97edfaa798605c246ac05fd69448bf306b2c3b44",
       "id": "react-router-framework",
       "install_command": [
-        "corepack",
         "pnpm",
         "install",
         "--offline",
@@ -144,7 +138,6 @@
       },
       "defect": {
         "command": [
-          "corepack",
           "pnpm",
           "run",
           "test",
@@ -159,10 +152,9 @@
         "patch": "defects/defect.patch",
         "patch_digest": "d4c63aee320bd9466d94b536d44968f3abf44dcbeba5cda5486def753a3eecde"
       },
-      "fixture_digest": "0e629710bdc32ec6de94dcd68edcca0dd2b9ac216db5cc2f23eb6f1690f14015",
+      "fixture_digest": "77b32627d2992dfde2e8cc9af663de676027d1a82bcba2fd8e438d4deff47107",
       "id": "react-query-xstate",
       "install_command": [
-        "corepack",
         "pnpm",
         "install",
         "--offline",

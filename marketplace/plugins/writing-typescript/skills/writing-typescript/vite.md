@@ -1,12 +1,12 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    vite: "8.2.2"
+    vite: "8.4.0"
 example_proofs:
 ---
 
@@ -18,7 +18,7 @@ Which tool proves each source file, type relationship, and runtime value?
 
 ## Run type-checking beside the Vite build
 
-Vite's official [TypeScript guide](https://vite.dev/guide/features) says Vite transpiles `.ts` files without type-checking them. Vite 8.2.2 was the stable package tested on 2026-08-21; the approved typed-code minimum remains TypeScript 5.5+.
+Vite's official [TypeScript guide](https://vite.dev/guide/features) says Vite transpiles `.ts` files without type-checking them. Vite 8.4.0 was the stable package tested on 2026-12-02; the approved typed-code minimum remains TypeScript 5.5+.
 
 ```ts
 // example: illustrative
@@ -34,7 +34,7 @@ export const appBuild: UserConfig = {
 
 **Gate coverage:** Vite proves transformation and bundling. `tsc --noEmit` proves project-wide type relationships. Typed ESLint and scoped tests remain separate gates.
 
-**Version boundary:** This reference targets Vite 8 and was tested with 8.2.2. Vite's default transform engine and browser target can change across majors, so check the installed version before changing compiler assumptions.
+**Version boundary:** This reference targets Vite 8 and was tested with 8.4.0. Vite's default transform engine and browser target can change across majors, so check the installed version before changing compiler assumptions.
 
 ## Parse public environment values at runtime
 
@@ -93,7 +93,7 @@ it("rejects an integer with a malformed suffix", () => {
 
 **Gate coverage:** `tsc` proves the parser's declared result. Tests must exercise missing, malformed, and valid runtime strings. Vite proves only that replacement and bundling succeed.
 
-**Version boundary:** Vite 8.2.2 exposes `VITE_` values to client code as strings. Type augmentation changes static names, not runtime values or secrecy.
+**Version boundary:** Vite 8.4.0 exposes `VITE_` values to client code as strings. Type augmentation changes static names, not runtime values or secrecy.
 
 ## Keep client and server secrets in different targets
 
@@ -110,4 +110,4 @@ export const serverDatabasePassword = process.env.DATABASE_PASSWORD;
 
 **Gate coverage:** Separate client and server builds catch target-specific globals. A bundle inspection or integration test proves a secret was not emitted; TypeScript alone cannot prove secrecy.
 
-**Version boundary:** The `VITE_` exposure rule applies to Vite 8.2.2. Custom `envPrefix` values are equally public and need the same review.
+**Version boundary:** The `VITE_` exposure rule applies to Vite 8.4.0. Custom `envPrefix` values are equally public and need the same review.

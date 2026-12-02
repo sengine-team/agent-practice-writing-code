@@ -1,13 +1,13 @@
 ---
 example_toolchain:
-  node: "24.19.0"
-  typescript: "5.9.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  node: "26.14.0"
+  typescript: "6.0.3"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    "@types/node": "26.2.0"
-    xstate: "5.32.5"
+    "@types/node": "26.6.11"
+    xstate: "5.33.4"
 example_proofs:
 ---
 
@@ -102,7 +102,7 @@ test("the guarded workflow reaches its final state", async () => {
 
 **Gate coverage:** TypeScript proves event, input, output, and parameter shapes. Runtime tests traverse allowed and rejected paths and observe actor snapshots. Test guard boundaries as part of transitions, not by calling internal implementation details.
 
-**Version boundary:** This example targets stable XState v5.32.5 with TypeScript 5.9.3. Under TypeScript 6.0.3, its declarations do not pass this family's `exactOptionalPropertyTypes` gate. Inspect installed package metadata and run the project gate before changing either version. Typegen is not supported in XState v5. Remove v4-generated type files and use `setup` inference instead.
+**Version boundary:** This example targets stable XState v5.33.4 with TypeScript 6.0.3. XState v5.32.5 needed TypeScript 5.9.3 because its declarations did not pass this family's `exactOptionalPropertyTypes` gate under TypeScript 6.0.3; v5.33.4 passes it. Inspect installed package metadata and run the project gate before changing either version. Typegen is not supported in XState v5. Remove v4-generated type files and use `setup` inference instead.
 
 ## Invoke work so leaving the state cancels it
 

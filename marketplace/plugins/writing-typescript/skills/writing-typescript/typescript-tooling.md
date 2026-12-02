@@ -1,12 +1,12 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@3.2.4"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    "@testing-library/react": "16.3.0"
+    "@testing-library/react": "16.3.3"
 example_proofs:
 ---
 
@@ -25,7 +25,7 @@ Read the nearest applicable `package.json` `packageManager` field first. Then in
 | TypeScript 5.5+ | Supported language minimum. |
 | typescript-eslint 8+ | `projectService` is stable and recommended for typed linting. |
 | ESLint 9+ | Flat config is the default configuration format. |
-| ESLint 10.8.1 | Example linter. |
+| ESLint 10.16.0 | Example linter. |
 
 **Preferred pattern:** Run existing scripts through the detected package manager from the package root. Preserve exact dependency versions and the existing lockfile.
 

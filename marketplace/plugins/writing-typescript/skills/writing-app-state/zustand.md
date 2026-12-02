@@ -1,12 +1,12 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    zustand: "5.0.15"
+    zustand: "5.1.0"
 example_proofs:
 ---
 
@@ -78,7 +78,7 @@ test("an immutable nested update preserves its sibling branch", () => {
 
 **Gate coverage:** TypeScript checks action inputs and selector results. Runtime tests prove nested sibling preservation, replacement behavior, selector notification boundaries, and request isolation.
 
-**Version boundary:** This example targets stable Zustand 5.0.15. Inspect the nearest installed package metadata before choosing APIs. The official [immutable update guide](https://zustand.docs.pmnd.rs/learn/guides/immutable-state-and-merging) defines the one-level merge behavior used here.
+**Version boundary:** This example targets stable Zustand 5.1.0. Inspect the nearest installed package metadata before choosing APIs. The official [immutable update guide](https://zustand.docs.pmnd.rs/learn/guides/immutable-state-and-merging) defines the one-level merge behavior used here.
 
 ## Create one store per SSR request
 

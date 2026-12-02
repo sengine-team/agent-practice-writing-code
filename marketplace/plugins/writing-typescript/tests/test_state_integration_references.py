@@ -128,7 +128,7 @@ def test_state_integration_examples_pin_minimal_toolchain() -> None:
         examples = parse_document(SKILL / name)
         assert dict(examples[0].toolchain.dependencies) == expected
         assert examples[0].toolchain.typescript == "6.0.3"
-        assert examples[0].toolchain.test_runner == "vitest@4.1.11"
+        assert examples[0].toolchain.test_runner == "vitest@5.1.2"
 
 
 def test_each_document_names_only_its_executable_proof_coverage() -> None:
@@ -170,7 +170,7 @@ def test_state_integration_examples_execute(name: str) -> None:
         generated = doc_examples.run_document(
             document,
             TOOLCHAINS,
-            pnpm_command=("corepack", "pnpm"),
+            pnpm_command=("pnpm",),
         )
     except DocumentExampleOfflineCacheMissError as error:
         pytest.skip(str(error))

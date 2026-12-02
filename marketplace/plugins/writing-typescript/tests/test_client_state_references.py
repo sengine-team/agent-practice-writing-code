@@ -88,10 +88,10 @@ def test_client_state_examples_pin_current_stable_packages() -> None:
     zustand = parse_document(SKILL / "zustand.md")
 
     assert dict(xstate[0].toolchain.dependencies) == {
-        "@types/node": "26.2.0",
-        "xstate": "5.32.5",
+        "@types/node": "26.6.11",
+        "xstate": "5.33.4",
     }
-    assert dict(zustand[0].toolchain.dependencies) == {"zustand": "5.0.15"}
+    assert dict(zustand[0].toolchain.dependencies) == {"zustand": "5.1.0"}
 
 
 def test_xstate_guard_paths_have_a_runtime_proof() -> None:
@@ -136,7 +136,6 @@ def test_client_state_runtime_examples_execute(name: str) -> None:
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
             runtime_example_numbers=((3, 4) if name == "xstate-v5.md" else (1, 2, 3)),

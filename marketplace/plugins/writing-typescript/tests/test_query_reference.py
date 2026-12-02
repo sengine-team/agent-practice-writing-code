@@ -51,12 +51,12 @@ def test_query_examples_pin_current_v5_packages() -> None:
     assert examples
     assert all(example.toolchain == examples[0].toolchain for example in examples)
     assert dict(examples[0].toolchain.dependencies) == {
-        "@tanstack/eslint-plugin-query": "5.101.4",
-        "@tanstack/query-core": "5.101.4",
-        "@tanstack/react-query": "5.101.4",
-        "@types/node": "26.2.0",
-        "@types/react": "19.2.18",
-        "react": "19.2.8",
+        "@tanstack/eslint-plugin-query": "5.108.4",
+        "@tanstack/query-core": "5.108.4",
+        "@tanstack/react-query": "5.108.4",
+        "@types/node": "26.6.11",
+        "@types/react": "19.3.3",
+        "react": "19.3.1",
     }
     assert any(example.kind != "illustrative" for example in examples)
 
@@ -85,7 +85,6 @@ def test_query_runtime_examples_execute() -> None:
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
             runtime_example_numbers=runtime_examples,

@@ -17,8 +17,8 @@ PACKAGE_JSON = FIXTURE_ROOT / "package.json"
 PACKAGE_LOCK = FIXTURE_ROOT / "package-lock.json"
 
 TYPESCRIPT_VERSION = "6.0.3"
-ESLINT_VERSION = "10.8.1"
-TYPESCRIPT_ESLINT_VERSION = "8.67.0"
+ESLINT_VERSION = "10.16.0"
+TYPESCRIPT_ESLINT_VERSION = "8.74.0"
 
 
 def _parse_jsonc(text: str) -> object:
@@ -99,8 +99,8 @@ def test_eslint_baseline_uses_typed_flat_configs_and_explicit_safety_rules() -> 
 
 def test_fixture_tool_versions_are_exact_and_mutually_compatible() -> None:
     assert TYPESCRIPT_VERSION == "6.0.3"
-    assert ESLINT_VERSION == "10.8.1"
-    assert TYPESCRIPT_ESLINT_VERSION == "8.67.0"
+    assert ESLINT_VERSION == "10.16.0"
+    assert TYPESCRIPT_ESLINT_VERSION == "8.74.0"
 
     package = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))
     lock = json.loads(PACKAGE_LOCK.read_text(encoding="utf-8"))

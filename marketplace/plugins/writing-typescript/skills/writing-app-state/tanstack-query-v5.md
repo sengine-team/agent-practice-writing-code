@@ -1,17 +1,17 @@
 ---
 example_toolchain:
-  node: "24.19.0"
+  node: "26.14.0"
   typescript: "6.0.3"
-  eslint: "10.8.1"
-  typescript_eslint: "8.67.0"
-  test_runner: "vitest@4.1.11"
+  eslint: "10.16.0"
+  typescript_eslint: "8.74.0"
+  test_runner: "vitest@5.1.2"
   dependencies:
-    "@tanstack/eslint-plugin-query": "5.101.4"
-    "@tanstack/query-core": "5.101.4"
-    "@tanstack/react-query": "5.101.4"
-    "@types/node": "26.2.0"
-    "@types/react": "19.2.18"
-    react: "19.2.8"
+    "@tanstack/eslint-plugin-query": "5.108.4"
+    "@tanstack/query-core": "5.108.4"
+    "@tanstack/react-query": "5.108.4"
+    "@types/node": "26.6.11"
+    "@types/react": "19.3.3"
+    react: "19.3.1"
 example_proofs:
   copied-query-cache:
     file: "copied-query-cache.test.ts"
@@ -24,7 +24,7 @@ TanStack Query v5 owns cached server records and remote status. Components and c
 
 ## Confirm v5 before choosing syntax
 
-Read the nearest installed `@tanstack/react-query` package metadata or lockfile before choosing syntax. This reference was tested with TanStack Query v5.101.4 and TypeScript 6.0.3 on 2026-08-21. This skill family's approved TypeScript floor is 5.5, but TanStack Query follows a rolling support window. Check the installed package metadata and the official [TypeScript guide](https://tanstack.com/query/v5/docs/framework/react/typescript) before combining an older compiler with a current v5 release.
+Read the nearest installed `@tanstack/react-query` package metadata or lockfile before choosing syntax. This reference was tested with TanStack Query v5.108.4 and TypeScript 6.0.3 on 2026-12-02. This skill family's approved TypeScript floor is 5.5, but TanStack Query follows a rolling support window. Check the installed package metadata and the official [TypeScript guide](https://tanstack.com/query/v5/docs/framework/react/typescript) before combining an older compiler with a current v5 release.
 
 **Migration warning:** v5 hooks and filter-bearing client methods use one options object. Do not copy v3/v4 positional examples such as `useQuery(key, queryFn)` or `invalidateQueries(key, filters)`. Cache accessors and writers still take a query key as a positional argument, including `getQueryData(queryKey)` and `setQueryData(queryKey, value)`. Follow the official [v5 migration guide](https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5) when converting existing calls.
 
@@ -64,7 +64,7 @@ const renameProjectOptions = () =>
 test("an option factory keeps the cache read typed", async () => {
   const queryClient = new QueryClient();
   const options = projectOptions("p1");
-  await queryClient.fetchQuery(options);
+  await queryClient.query(options);
 
   const project = queryClient.getQueryData(options.queryKey);
   expect(project?.name).toBe("Initial");
@@ -76,7 +76,7 @@ test("an option factory keeps the cache read typed", async () => {
 
 **Gate coverage:** TypeScript checks factory inputs and inferred cache data. The Query ESLint plugin checks key dependencies and option construction. Runtime tests must prove cache separation for inputs that change results.
 
-**Version boundary:** `queryOptions`, `mutationOptions`, and the hook object syntax shown here target v5.101.4. Older positional hook and filter overloads are not valid v5 examples. Cache accessors and writers retain their documented positional key argument.
+**Version boundary:** `queryOptions`, `mutationOptions`, `queryClient.query`, and the hook object syntax shown here target v5.108.4. From v5.108, `fetchQuery`, `prefetchQuery`, and `ensureQueryData` are deprecated in favor of `queryClient.query(options)`, and `@typescript-eslint/no-deprecated` reports them. Older positional hook and filter overloads are not valid v5 examples. Cache accessors and writers retain their documented positional key argument.
 
 ## Update the narrowest affected cache
 

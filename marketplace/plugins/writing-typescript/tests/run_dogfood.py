@@ -18,7 +18,6 @@ PLUGIN_DIR = TESTS_DIR.parent
 FIXTURES_DIR = TESTS_DIR / "fixtures/dogfood"
 RESOLVER = PLUGIN_DIR / "skills/writing-typescript/resolve_gate.sh"
 INSTALL_COMMAND = [
-    "corepack",
     "pnpm",
     "install",
     "--offline",
@@ -26,9 +25,9 @@ INSTALL_COMMAND = [
     "--ignore-scripts",
 ]
 GATE_COMMANDS = {
-    "lint": ["corepack", "pnpm", "run", "lint"],
-    "typecheck": ["corepack", "pnpm", "run", "typecheck"],
-    "test": ["corepack", "pnpm", "run", "test"],
+    "lint": ["pnpm", "run", "lint"],
+    "typecheck": ["pnpm", "run", "typecheck"],
+    "test": ["pnpm", "run", "test"],
 }
 EXPECTED_GATE = {
     "lint": "pnpm run lint",
@@ -63,7 +62,6 @@ CONTRACTS: dict[str, FixtureContract] = {
     "react-router-framework": {
         "expected_layer": "focused-test",
         "defect_command": [
-            "corepack",
             "pnpm",
             "run",
             "test",
@@ -77,7 +75,6 @@ CONTRACTS: dict[str, FixtureContract] = {
     "react-query-xstate": {
         "expected_layer": "state-ownership-behavior",
         "defect_command": [
-            "corepack",
             "pnpm",
             "run",
             "test",
@@ -113,7 +110,6 @@ def run(
     environment = {
         "PATH": os.environ["PATH"],
         "CI": "1",
-        "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
         "NO_UPDATE_NOTIFIER": "1",
         "pnpm_config_store_dir": str(pnpm_store),
     }
@@ -204,7 +200,7 @@ def main() -> int:
     parser.add_argument("--results", type=Path, required=True)
     arguments = parser.parse_args()
     store_result = subprocess.run(
-        ["corepack", "pnpm", "store", "path"],
+        ["pnpm", "store", "path"],
         cwd=TESTS_DIR,
         check=False,
         capture_output=True,

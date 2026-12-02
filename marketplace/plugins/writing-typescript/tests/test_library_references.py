@@ -13,7 +13,7 @@ TOOLCHAINS = Path(__file__).parent / "toolchains"
 REFERENCES = {
     "zod-v4.md": (
         "Zod 4",
-        "4.4.3",
+        "4.6.7",
         ".parse(",
         ".parseAsync(",
         "z.input",
@@ -21,8 +21,8 @@ REFERENCES = {
         "parsed output",
     ),
     "vitest.md": (
-        "Vitest 4",
-        "4.1.11",
+        "Vitest 5",
+        "5.1.2",
         "vi.hoisted",
         "vi.resetAllMocks",
         "vi.restoreAllMocks",
@@ -32,7 +32,7 @@ REFERENCES = {
     ),
     "vite.md": (
         "Vite 8",
-        "8.2.2",
+        "8.4.0",
         "tsc --noEmit",
         "isolatedModules",
         "string",
@@ -71,13 +71,13 @@ def test_library_reference_contract(name: str, required: tuple[str, ...]) -> Non
 
 def test_zod_examples_pin_and_import_zod_4() -> None:
     examples = parse_document(SKILL / "zod-v4.md")
-    assert dict(examples[0].toolchain.dependencies) == {"zod": "4.4.3"}
+    assert dict(examples[0].toolchain.dependencies) == {"zod": "4.6.7"}
     assert any('from "zod"' in example.body for example in examples)
 
 
 def test_vitest_examples_pin_the_detected_stable_major() -> None:
     examples = parse_document(SKILL / "vitest.md")
-    assert examples[0].toolchain.test_runner == "vitest@4.1.11"
+    assert examples[0].toolchain.test_runner == "vitest@5.1.2"
     assert any('from "vitest"' in example.body for example in examples)
 
 
@@ -85,7 +85,7 @@ def test_vite_examples_pin_vite_and_separate_runtime_targets() -> None:
     path = SKILL / "vite.md"
     text = path.read_text(encoding="utf-8")
     examples = parse_document(path)
-    assert dict(examples[0].toolchain.dependencies) == {"vite": "8.2.2"}
+    assert dict(examples[0].toolchain.dependencies) == {"vite": "8.4.0"}
     assert "import.meta.env" in text
     assert "process.env" in text
 
@@ -104,7 +104,6 @@ def test_library_runtime_examples_execute(
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
             runtime_example_numbers=example_numbers,
@@ -127,7 +126,6 @@ def test_nonillustrative_library_examples_execute(name: str) -> None:
             pnpm_command=(
                 "env",
                 "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true",
-                "corepack",
                 "pnpm",
             ),
         )
