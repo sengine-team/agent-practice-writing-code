@@ -290,9 +290,9 @@ consumers = []
 
 [[module]]
 name = "scripts-render"
-paths = ["scripts/render_hooks.py"]
-budget_lines = 263
-reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
+paths = ["scripts/render_hooks.py", "scripts/render_manifest.py", "scripts/render_check.py"]
+budget_lines = 350
+reason = "Set 2026-12-01: splitting render_hooks.py into render, manifest and check modules for file complexity added import lines (304). Owner to review."
 owns = ""
 capabilities = ["subprocess"]
 consumers = []
