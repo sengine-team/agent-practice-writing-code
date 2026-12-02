@@ -5,25 +5,15 @@
 # grok_coarse_typecheck.sh — Grok Stop → shared coarse_typecheck.sh
 set -euo pipefail
 trap 'exit 0' ERR
-if [[ "${WRITING_TYPESCRIPT_HOOK_DEBUG:-}" != "1" ]]; then
-  exec 2>/dev/null
-fi
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=hook_debug.sh
-if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
-plugin_root="${CLAUDE_PLUGIN_ROOT:-${GROK_PLUGIN_ROOT:-${WRITING_TYPESCRIPT_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}}"
-export CLAUDE_PLUGIN_ROOT="$plugin_root"
-export WRITING_TYPESCRIPT_HOOK_HOST=grok
-coarse="${WRITING_TYPESCRIPT_COARSE_BODY:-$here/coarse_typecheck.sh}"
-mktemp_cmd="${WRITING_TYPESCRIPT_MKTEMP:-mktemp}"
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" 2>/dev/null
+hook_adapter_init grok COARSE_BODY coarse_typecheck.sh
 input_file=""
-cleanup() {
-  [[ -z "$input_file" ]] || rm -f "$input_file" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-input_file="$("$mktemp_cmd")"
+trap hook_tmp_cleanup EXIT
+hook_tmp_new input_file
 cat >"$input_file"
-out="$(bash "$coarse" <"$input_file")" || {
+out="$(bash "$hook_body" <"$input_file")" || {
   hook_debug "skip: end-of-turn body exited nonzero; failing open"
   exit 0
 }

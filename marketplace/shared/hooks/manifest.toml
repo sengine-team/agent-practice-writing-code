@@ -126,6 +126,19 @@ writing-typescript = "hooks/common/hook_debug.sh"
 writing-bash = "hooks/common/hook_debug.sh"
 writing-posix-shell = "hooks/common/hook_debug.sh"
 
+# Sourced by the post-edit and end-of-turn bodies and by every Codex and Grok adapter, never
+# executed, so 0644. It sources hook_debug.sh.
+[[files]]
+template = "hook_lib.sh.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/hook_lib.sh"
+writing-rust = "hooks/common/hook_lib.sh"
+writing-cpp = "hooks/common/hook_lib.sh"
+writing-typescript = "hooks/common/hook_lib.sh"
+writing-bash = "hooks/common/hook_lib.sh"
+writing-posix-shell = "hooks/common/hook_lib.sh"
+
 [[files]]
 template = "hook_debug_tests.py.tmpl"
 mode = 0o644

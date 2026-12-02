@@ -5,7 +5,7 @@ created: 2026-11-07
 last_verified: 2026-12-01
 ---
 
-# Twenty-four hook templates render into the six language plugins
+# Twenty-five hook templates render into the six language plugins
 
 Hook plumbing that every language plugin needs is written once, in
 `marketplace/shared/hooks/`, and rendered into each plugin by `just hooks`. The rendered files are
@@ -60,6 +60,7 @@ raise.
 | --- | --- |
 | `opt_in.sh`, `grok_coarse.sh`, `codex_coarse.sh`, `install_codex_hooks.sh`, `grok_post_edit.sh`, `codex_post_edit.sh`, `install_grok_hooks.sh` | all six: writing-python, writing-rust, writing-cpp, writing-typescript, writing-bash, writing-posix-shell |
 | `hook_debug.sh` | all six, mode `0644`. Sourced by the hook scripts; defines `hook_debug`, which prints a reason line only when `<ENV>_HOOK_DEBUG=1` |
+| `hook_lib.sh` | all six, mode `0644`. Sourced by the post-edit and end-of-turn bodies and by every Codex and Grok adapter. Holds the repeated steps: reading the edited path, finding the repository, recording and consuming the touch ledger, the opt-in test, running the print-mode lint or typecheck line, and the adapter start-up and temporary files |
 | `hook_debug_tests.py` | all six, mode `0644`, as `tests/test_hooks_debug.py` |
 | `touch_ledger.py`, `justfile_recipes.py`, `gate_discovery.py`, `gate_profiles.py`, `gate_runners.py`, `gate_cmake.py` | all six, mode `0644` |
 | `touch_ledger_tests.py`, `gate_discovery_tests.py` | writing-python, writing-rust, writing-cpp, writing-typescript, mode `0644` |
@@ -87,7 +88,12 @@ does not.
 ## Language work stays in each plugin
 
 `post_edit.sh`, the coarse bodies and the `has_*_config.sh` scripts run different tools against
-different config files. They are not templated. The layer shares plumbing, not the checks.
+different config files. They are not templated. The layer shares plumbing, not the checks. In
+writing-python, writing-rust and writing-cpp the two bodies source `hook_lib.sh` for the plumbing
+and keep only the file test, the config test, the tool call and the advisory text.
+writing-typescript's bodies pick the repository and the gate root differently, so they keep their
+own plumbing. The shell plugins' bodies wrap a Python hook and do not use the
+library.
 
 ## Rendered files stay committed
 

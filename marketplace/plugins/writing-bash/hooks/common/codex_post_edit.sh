@@ -6,49 +6,19 @@
 # Every adapter failure is advisory and therefore fails open without output.
 set -euo pipefail
 trap 'exit 0' ERR
-if [[ "${WRITING_BASH_HOOK_DEBUG:-}" != "1" ]]; then
-  exec 2>/dev/null
-fi
-
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=hook_debug.sh
-if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
-plugin_root="${CLAUDE_PLUGIN_ROOT:-${WRITING_BASH_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}"
-export CLAUDE_PLUGIN_ROOT="$plugin_root"
-export WRITING_BASH_HOOK_HOST=codex
-python_bin="${WRITING_BASH_PYTHON:-python3}"
-post="${WRITING_BASH_POST_BODY:-$here/post_edit.sh}"
-"$python_bin" --version >/dev/null 2>&1
-[[ -f "$post" ]]
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" 2>/dev/null
+hook_adapter_init codex POST_BODY post_edit.sh
+python_bin="$hook_python"
+post="$hook_body"
 
 file_predicate="hooks/common/file_predicate.py"
-input_file=""
-paths_file=""
-deletes_file=""
-repos_file=""
-unique_repos_file=""
-contexts_file=""
-payload_file=""
-child_file=""
-cleanup() {
-  [[ -z "$input_file" ]] || rm -f "$input_file"
-  [[ -z "$paths_file" ]] || rm -f "$paths_file"
-  [[ -z "$deletes_file" ]] || rm -f "$deletes_file"
-  [[ -z "$repos_file" ]] || rm -f "$repos_file"
-  [[ -z "$unique_repos_file" ]] || rm -f "$unique_repos_file"
-  [[ -z "$contexts_file" ]] || rm -f "$contexts_file"
-  [[ -z "$payload_file" ]] || rm -f "$payload_file"
-  [[ -z "$child_file" ]] || rm -f "$child_file"
-}
-trap cleanup EXIT
-input_file="$(mktemp)"
-paths_file="$(mktemp)"
-deletes_file="$(mktemp)"
-repos_file="$(mktemp)"
-unique_repos_file="$(mktemp)"
-contexts_file="$(mktemp)"
-payload_file="$(mktemp)"
-child_file="$(mktemp)"
+input_file="" paths_file="" deletes_file="" repos_file="" unique_repos_file=""
+contexts_file="" payload_file="" child_file=""
+trap hook_tmp_cleanup EXIT
+hook_tmp_new input_file paths_file deletes_file repos_file unique_repos_file \
+  contexts_file payload_file child_file
 cat >"$input_file"
 
 "$python_bin" - "$paths_file" "$deletes_file" "$input_file" <<'PY'
@@ -159,7 +129,7 @@ with delete_path.open("wb") as stream:
 PY
 
 if [[ -s "$deletes_file" && -n "$file_predicate" ]]; then
-  ledger="${WRITING_BASH_TOUCH_LEDGER:-$here/bash_touch_ledger.py}"
+  ledger="$hook_ledger"
   repo="$(git rev-parse --show-toplevel 2>/dev/null)" || repo="$(pwd -P)"
   while IFS= read -r -d '' removed_path; do
     "$python_bin" - "$input_file" "$removed_path" <<'PYFORGET' |
@@ -174,9 +144,8 @@ PYFORGET
       "$python_bin" "$ledger" forget "$repo" >/dev/null 2>&1 || true
   done <"$deletes_file"
 elif [[ -s "$deletes_file" ]]; then
-  ledger="${WRITING_BASH_TOUCH_LEDGER:-$here/bash_touch_ledger.py}"
-  hook_cwd="$(pwd -P 2>/dev/null || pwd)"
-  git_cmd="${WRITING_BASH_GIT:-git}"
+  ledger="$hook_ledger"
+  git_cmd="$hook_git"
   hook_repo=""
   hook_repo_candidate=""
   if hook_repo_candidate="$("$git_cmd" -C "$hook_cwd" rev-parse --show-toplevel 2>/dev/null)"; then

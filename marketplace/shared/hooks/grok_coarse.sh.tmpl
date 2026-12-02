@@ -2,25 +2,15 @@
 # grok_@COARSE@ — Grok Stop → shared @COARSE@
 set -euo pipefail
 trap 'exit 0' ERR
-if [[ "${@ENV@_HOOK_DEBUG:-}" != "1" ]]; then
-  exec 2>/dev/null
-fi
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=hook_debug.sh
-if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
-plugin_root="${CLAUDE_PLUGIN_ROOT:-${GROK_PLUGIN_ROOT:-${@ENV@_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}}"
-export CLAUDE_PLUGIN_ROOT="$plugin_root"
-export @ENV@_HOOK_HOST=grok
-coarse="${@ENV@_COARSE_BODY:-$here/@COARSE@}"
-mktemp_cmd="${@ENV@_MKTEMP:-mktemp}"
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" 2>/dev/null
+hook_adapter_init grok COARSE_BODY @COARSE@
 input_file=""
-cleanup() {
-  [[ -z "$input_file" ]] || rm -f "$input_file" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-input_file="$("$mktemp_cmd")"
+trap hook_tmp_cleanup EXIT
+hook_tmp_new input_file
 cat >"$input_file"
-out="$(bash "$coarse" <"$input_file")" || {
+out="$(bash "$hook_body" <"$input_file")" || {
   hook_debug "skip: end-of-turn body exited nonzero; failing open"
   exit 0
 }

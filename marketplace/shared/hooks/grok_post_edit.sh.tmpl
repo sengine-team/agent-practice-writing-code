@@ -13,28 +13,15 @@
 @PASSIVITY_NOTE@
 set -euo pipefail
 trap 'exit 0' ERR
-if [[ "${@ENV@_HOOK_DEBUG:-}" != "1" ]]; then
-  exec 2>/dev/null
-fi
-
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=hook_debug.sh
-if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
-plugin_root="${CLAUDE_PLUGIN_ROOT:-${GROK_PLUGIN_ROOT:-${@ENV@_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}}}"
-export CLAUDE_PLUGIN_ROOT="$plugin_root"
-export @ENV@_HOOK_HOST=grok
-post="${@ENV@_POST_BODY:-$here/post_edit.sh}"
-mktemp_cmd="${@ENV@_MKTEMP:-mktemp}"
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" 2>/dev/null
+hook_adapter_init grok POST_BODY post_edit.sh
+post="$hook_body"
 
-input_file=""
-child_file=""
-cleanup() {
-  [[ -z "$input_file" ]] || rm -f "$input_file" >/dev/null 2>&1 || true
-  [[ -z "$child_file" ]] || rm -f "$child_file" >/dev/null 2>&1 || true
-}
-trap cleanup EXIT
-input_file="$("$mktemp_cmd")"
-child_file="$("$mktemp_cmd")"
+input_file="" child_file=""
+trap hook_tmp_cleanup EXIT
+hook_tmp_new input_file child_file
 cat >"$input_file"
 
 payload="$(

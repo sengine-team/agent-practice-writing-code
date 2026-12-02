@@ -11,61 +11,13 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-# shellcheck source=hook_debug.sh
-if [[ -f "$here/hook_debug.sh" ]]; then source "$here/hook_debug.sh"; else hook_debug() { return 0; }; fi
-plugin_root="${CLAUDE_PLUGIN_ROOT:-$(cd "$here/../.." && pwd)}"
-gate="${WRITING_PYTHON_GATE_RESOLVER:-$plugin_root/skills/writing-python/resolve_gate.sh}"
-ledger="${WRITING_PYTHON_TOUCH_LEDGER:-$here/python_touch_ledger.py}"
-input="$(cat)"
-git_cmd="${WRITING_PYTHON_GIT:-git}"
-hook_cwd="$(pwd -P 2>/dev/null || pwd)"
-
-# Stop runs with project cwd; prefer git root.
-repo=""
-repo_candidate=""
-if repo_candidate="$("$git_cmd" rev-parse --show-toplevel 2>/dev/null)"; then
-  repo="$repo_candidate"
-fi
-[[ -z "$repo" ]] && repo="$hook_cwd"
-if [[ ! -d "$repo" ]]; then
-  hook_debug "skip: project directory $repo does not exist"
-  exit 0
-fi
-
-# Consume the one-shot marker before any opt-in, resolver, availability, or
-# project command work. Unknown ledger state must never run the expensive gate.
-if [[ ! -f "$ledger" ]]; then
-  hook_debug "skip: touch ledger $ledger is missing"
-  exit 0
-fi
-if ! printf '%s' "$input" | python3 "$ledger" consume "$repo" >/dev/null 2>&1; then
-  hook_debug "skip: no edit record to consume for this session"
-  exit 0
-fi
-
-state="$(bash "$here/opt_in.sh" "$repo" 2>/dev/null)" || {
-  hook_debug "skip: opt-in marker .claude/writing-python-gate.local is tracked by git; refusing it"
-  exit 0
-}
-if [[ "$state" != "enabled" ]]; then
-  hook_debug "skip: not opted in (marker .claude/writing-python-gate.local missing)"
-  exit 0
-fi
-
-print_out="$(bash "$gate" "$repo" 2>/dev/null)" || {
-  hook_debug "skip: gate resolver could not print the gate for $repo"
-  exit 0
-}
-# First typecheck: line; strip label + leading spaces.
-typecheck_line="$(
-  printf '%s\n' "$print_out" | sed -n 's/^typecheck:[[:space:]]*//p' | head -n 1
-)"
-typecheck_line="${typecheck_line%%#*}" # drop trailing comments from print mode
-typecheck_line="$(printf '%s' "$typecheck_line" | sed 's/[[:space:]]*$//')"
-if [[ -z "$typecheck_line" ]]; then
-  hook_debug "skip: resolver printed no typecheck: line"
-  exit 0
-fi
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" || exit 0
+gate="${WRITING_PYTHON_GATE_RESOLVER:-$hook_plugin_root/skills/writing-python/resolve_gate.sh}"
+hook_stop_prepare
+repo="$hook_repo"
+hook_stop_resolve "$gate" typecheck
+typecheck_line="$hook_line"
 
 # --- Recognized-checker availability (no hook-driven sync/install/fetch) ---
 # make *, just *: project owns the recipe — always attempt (just needs `just`).
@@ -158,48 +110,4 @@ case "$typecheck_line" in
     ;;
 esac
 
-rc=0
-# Run as-is at repo root. Stop inserts no uv sync; project-owned recipes may.
-# Capture all output for advisory.
-out="$(
-  cd "$repo" && PATH="$typecheck_path" bash -c "$typecheck_line" 2>&1
-)" || rc=$?
-
-if [[ "$rc" -eq 0 ]]; then
-  hook_debug "skip: ${typecheck_line} passed (exit 0)"
-  exit 0
-fi
-hook_debug "ran: ${typecheck_line} exited $rc; emitting advisory"
-
-# Truncate huge typecheck floods for the hook payload.
-max=8000
-if ((${#out} > max)); then
-  out="${out:0:max}
-… (truncated; re-run project typecheck for full output)"
-fi
-
-python3 - "$typecheck_line" "$rc" "$out" <<'PY'
-import json
-import sys
-
-cmd, rc_s, out = sys.argv[1], sys.argv[2], sys.argv[3]
-ctx = (
-    "writing-python coarse typecheck (advisory Stop):\n"
-    f"command: {cmd}\n"
-    f"exit: {rc_s}\n"
-    f"{out.rstrip()}\n"
-    "Hooks never satisfy DONE. Fix types or re-run the project gate "
-    "(lint + typecheck + scoped tests). Silence or no-op is unknown, not green."
-)
-print(
-    json.dumps(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "Stop",
-                "additionalContext": ctx,
-            }
-        }
-    )
-)
-PY
-exit 0
+hook_stop_emit typecheck "types" "lint + typecheck + scoped tests" "$typecheck_path"
