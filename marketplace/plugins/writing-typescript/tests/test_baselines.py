@@ -140,7 +140,9 @@ def baseline_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     npm = shutil.which("npm")
     node = shutil.which("node")
     if npm is None or node is None:
-        pytest.skip("baseline execution requires both npm and Node.js")
+        pytest.skip(
+            "missing tool: npm and node (run `mise install`; mise.toml pins node)"
+        )
 
     project = tmp_path_factory.mktemp("typescript-baseline")
     source_lock_digest = hashlib.sha256(PACKAGE_LOCK.read_bytes()).digest()

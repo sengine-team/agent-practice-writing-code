@@ -5,7 +5,7 @@ from __future__ import annotations
 import stat
 from typing import TYPE_CHECKING
 
-from conftest import requires_tools
+from conftest import MISSING_TOOL_PREFIX, requires_tools
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,7 +24,9 @@ def test_failing_shim_skips_with_a_reason(
     mark = requires_tools("clang-format")
 
     assert mark.args == (True,)
-    assert mark.kwargs["reason"] == "`clang-format --version` exited 1"
+    reason = str(mark.kwargs["reason"])
+    assert reason.startswith(MISSING_TOOL_PREFIX)
+    assert "`clang-format --version` exited 1" in reason
 
 
 def test_empty_path_skips_with_a_reason(monkeypatch: pytest.MonkeyPatch) -> None:

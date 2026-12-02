@@ -88,7 +88,7 @@ def test_baseline_catches_recorded_set() -> None:
     expected = json.loads((CORPUS / "expected-catches.json").read_text("utf-8"))
     version = _tidy_version()
     if version is None:
-        pytest.skip("clang-tidy does not run")
+        pytest.skip("missing tool: clang-tidy does not run (install LLVM clang tools)")
     if version != expected["clang_tidy"]:
         pytest.skip(
             f"installed clang-tidy is {version}; the catches were recorded with "

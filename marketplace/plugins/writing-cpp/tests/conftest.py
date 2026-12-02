@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Generator, Mapping
 
 TESTS_DIR: Final = Path(__file__).resolve().parent
 PLUGIN_DIR: Final = TESTS_DIR.parent
@@ -27,6 +27,7 @@ EXAMPLE_CLANG_FORMAT: Final = SKILL_DIR / "example.clang-format"
 # group-readable umask.
 SHARED_TREE_UMASK: Final = 0o002
 _VERSION_TIMEOUT: Final = 20.0
+MISSING_TOOL_PREFIX: Final = "missing tool: "
 _PROBE_FLAG: Final = {"run-clang-tidy": "--help"}
 
 
@@ -69,7 +70,10 @@ def requires_tools(*tools: str) -> pytest.MarkDecorator:
         is not None
     ]
     return pytest.mark.skipif(
-        bool(reasons), reason="; ".join(reasons) or "tools present"
+        bool(reasons),
+        reason=MISSING_TOOL_PREFIX
+        + "; ".join(reasons)
+        + " (install cmake, ninja and LLVM clang tools; mise.toml does not pin them)",
     )
 
 
@@ -161,3 +165,38 @@ def doc_scratch(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Pat
         return made[stem]
 
     return scratch_for
+
+
+# `just test` sets AGENT_PLUGINS_TEST_TOOLS=1 (scripts/test_tools.bash). Under it, a test
+# that skips because an external tool is missing must fail, or the suite can pass without
+# ever running the gate. A skip counts only when its reason starts with
+# MISSING_TOOL_PREFIX.
+_REQUIRE_TOOLS_ENV: Final = "AGENT_PLUGINS_TEST_TOOLS"
+
+
+def _skip_reason(report: pytest.TestReport) -> str:
+    longrepr = report.longrepr
+    if not isinstance(longrepr, tuple):
+        return ""
+    return str(longrepr[2]).removeprefix("Skipped: ")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Turn a missing-tool skip into a failure when the tools are required."""
+    report = yield
+    if os.environ.get(_REQUIRE_TOOLS_ENV) != "1" or not report.skipped:
+        return report
+    reason = _skip_reason(report)
+    if reason.startswith(MISSING_TOOL_PREFIX):
+        report.outcome = "failed"
+        report.longrepr = (
+            f"{item.nodeid}: {reason}\n"
+            f"{_REQUIRE_TOOLS_ENV}=1 (set by `just test`) forbids skipping a test "
+            "for a missing tool. Install it and rerun. mise.toml pins only the "
+            "shell and Node tools (run `mise install`); install any other tool "
+            "with its own installer or your system package manager."
+        )
+    return report

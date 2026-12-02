@@ -441,7 +441,13 @@ def test_helper_reports_an_unreadable_file(tmp_path: Path) -> None:
     assert "cannot read" in result.stderr
 
 
-@pytest.mark.skipif(shutil.which("just") is None, reason="real just is not installed")
+@pytest.mark.skipif(
+    shutil.which("just") is None,
+    reason=(
+        "missing tool: just (install it with your package manager; "
+        "mise.toml does not pin it)"
+    ),
+)
 def test_real_just_and_parser_agree_on_the_tricky_justfile(tmp_path: Path) -> None:
     justfile = tmp_path / "justfile"
     justfile.write_text(_TRICKY, encoding="utf-8")

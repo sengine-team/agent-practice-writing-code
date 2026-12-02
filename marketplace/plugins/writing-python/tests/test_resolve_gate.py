@@ -79,7 +79,10 @@ def test_gate_pyproject_with_ruff(tmp_path: Path) -> None:
 @pytest.mark.parametrize("configured", [False, True])
 def test_default_lint_only_edits_touched_path(tmp_path: Path, configured: bool) -> None:
     if shutil.which("ruff") is None:
-        pytest.skip("execution check requires ruff")
+        pytest.skip(
+            "missing tool: ruff (install it with uv tool install ruff; "
+            "mise.toml does not pin it)"
+        )
     if configured:
         (tmp_path / "pyproject.toml").write_text("[tool.ruff]\n")
     untouched = tmp_path / "untouched.py"
