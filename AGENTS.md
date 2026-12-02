@@ -24,8 +24,20 @@ writing-posix-shell, writing-python, writing-rust and writing-typescript. Read t
   registry, validates the marketplaces, then runs `just docs` and `just agent-practice-sprawl`. It
   takes about a minute.
 - `just test` runs every plugin's tests. It takes about 12 minutes.
+- `just pytest <paths> [options]` runs pytest on part of the tests with the same tools and
+  scratch space, for example `just pytest marketplace/plugins/writing-bash/tests -k 'ledger or gate'`.
+  Use it instead of calling pytest directly.
+- `just clean` removes this checkout's finished test runs from the scratch disk.
 - `just ci` runs both.
 - `just agent-practice-sprawl --format json` prints growth findings as JSON.
+
+## Scratch space for tests
+
+`just test` and `just pytest` run through `scripts/with-build-scratch`. When the Git-ignored
+`.env.just` sets `BUILD_SCRATCH_ROOT`, each run gets a private `TMPDIR` under that folder, so
+suites running side by side never share pytest's temp folders. Without the setting, tests use the
+usual temp folder. The offline pnpm store that the TypeScript tests read is reused between runs,
+so it stays in the checkout at `.pnpm-store/writing-typescript`.
 
 ## Docs and growth checks
 

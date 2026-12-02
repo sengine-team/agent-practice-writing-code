@@ -2,7 +2,8 @@
 # Fill the offline pnpm store that the writing-typescript document tests read.
 #
 # Those tests install each pinned toolchain with `pnpm install --offline` from
-# <tempdir>/writing-typescript-pnpm-store and skip when the store or pnpm's
+# $WRITING_TYPESCRIPT_PNPM_STORE, or <tempdir>/writing-typescript-pnpm-store
+# when that is unset, and skip when the store or pnpm's
 # metadata cache lacks a package. This script installs every toolchain under
 # marketplace/plugins/writing-typescript/tests/toolchains once with network
 # access into that same store, so the tests run instead of skipping. It is
@@ -13,9 +14,9 @@ set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 toolchains="$root/marketplace/plugins/writing-typescript/tests/toolchains"
-# Python's tempfile.gettempdir() is how the tests pick the store's parent.
+# Python's tempfile.gettempdir() is how the tests pick the default store's parent.
 tempdir=$(python3 -c 'import tempfile; print(tempfile.gettempdir())')
-store="$tempdir/writing-typescript-pnpm-store"
+store=${WRITING_TYPESCRIPT_PNPM_STORE:-$tempdir/writing-typescript-pnpm-store}
 mkdir -p -- "$store"
 
 work=$(mktemp -d -- "$tempdir/warm-pnpm-store.XXXXXX")

@@ -1,3 +1,8 @@
+# Run just to list the recipes. Run just ci for the full gate.
+# .env.just, which Git ignores, may set BUILD_SCRATCH_ROOT for this machine.
+set dotenv-filename := ".env.just"
+set positional-arguments
+
 default:
     @just --list
 
@@ -24,11 +29,20 @@ docs:
 
 # Compare growth with the Sprawl baseline. Forwards options such as --format json.
 agent-practice-sprawl *ARGS:
-    @agent-practice-sprawl check --root . --no-update {{ARGS}}
+    @agent-practice-sprawl check --root . --no-update "$@"
 
+# Run every plugin's tests, then the build scripts' tests, in a private scratch TMPDIR.
 test:
-    bash scripts/test_tools.bash 'just test' python3 scripts/components.py --run-tests
-    uvx --with pytest-timeout pytest scripts/tests -q
+    scripts/with-build-scratch bash scripts/test_tools.bash 'just test' python3 scripts/components.py --run-tests
+    scripts/with-build-scratch uvx --with pytest-timeout pytest scripts/tests -q
+
+# agent-practice-builds: pytest
+pytest *args:
+    scripts/with-build-scratch bash scripts/test_tools.bash 'just pytest' uvx --with pytest-timeout pytest "$@"
+
+# Remove this checkout's finished test runs from the scratch disk. Runs still going are kept.
+clean:
+    scripts/clean-build-scratch agent-practice-writing-code
 
 hooks:
     python3 scripts/render_hooks.py

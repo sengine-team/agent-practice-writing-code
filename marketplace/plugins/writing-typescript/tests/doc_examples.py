@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -837,8 +838,20 @@ def _write_configs(project: Path) -> None:
     )
 
 
+def pnpm_store_dir() -> Path:
+    """Return the offline pnpm store that scripts/warm_pnpm_store.bash fills.
+
+    WRITING_TYPESCRIPT_PNPM_STORE names it when set, so a scratch TMPDIR per run
+    does not hide a store that survives between runs.
+    """
+    configured = os.environ.get("WRITING_TYPESCRIPT_PNPM_STORE")
+    if configured:
+        return Path(configured)
+    return Path(tempfile.gettempdir()) / "writing-typescript-pnpm-store"
+
+
 def _install_offline(project: Path, pnpm_command: Sequence[str]) -> None:
-    store = Path(tempfile.gettempdir()) / "writing-typescript-pnpm-store"
+    store = pnpm_store_dir()
     store.mkdir(parents=True, exist_ok=True)
     result = _run(
         (

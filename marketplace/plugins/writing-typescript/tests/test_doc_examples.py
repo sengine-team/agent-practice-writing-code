@@ -213,6 +213,22 @@ def test_validate_toolchain_rejects_missing_or_unsupported_hash(tmp_path: Path) 
         validate_toolchain(tmp_path, _toolchain())
 
 
+def test_pnpm_store_dir_prefers_the_configured_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WRITING_TYPESCRIPT_PNPM_STORE", str(tmp_path / "store"))
+    assert doc_examples.pnpm_store_dir() == tmp_path / "store"
+
+
+def test_pnpm_store_dir_defaults_under_the_temp_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("WRITING_TYPESCRIPT_PNPM_STORE", raising=False)
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setattr(doc_examples.tempfile, "tempdir", None)
+    assert doc_examples.pnpm_store_dir() == tmp_path / "writing-typescript-pnpm-store"
+
+
 @pytest.mark.parametrize(
     ("stdout", "stderr", "skips"),
     [

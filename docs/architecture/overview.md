@@ -288,7 +288,8 @@ digest that a fresh walk of git history finds; `--write` adds it.
 ### Tests run per plugin from the registry
 
 `just test` prepares the pinned test tools with mise, then runs each plugin's test command from
-`components.toml`. Each plugin's `tests/run.bash` runs pytest through `uvx`. The suites cover the
+`components.toml`. It runs through `scripts/with-build-scratch`, which gives the run a private
+`TMPDIR` under `BUILD_SCRATCH_ROOT` when `.env.just` sets it; `just clean` removes finished runs. Each plugin's `tests/run.bash` runs pytest through `uvx`. The suites cover the
 skill text, manifests, agents, gate discovery and each host's hook behavior. They read the
 committed hook files straight from the source tree, which is one reason the generated files are
 committed.
