@@ -130,10 +130,37 @@ budget_lines = 68806
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
 
 [[module]]
+name = "shared-gate"
+paths = ["marketplace/plugins/writing-python/skills/writing-python/gate_*.py", "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py"]
+budget_lines = 1734
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "shared-hooks"
+paths = ["marketplace/plugins/writing-python/hooks/codex/install_codex_hooks.sh", "marketplace/plugins/writing-python/hooks/grok/install_grok_hooks.sh", "marketplace/plugins/writing-python/hooks/common/codex_*.sh", "marketplace/plugins/writing-python/hooks/common/grok_*.sh", "marketplace/plugins/writing-python/hooks/common/hook_*.sh", "marketplace/plugins/writing-python/hooks/common/opt_in.sh", "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py"]
+budget_lines = 1797
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "shared-shell"
+paths = ["marketplace/plugins/writing-bash/hooks/common/bash_hooks.py", "marketplace/plugins/writing-bash/hooks/common/file_predicate.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py"]
+budget_lines = 1088
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
 name = "writing-bash-hooks"
 paths = ["marketplace/plugins/writing-bash/hooks/**"]
-budget_lines = 1577
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+budget_lines = 41
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
 owns = ""
 capabilities = ["subprocess"]
 consumers = []
@@ -141,8 +168,8 @@ consumers = []
 [[module]]
 name = "writing-bash-skills"
 paths = ["marketplace/plugins/writing-bash/skills/**"]
-budget_lines = 2702
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+budget_lines = 375
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
 owns = ""
 capabilities = ["subprocess"]
 consumers = []
@@ -186,8 +213,8 @@ consumers = []
 [[module]]
 name = "writing-python-hooks"
 paths = ["marketplace/plugins/writing-python/hooks/**"]
-budget_lines = 1775
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+budget_lines = 239
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
 owns = ""
 capabilities = []
 consumers = []
@@ -195,8 +222,8 @@ consumers = []
 [[module]]
 name = "writing-python-skills"
 paths = ["marketplace/plugins/writing-python/skills/**"]
-budget_lines = 1696
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+budget_lines = 249
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
 owns = ""
 capabilities = ["subprocess"]
 consumers = []
@@ -238,10 +265,28 @@ capabilities = ["subprocess"]
 consumers = []
 
 [[module]]
-name = "scripts"
-paths = ["scripts/**"]
-budget_lines = 1921
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+name = "scripts-build"
+paths = ["scripts/build_marketplace.py", "scripts/build_agent_hash_registry.py", "scripts/components.py", "scripts/json_io.py", "scripts/*.bash"]
+budget_lines = 923
+reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "scripts-render"
+paths = ["scripts/render_hooks.py"]
+budget_lines = 263
+reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
+owns = ""
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "scripts-validate"
+paths = ["scripts/validate_marketplace.py", "scripts/marketplace_validation/**"]
+budget_lines = 940
+reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
 owns = ""
 capabilities = ["subprocess"]
 consumers = []
