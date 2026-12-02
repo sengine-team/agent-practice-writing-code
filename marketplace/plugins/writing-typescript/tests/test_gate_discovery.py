@@ -824,3 +824,33 @@ def test_justfile_skip_note_lists_a_fmt_recipe(tmp_path: Path) -> None:
 
     note = next(n for n in _parsed(out)["note"] if "`just` is not installed" in n)
     assert "defines fmt, lint, test" in note
+
+
+def test_partial_makefile_is_named_in_a_note_with_the_missing_recipes(
+    tmp_path: Path,
+) -> None:
+    roles = _discovery().PROFILES[_LANG].required_roles
+    present, missing = roles[:-1], roles[-1]
+    project = _project(
+        tmp_path, {"Makefile": "".join(f"{role}:\n\t@true\n" for role in present)}
+    )
+    _default_bins(project)
+
+    out = _ok(_resolve(project, _bin(tmp_path)))
+
+    note = next(n for n in _parsed(out)["note"] if n.startswith("Makefile defines"))
+    assert f"defines {', '.join(present)} but not {missing}" in note
+    assert "makefile gate is not used" in note
+    assert _DEFAULTS_NOTE in _parsed(out)["note"]
+
+
+def test_complete_makefile_gets_no_partial_note(tmp_path: Path) -> None:
+    roles = _discovery().PROFILES[_LANG].required_roles
+    project = _project(
+        tmp_path, {"Makefile": "".join(f"{role}:\n\t@true\n" for role in roles)}
+    )
+
+    out = _ok(_resolve(project, _bin(tmp_path)))
+
+    assert _source(out) == "makefile"
+    assert not any("gate is not used" in n for n in _parsed(out).get("note", []))

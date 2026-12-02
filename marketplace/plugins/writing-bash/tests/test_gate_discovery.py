@@ -100,3 +100,19 @@ def test_script_candidate_paths_are_quoted(tmp_path: Path) -> None:
     assert result.returncode == 0
     assert "test: './scripts/gate.bash;touch INJECTED'" in result.stdout
     assert not (root / "INJECTED").exists()
+
+
+def test_partial_justfile_is_named_with_its_missing_syntax_recipe(
+    tmp_path: Path,
+) -> None:
+    root = project(tmp_path)
+    (root / "justfile").write_text("lint:\n  true\ntest:\n  true\n")
+    env, log = fake_env(tmp_path)
+    result = invoke(root, env=env)
+    assert result.returncode == 0
+    assert "source: defaults" in result.stdout
+    assert (
+        "note: justfile defines lint, test but not syntax, so the justfile gate "
+        "is not used; add the missing recipe to use it"
+    ) in result.stdout
+    assert not records(log)

@@ -152,9 +152,30 @@ def _skip_note(runner: Runner, lang: str) -> str | None:
     )
 
 
+def _partial_note(runner: Runner, lang: str) -> str | None:
+    """Say which required recipes a runner lacks when it defines only some of them."""
+    needed = PROFILES[lang].required_roles
+    found = [role for role in needed if find(runner, role, lang) is not None]
+    missing = [role for role in needed if role not in found]
+    if not found or not missing:
+        return None
+    return (
+        f"{runner.where} defines {', '.join(found)} but not {', '.join(missing)}, so the "
+        f"{runner.label} gate is not used; add the missing "
+        f"recipe{'s' if len(missing) > 1 else ''} to use it"
+    )
+
+
 def run_runners(root: Path, lang: str, result: Result) -> bool:
     notes = result.notes if result.notes is not None else []
     result.notes = notes
+    passed_over: list[Runner] = []
+
+    def partials() -> None:
+        for runner in passed_over:
+            note = _partial_note(runner, lang)
+            if note is not None and note not in notes:
+                notes.append(note)
 
     def usable(runner: Runner | None) -> Runner | None:
         if runner is None:
@@ -197,6 +218,7 @@ def run_runners(root: Path, lang: str, result: Result) -> bool:
         return True
     just = just_runner(root, notes, lang=lang)
     just = usable(just)
+    passed_over.extend(runner for runner in (make, just) if runner is not None)
     if just and take(just, pick(just, lang)):
         return True
     if make and take(make, pick_gate(make, lang, ("gate",))):
@@ -214,6 +236,9 @@ def run_runners(root: Path, lang: str, result: Result) -> bool:
             or take(runner, pick_gate(runner, lang, ("gate", "check")))
         ):
             return True
+        if runner:
+            passed_over.append(runner)
+    partials()
     if profile.cmake_aware:
         presets = preset_candidates(root)
         if presets:
