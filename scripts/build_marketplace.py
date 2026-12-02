@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -45,6 +46,15 @@ IGNORED_NAMES = (
     "node_modules",
     ".venv",
 )
+
+
+@dataclass(frozen=True)
+class VersionPolicy:
+    """How a staged plugin's version is derived: build mode, ref and optional cache buster."""
+
+    mode: str
+    repo_ref: str
+    cachebuster: str | None
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -104,11 +114,9 @@ def build_marketplace(
     try:
         _stage_marketplace(
             host=host,
-            mode=mode,
             target=staging,
             source_root=source_root,
-            repo_ref=repo_ref,
-            cachebuster=cachebuster,
+            version_policy=VersionPolicy(mode, repo_ref, cachebuster),
         )
         _swap_into_place(staging, target)
     finally:
@@ -119,13 +127,11 @@ def build_marketplace(
 def _stage_marketplace(
     *,
     host: str,
-    mode: str,
     target: Path,
     source_root: Path,
-    repo_ref: str,
-    cachebuster: str | None,
+    version_policy: VersionPolicy,
 ) -> None:
-    marketplace_name = f"{MARKETPLACE_BASENAME}-{mode}"
+    marketplace_name = f"{MARKETPLACE_BASENAME}-{version_policy.mode}"
     claude_entries: list[JsonValue] = []
     codex_entries: list[JsonValue] = []
     for plugin_dir in enumerate_plugins(source_root):
@@ -139,13 +145,7 @@ def _stage_marketplace(
         _copy_tree(plugin_dir / "hooks", plugin_root / "hooks")
         _copy_plugin_root_resources(plugin_dir, plugin_root)
         # Version last, so the local token digests exactly what ships.
-        version = _plugin_version(
-            plugin_dir,
-            plugin_root,
-            mode=mode,
-            repo_ref=repo_ref,
-            cachebuster=cachebuster,
-        )
+        version = _plugin_version(plugin_dir, plugin_root, version_policy)
         if host == "claude":
             _stage_claude_plugin(plugin_dir, plugin_root, version)
             claude_entries.append(_claude_entry(name, plugin_dir))
@@ -335,20 +335,21 @@ def _ensure_tree_owner_writable(root: Path) -> None:
 def _plugin_version(
     plugin_dir: Path,
     staged: Path,
-    *,
-    mode: str,
-    repo_ref: str,
-    cachebuster: str | None,
+    policy: VersionPolicy,
 ) -> str:
     # The plugin's .claude-plugin/plugin.json `version` is the canonical version for ALL hosts;
     # a Codex-only or version-skewed plugin would require a conscious future change here.
     base = str(
         read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")["version"]
     )
-    if mode == "repo":
-        match = re.fullmatch(r"v?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?)", repo_ref)
-        return match.group(1) if match else f"{base}+repo.{_version_token(repo_ref)}"
-    return f"{base}+local.{cachebuster or _content_token(staged)}"
+    if policy.mode == "repo":
+        match = re.fullmatch(
+            r"v?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?)", policy.repo_ref
+        )
+        if match:
+            return match.group(1)
+        return f"{base}+repo.{_version_token(policy.repo_ref)}"
+    return f"{base}+local.{policy.cachebuster or _content_token(staged)}"
 
 
 def _version_token(value: str) -> str:

@@ -289,6 +289,18 @@ writing-typescript = "skills/writing-typescript/gate_runners.py"
 writing-bash = "skills/writing-bash/gate_runners.py"
 writing-posix-shell = "skills/writing-posix-shell/gate_runners.py"
 
+# The [gate] table's key groups; imported by gate_discovery.py from the same folder.
+[[files]]
+template = "gate_explicit.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_explicit.py"
+writing-rust = "skills/writing-rust/gate_explicit.py"
+writing-cpp = "skills/writing-cpp/gate_explicit.py"
+writing-typescript = "skills/writing-typescript/gate_explicit.py"
+writing-bash = "skills/writing-bash/gate_explicit.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_explicit.py"
+
 # CMake preset reading for the C++ gate; imported by gate_discovery.py from the same folder.
 [[files]]
 template = "gate_cmake.py.tmpl"

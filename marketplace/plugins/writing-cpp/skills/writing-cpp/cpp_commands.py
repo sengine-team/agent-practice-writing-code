@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cpp_project import FORCED_ERRORS, SHIPPED_TIDY, read_tidy_config, regex_escape
+from cpp_project import FORCED_ERRORS, SHIPPED_TIDY, regex_escape
+from cpp_tidy_config import read_tidy_config
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

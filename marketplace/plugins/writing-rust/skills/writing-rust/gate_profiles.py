@@ -294,4 +294,3 @@ def find_conventions(root: Path, lang: str) -> Path | None:
         if (cursor / ".git").exists() or cursor.parent == cursor:
             return None
         cursor = cursor.parent
-

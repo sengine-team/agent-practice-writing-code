@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .common import expect
-from .gate_hook_handler import validate_codex_gate_handler
+from .gate_hook_handler import (
+    HandlerExpectation,
+    HandlerLocation,
+    validate_codex_gate_handler,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -81,23 +85,23 @@ def validate_codex_gate_hook_shape(
     )
     validate_codex_gate_handler(
         post_group,
-        config_path,
         plugin_root,
-        event="PostToolUse",
-        plugin_name=plugin_name,
-        expected_command='bash "${CLAUDE_PLUGIN_ROOT}/hooks/common/codex_post_edit.sh"',
-        expected_timeout=120,
-        errors=errors,
+        HandlerLocation(config_path, plugin_name, "PostToolUse"),
+        HandlerExpectation(
+            expected_command='bash "${CLAUDE_PLUGIN_ROOT}/hooks/common/codex_post_edit.sh"',
+            expected_timeout=120,
+        ),
+        errors,
     )
     validate_codex_gate_handler(
         stop_group,
-        config_path,
         plugin_root,
-        event="Stop",
-        plugin_name=plugin_name,
-        expected_command=None,
-        expected_timeout=300,
-        errors=errors,
-        required_dir="hooks/common",
-        required_prefix="codex_",
+        HandlerLocation(config_path, plugin_name, "Stop"),
+        HandlerExpectation(
+            expected_command=None,
+            expected_timeout=300,
+            required_dir="hooks/common",
+            required_prefix="codex_",
+        ),
+        errors,
     )

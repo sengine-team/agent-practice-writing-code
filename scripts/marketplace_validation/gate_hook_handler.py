@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,29 @@ from .hook_commands import hook_command_file_reference
 
 if TYPE_CHECKING:
     from .common import JsonObject
+
+
+@dataclass(frozen=True)
+class HandlerLocation:
+    """Where a handler sits: the config file, plugin and event it is declared for."""
+
+    config_path: Path
+    plugin_name: str
+    event: str
+
+    @property
+    def where(self) -> str:
+        return f"{self.config_path} {self.plugin_name} hooks.{self.event}"
+
+
+@dataclass(frozen=True)
+class HandlerExpectation:
+    """What the handler must say: its command and timeout, and where its adapter lives."""
+
+    expected_command: str | None
+    expected_timeout: int
+    required_dir: str | None = None
+    required_prefix: str | None = None
 
 
 def _handler_command(
@@ -40,8 +64,7 @@ def _validate_adapter(
     where: str,
     plugin_root: Path,
     errors: list[str],
-    required_dir: str | None,
-    required_prefix: str | None,
+    expectation: HandlerExpectation,
 ) -> None:
     token = hook_command_file_reference(command)
     if token is None or not token.startswith("${CLAUDE_PLUGIN_ROOT}"):
@@ -54,8 +77,10 @@ def _validate_adapter(
     except ValueError:
         errors.append(f"{where} adapter escapes plugin")
         return
+    required_dir = expectation.required_dir
     if required_dir is not None and str(Path(rel).parent) != required_dir:
         errors.append(f"{where} adapter must live under {required_dir}")
+    required_prefix = expectation.required_prefix
     if required_prefix is not None and not Path(rel).name.startswith(required_prefix):
         errors.append(f"{where} adapter name must start with {required_prefix}")
     if not adapter.is_file() or adapter.stat().st_mode & 0o111 == 0:
@@ -64,18 +89,12 @@ def _validate_adapter(
 
 def validate_codex_gate_handler(
     group: JsonObject,
-    config_path: Path,
     plugin_root: Path,
-    *,
-    event: str,
-    plugin_name: str,
-    expected_command: str | None,
-    expected_timeout: int,
+    location: HandlerLocation,
+    expectation: HandlerExpectation,
     errors: list[str],
-    required_dir: str | None = None,
-    required_prefix: str | None = None,
 ) -> None:
-    where = f"{config_path} {plugin_name} hooks.{event}"
+    where = location.where
     handlers = group.get("hooks")
     if (
         not isinstance(handlers, list)
@@ -85,10 +104,8 @@ def validate_codex_gate_handler(
         errors.append(f"{where} must have one handler")
         return
     handler = handlers[0]
-    command = _handler_command(handler, where, expected_command, errors)
-    if not _timeout_is_valid(handler, expected_timeout):
+    command = _handler_command(handler, where, expectation.expected_command, errors)
+    if not _timeout_is_valid(handler, expectation.expected_timeout):
         errors.append(f"{where} timeout is invalid")
     if command is not None:
-        _validate_adapter(
-            command, where, plugin_root, errors, required_dir, required_prefix
-        )
+        _validate_adapter(command, where, plugin_root, errors, expectation)

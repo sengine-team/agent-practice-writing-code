@@ -38,7 +38,7 @@ from cpp_commands import (
     tidy_argv,
     tidy_steps,
 )
-from cpp_database import find_database
+from cpp_database_search import find_database
 from cpp_files import HEADER_SUFFIXES, SOURCE_SUFFIXES, is_cpp_header
 from cpp_model import Report
 from cpp_notes import gcc_note
@@ -50,10 +50,10 @@ from cpp_project import (
     GENERIC_CONFIGURE,
     GENERIC_TEST,
     GateError,
-    read_tidy_config,
     regex_escape,
 )
 from cpp_report import build_report, config_line
+from cpp_tidy_config import read_tidy_config
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

@@ -15,15 +15,15 @@ from cpp_project import (
     SHIPPED_FORMAT,
     SHIPPED_TIDY,
     GateError,
-    TidyConfig,
-    read_tidy_config,
 )
+from cpp_tidy_config import read_tidy_config
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from cpp_database import Database
     from cpp_model import Report
+    from cpp_tidy_config import TidyConfig
 
 
 def weak_notes(rel: str, config: TidyConfig) -> list[str]:
