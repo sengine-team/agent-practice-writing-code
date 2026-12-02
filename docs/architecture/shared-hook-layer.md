@@ -64,7 +64,7 @@ raise.
 | `hook_debug_tests.py` | all six, mode `0644`, as `tests/test_hooks_debug.py` |
 | `touch_ledger.py`, `justfile_recipes.py`, `gate_discovery.py`, `gate_profiles.py`, `gate_runners.py`, `gate_explicit.py`, `gate_notes.py`, `gate_cmake.py`, `gate_runners_config.py`, `gate_runners_python.py`, `gate_cmake_presets.py` | all six, mode `0644` |
 | `touch_ledger_tests.py`, `gate_discovery_tests.py` | all six, mode `0644`. The shell plugins render them as `test_*_touch_ledger_shared.py` and `test_gate_discovery_shared.py` beside their own tests |
-| `hook_installer_tests.py` | writing-bash and writing-posix-shell, mode `0644`, as `tests/test_hooks_installers.py` |
+| `hook_installer_tests.py` | all but writing-python, mode `0644`, as `tests/test_hooks_installers.py` |
 | `shell_support.py`, `shell_gate_common.py`, `shell_hooks.py`, `shell_file_predicate.py` | writing-bash and writing-posix-shell, mode `0644` |
 
 Hook scripts default to `0755` because hosts run them directly. Python files that an interpreter

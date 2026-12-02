@@ -383,12 +383,16 @@ writing-typescript = "tests/test_gate_discovery.py"
 writing-bash = "tests/test_gate_discovery_shared.py"
 writing-posix-shell = "tests/test_gate_discovery_shared.py"
 
-# Installer smoke tests for the two shell plugins, whose installers no other suite runs. The
-# other four plugins test theirs in test_hooks_codex_adapter.py and test_hooks_grok_adapter.py.
+# Installer smoke tests, including Codex agent install, for every plugin except writing-python,
+# which keeps its own in test_hooks_codex_adapter.py. The rust, cpp and typescript suites test
+# the managed block and shell-safe commands beside these.
 [[files]]
 template = "hook_installer_tests.py.tmpl"
 mode = 0o644
 [files.outputs]
+writing-rust = "tests/test_hooks_installers.py"
+writing-cpp = "tests/test_hooks_installers.py"
+writing-typescript = "tests/test_hooks_installers.py"
 writing-bash = "tests/test_hooks_installers.py"
 writing-posix-shell = "tests/test_hooks_installers.py"
 

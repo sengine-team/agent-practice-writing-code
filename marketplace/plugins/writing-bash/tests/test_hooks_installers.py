@@ -10,9 +10,11 @@ the real Codex or Grok configuration.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
+import shutil
 import stat
 import subprocess
 from pathlib import Path
@@ -144,6 +146,99 @@ def test_codex_uninstall_removes_only_the_shipped_agents(tmp_path: Path) -> None
     )
     again = _codex(tmp_path, codex_home, "--uninstall")
     assert again.returncode == 0, again.stderr
+
+
+def _plugin_root(tmp_path: Path, *, hashes: str | None = None) -> Path:
+    """A plugin root holding the shipped agent TOMLs, as the Codex build stages it."""
+    root = tmp_path / "plugin"
+    (root / "agents").mkdir(parents=True)
+    for name in _AGENT_NAMES:
+        shutil.copy(PLUGIN_DIR / "agents" / name, root / "agents" / name)
+    if hashes is not None:
+        (root / "agents" / "agent-hashes.txt").write_text(hashes, encoding="utf-8")
+    return root
+
+
+def _codex_agents(
+    tmp_path: Path, root: Path, codex_home: Path, *arguments: str
+) -> subprocess.CompletedProcess[str]:
+    return _codex(tmp_path, codex_home, "--plugin-root", str(root), *arguments)
+
+
+def test_codex_install_into_an_agents_dir_leaves_codex_home_alone(
+    tmp_path: Path,
+) -> None:
+    agents = tmp_path / "chosen" / "agents"
+    codex_home = tmp_path / "codex-home"
+
+    result = _codex(tmp_path, codex_home, "--agents-dir", str(agents))
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(path.name for path in agents.iterdir()) == _AGENT_NAMES
+    assert not codex_home.exists()
+
+
+def test_codex_install_refreshes_an_older_shipped_agent(tmp_path: Path) -> None:
+    name = _AGENT_NAMES[0]
+    old = b'name = "older"\n# an older shipped version\n'
+    root = _plugin_root(tmp_path, hashes=f"{hashlib.sha256(old).hexdigest()}  {name}\n")
+    codex_home = tmp_path / "codex-home"
+    target = codex_home / "agents" / name
+    target.parent.mkdir(parents=True)
+    target.write_bytes(old)
+    target.chmod(0o640)
+
+    result = _codex_agents(tmp_path, root, codex_home)
+
+    assert result.returncode == 0, result.stderr
+    assert f"updated Codex agent {target}" in result.stdout
+    assert target.read_bytes() == (root / "agents" / name).read_bytes()
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
+
+
+def test_codex_install_keeps_an_edited_agent_and_fails(tmp_path: Path) -> None:
+    edited_name, other_name = _AGENT_NAMES[0], _AGENT_NAMES[-1]
+    root = _plugin_root(tmp_path)
+    codex_home = tmp_path / "codex-home"
+    target = codex_home / "agents" / edited_name
+    target.parent.mkdir(parents=True)
+    edited = b"# my own edit\n"
+    target.write_bytes(edited)
+
+    result = _codex_agents(tmp_path, root, codex_home)
+
+    assert result.returncode == 1
+    assert target.read_bytes() == edited
+    assert f"kept {target}" in result.stderr
+    assert "Move it aside" in result.stderr
+    if other_name != edited_name:
+        assert (codex_home / "agents" / other_name).is_file()
+
+
+def test_codex_uninstall_removes_older_shipped_copies_and_keeps_edited_ones(
+    tmp_path: Path,
+) -> None:
+    older_name, edited_name = _AGENT_NAMES[0], _AGENT_NAMES[-1]
+    if older_name == edited_name:
+        pytest.skip("needs two shipped agents")
+    old = b"# an older shipped agent\n"
+    root = _plugin_root(
+        tmp_path, hashes=f"{hashlib.sha256(old).hexdigest()}  {older_name}\n"
+    )
+    codex_home = tmp_path / "codex-home"
+    agents = codex_home / "agents"
+    agents.mkdir(parents=True)
+    (agents / older_name).write_bytes(old)
+    (agents / edited_name).write_bytes(b"# my own edit\n")
+    (agents / "someone-else.toml").write_bytes(b"# unrelated\n")
+
+    result = _codex_agents(tmp_path, root, codex_home, "--uninstall")
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(path.name for path in agents.iterdir()) == sorted(
+        [edited_name, "someone-else.toml"]
+    )
+    assert "Delete it yourself" in result.stderr
 
 
 def test_codex_rollback_restores_the_legacy_block_with_this_plugin_root(
