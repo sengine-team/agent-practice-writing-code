@@ -64,12 +64,6 @@
       "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::_prune": {
         "value": 21
       },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_custom": {
-        "value": 24
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
-        "value": 46
-      },
       "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
         "value": 22
       }
@@ -218,9 +212,6 @@
       "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::doc_candidates": {
         "value": 1
       },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
-        "value": 1
-      },
       "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
         "value": 1
       },
@@ -238,29 +229,7 @@
       }
     },
     "smell-cognitive-complexity-full": {},
-    "smell-commented-out-code": {
-      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/hooks/common/file_predicate.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::<module>": {
-        "value": 1
-      }
-    },
+    "smell-commented-out-code": {},
     "smell-commented-out-code-full": {},
     "smell-complex-boolean": {},
     "smell-deep-nesting": {},
@@ -315,40 +284,13 @@
     "smell-narrating-comment": {},
     "smell-numbered-name": {},
     "smell-or-true": {
-      "marketplace/plugins/writing-bash/hooks/common/coarse_check.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/hooks/common/post_edit.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-posix-shell/hooks/common/coarse_check.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-posix-shell/hooks/common/post_edit.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/codex_post_edit.sh::<module>": {
-        "value": 2
-      },
-      "marketplace/plugins/writing-python/hooks/common/post_edit.sh::<module>": {
-        "value": 2
-      },
       "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh::<module>": {
         "value": 1
-      },
-      "marketplace/plugins/writing-rust/hooks/common/post_edit.sh::<module>": {
-        "value": 2
       },
       "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::<module>": {
         "value": 5
       },
       "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::_has_lints_clippy_table": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-typescript/hooks/common/post_edit.sh::<module>": {
         "value": 1
       },
       "marketplace/plugins/writing-typescript/skills/writing-typescript/resolve_gate.sh::<module>": {
@@ -411,9 +353,6 @@
         "value": 1
       },
       "marketplace/plugins/writing-python/hooks/common/coarse_typecheck.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
         "value": 1
       }
     },
