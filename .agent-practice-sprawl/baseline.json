@@ -14,12 +14,6 @@
     "boundary-edges": {},
     "boundary-edges-full": {},
     "clones": {
-      "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/codex_coarse_typecheck.sh": {
-        "value": 21
-      },
-      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/grok_coarse_typecheck.sh": {
-        "value": 10
-      },
       "marketplace/plugins/writing-bash/hooks/common/has_bash_config.sh <> marketplace/plugins/writing-posix-shell/hooks/common/has_posix_shell_config.sh": {
         "value": 17
       },
@@ -28,21 +22,6 @@
       },
       "marketplace/plugins/writing-bash/skills/writing-bash/resolve_gate.sh <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/resolve_gate.sh": {
         "value": 17
-      },
-      "marketplace/plugins/writing-cpp/hooks/common/coarse_check.sh <> marketplace/plugins/writing-python/hooks/common/coarse_typecheck.sh": {
-        "value": 20
-      },
-      "marketplace/plugins/writing-cpp/hooks/common/coarse_check.sh <> marketplace/plugins/writing-rust/hooks/common/coarse_check.sh": {
-        "value": 70
-      },
-      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh <> marketplace/plugins/writing-python/hooks/common/post_edit.sh": {
-        "value": 86
-      },
-      "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/post_edit.sh": {
-        "value": 47
-      },
-      "marketplace/plugins/writing-python/hooks/common/post_edit.sh <> marketplace/plugins/writing-rust/hooks/common/post_edit.sh": {
-        "value": 51
       },
       "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh <> marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh": {
         "value": 16
@@ -79,15 +58,6 @@
       "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
         "value": 22
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_project.py::read_overrides": {
-        "value": 19
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_report.py::_project_pattern_notes": {
-        "value": 19
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_report.py::build_report": {
-        "value": 18
-      },
       "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::run_static": {
         "value": 17
       },
@@ -100,22 +70,28 @@
       "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
         "value": 46
       },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
-        "value": 21
-      },
       "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
         "value": 22
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_codex_gate_handler": {
-        "value": 22
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_codex_hook_payload": {
-        "value": 21
       }
     },
     "module-capability": {},
     "module-cluster": {
-      "scripts::clusters": {
+      "scripts-build::clusters": {
+        "value": 0
+      },
+      "scripts-render::clusters": {
+        "value": 0
+      },
+      "scripts-validate::clusters": {
+        "value": 1
+      },
+      "shared-gate::clusters": {
+        "value": 0
+      },
+      "shared-hooks::clusters": {
+        "value": 0
+      },
+      "shared-shell::clusters": {
         "value": 0
       },
       "writing-bash-hooks::clusters": {
@@ -157,21 +133,19 @@
     },
     "module-consumer": {},
     "module-prefixes": {},
-    "module-surface": {},
-    "reimplementation": {
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_report.py::_same_bytes#file-hash": {
-        "value": 1
+    "module-surface": {
+      "scripts-validate::export": {
+        "value": 8
       },
-      "scripts/build_agent_hash_registry.py::load_registry#json-io": {
+      "shared-gate::export": {
+        "value": 36
+      }
+    },
+    "reimplementation": {
+      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_model.py::_same_bytes#file-hash": {
         "value": 1
       },
       "scripts/build_marketplace.py::_content_token#file-hash": {
-        "value": 1
-      },
-      "scripts/build_marketplace.py::_read_json#json-io": {
-        "value": 1
-      },
-      "scripts/build_marketplace.py::_write_json#json-io": {
         "value": 1
       }
     },
@@ -223,15 +197,6 @@
       "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
         "value": 1
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_project.py::_yaml_value": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_project.py::read_overrides": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_report.py::build_report": {
-        "value": 1
-      },
       "marketplace/plugins/writing-cpp/tests/cpp_doc_markers.py::<module>": {
         "value": 2
       },
@@ -256,9 +221,6 @@
       "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
         "value": 1
       },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
-        "value": 1
-      },
       "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
         "value": 1
       },
@@ -272,12 +234,6 @@
         "value": 5
       },
       "marketplace/plugins/writing-typescript/tests/test_baselines.py::<module>": {
-        "value": 1
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_codex_gate_handler": {
-        "value": 1
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_codex_hook_payload": {
         "value": 1
       }
     },
@@ -339,9 +295,6 @@
       "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_relative_path": {
         "value": 1
       },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::doc_candidates": {
-        "value": 1
-      },
       "marketplace/plugins/writing-python/tests/conftest.py::<module>": {
         "value": 1
       },
@@ -365,14 +318,11 @@
       "marketplace/plugins/writing-bash/hooks/common/coarse_check.sh::<module>": {
         "value": 1
       },
-      "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh::cleanup": {
-        "value": 1
-      },
       "marketplace/plugins/writing-bash/hooks/common/post_edit.sh::<module>": {
         "value": 1
       },
       "marketplace/plugins/writing-cpp/hooks/common/post_edit.sh::<module>": {
-        "value": 2
+        "value": 1
       },
       "marketplace/plugins/writing-posix-shell/hooks/common/coarse_check.sh::<module>": {
         "value": 1
@@ -383,20 +333,14 @@
       "marketplace/plugins/writing-python/hooks/common/codex_post_edit.sh::<module>": {
         "value": 2
       },
-      "marketplace/plugins/writing-python/hooks/common/grok_coarse_typecheck.sh::cleanup": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/grok_post_edit.sh::<module>": {
-        "value": 2
-      },
       "marketplace/plugins/writing-python/hooks/common/post_edit.sh::<module>": {
-        "value": 3
+        "value": 2
       },
       "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh::<module>": {
         "value": 1
       },
       "marketplace/plugins/writing-rust/hooks/common/post_edit.sh::<module>": {
-        "value": 3
+        "value": 2
       },
       "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::<module>": {
         "value": 5
@@ -445,12 +389,6 @@
       },
       "scripts/components.py::_reject_command_outside_repo": {
         "value": 1
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_codex_gate_handler": {
-        "value": 1
-      },
-      "scripts/marketplace_validation/hooks.py::_validate_pinned_codex_hooks": {
-        "value": 1
       }
     },
     "smell-too-many-returns": {
@@ -476,9 +414,6 @@
         "value": 1
       },
       "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_explicit": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::run_runners": {
         "value": 1
       }
     },
