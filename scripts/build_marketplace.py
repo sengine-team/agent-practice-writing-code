@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import re
 import shutil
 import stat
@@ -12,9 +11,10 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from json_io import JsonObject, JsonValue, read_json_object, write_json
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-    from typing import TypeGuard
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS_DIR = ROOT / "marketplace" / "plugins"
@@ -45,11 +45,6 @@ IGNORED_NAMES = (
     "node_modules",
     ".venv",
 )
-
-type JsonValue = (
-    str | int | float | bool | dict[str, "JsonValue"] | list["JsonValue"] | None
-)
-type JsonObject = dict[str, JsonValue]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -139,18 +134,10 @@ def _stage_marketplace(
         plugin_root.mkdir(parents=True)
         _copy_tree(plugin_dir / "skills", plugin_root / "skills")
         _copy_tree(plugin_dir / "agents", plugin_root / "agents")
-        _copy_tree(plugin_dir / "tools", plugin_root / "tools")
-        _copy_tree(plugin_dir / "scripts", plugin_root / "scripts")
-        # Data files the scripts read at run time.
-        _copy_tree(plugin_dir / "rules", plugin_root / "rules")
         # Host-neutral hook scripts + Claude hooks.json (if present). Without this,
         # PostToolUse never reaches the install payload (Phase A writing-python).
         _copy_tree(plugin_dir / "hooks", plugin_root / "hooks")
         _copy_plugin_root_resources(plugin_dir, plugin_root)
-        if host == "claude":
-            # Output styles are a Claude-native, plugin-shipped always-on mechanism; Codex has no
-            # equivalent (its always-on lives in ~/.codex/AGENTS.md, wired by install.sh).
-            _copy_tree(plugin_dir / "output-styles", plugin_root / "output-styles")
         # Version last, so the local token digests exactly what ships.
         version = _plugin_version(
             plugin_dir,
@@ -167,12 +154,12 @@ def _stage_marketplace(
             _write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
             codex_entries.append(_codex_entry(name))
     if host == "claude":
-        _write_json(
+        write_json(
             target / ".claude-plugin" / "marketplace.json",
             _claude_marketplace(marketplace_name, claude_entries),
         )
     else:
-        _write_json(
+        write_json(
             target / ".agents" / "plugins" / "marketplace.json",
             _codex_marketplace(marketplace_name, codex_entries),
         )
@@ -182,25 +169,25 @@ def _stage_marketplace(
 
 
 def _stage_claude_plugin(plugin_dir: Path, plugin_root: Path, version: str) -> None:
-    manifest = _read_json(plugin_dir / ".claude-plugin" / "plugin.json")
+    manifest = read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")
     manifest["version"] = version
     manifest.setdefault("author", {"name": MARKETPLACE_AUTHOR})
-    _write_json(plugin_root / ".claude-plugin" / "plugin.json", manifest)
+    write_json(plugin_root / ".claude-plugin" / "plugin.json", manifest)
 
 
 def _stage_codex_plugin(plugin_dir: Path, plugin_root: Path, version: str) -> None:
-    manifest = _read_json(plugin_dir / ".codex-plugin" / "plugin.json")
+    manifest = read_json_object(plugin_dir / ".codex-plugin" / "plugin.json")
     manifest["version"] = version
     manifest.pop(
         "agents", None
     )  # Codex schema rejects it; agents go to ~/.codex/agents/ at install
-    _write_json(plugin_root / ".codex-plugin" / "plugin.json", manifest)
+    write_json(plugin_root / ".codex-plugin" / "plugin.json", manifest)
 
 
 def _write_agent_hash_manifest(
     plugin_dir: Path, plugin_root: Path, source_root: Path
 ) -> None:
-    # Every sha256 a shipped version of each agent TOML ever had, so install.sh
+    # Every sha256 a shipped version of each agent TOML ever had, so the installer
     # can tell a stale shipped copy (refresh it) from a local edit (keep it).
     # Digests come only from the committed release/agent-hashes.json registry —
     # no git history walk at build time (archive / shallow checkouts still work).
@@ -230,7 +217,7 @@ def _write_agent_hash_manifest(
 
 
 def _claude_entry(name: str, plugin_dir: Path) -> JsonObject:
-    src = _read_json(plugin_dir / ".claude-plugin" / "plugin.json")
+    src = read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")
     return {
         "name": name,
         "source": f"./plugins/{name}",
@@ -355,7 +342,9 @@ def _plugin_version(
 ) -> str:
     # The plugin's .claude-plugin/plugin.json `version` is the canonical version for ALL hosts;
     # a Codex-only or version-skewed plugin would require a conscious future change here.
-    base = str(_read_json(plugin_dir / ".claude-plugin" / "plugin.json")["version"])
+    base = str(
+        read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")["version"]
+    )
     if mode == "repo":
         match = re.fullmatch(r"v?(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?)", repo_ref)
         return match.group(1) if match else f"{base}+repo.{_version_token(repo_ref)}"
@@ -461,23 +450,6 @@ def _reject_repo_url_userinfo(repo_url: str) -> None:
             "repo URL scp-style user must be 'git';"
             " use a credential helper for private HTTPS access"
         )
-
-
-def _is_json_object(v: object) -> TypeGuard[JsonObject]:
-    # JSON objects always have string keys; isinstance on dict is sufficient here.
-    return isinstance(v, dict)
-
-
-def _read_json(path: Path) -> JsonObject:
-    data: object = json.loads(path.read_text(encoding="utf-8"))
-    if not _is_json_object(data):
-        raise TypeError(f"{path} must contain a JSON object")
-    return data
-
-
-def _write_json(path: Path, data: JsonObject) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

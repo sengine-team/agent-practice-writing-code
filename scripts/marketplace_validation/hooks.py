@@ -1,7 +1,7 @@
 """Codex hook manifest checks for staged plugins.
 
-The pinned payloads live in hook_pins.py, the command-file checks in hook_commands.py and the
-strict gate-hook shape in gate_hook_shape.py.
+The event names live in hook_pins.py, the command-file checks in hook_commands.py and the
+strict gate-hook shape in gate_hook_shape.py. Claude hooks.json checks are in claude_hooks.py.
 """
 
 from __future__ import annotations
@@ -14,8 +14,6 @@ from .hook_commands import is_plausible_hook_matcher, validate_codex_hook_comman
 from .hook_pins import (
     CODEX_RECOGNIZED_HOOK_EVENTS,
     GATE_HOOK_EVENTS,
-    PINNED_CODEX_HOOKS,
-    validate_pinned_codex_hooks,
 )
 
 if TYPE_CHECKING:
@@ -117,12 +115,6 @@ def _validate_codex_hook_payload(
     regardless of which events it declares: a recognized event key, a
     plausible matcher where one is given, each hook entry carrying a
     command, and any file that command runs living inside the plugin."""
-    pinned = PINNED_CODEX_HOOKS.get(plugin_name)
-    if pinned is not None:
-        validate_pinned_codex_hooks(
-            payload, pinned, config_path, plugin_root, plugin_name, errors
-        )
-        return
     hooks = payload.get("hooks")
     prefix = f"{config_path} {plugin_name}"
     if not isinstance(hooks, dict) or not hooks:

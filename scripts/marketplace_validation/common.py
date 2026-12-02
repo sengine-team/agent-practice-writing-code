@@ -5,30 +5,31 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from json_io import JsonObject, JsonValue, is_json_object, read_json_value
+
 if TYPE_CHECKING:
     from pathlib import Path
-    from typing import TypeGuard
 
-type JsonValue = (
-    str | int | float | bool | dict[str, "JsonValue"] | list["JsonValue"] | None
-)
-type JsonObject = dict[str, JsonValue]
-
-
-def _is_json_object(v: object) -> TypeGuard[JsonObject]:
-    return isinstance(v, dict)
+__all__ = [
+    "JsonObject",
+    "JsonValue",
+    "expect",
+    "json_list",
+    "json_object",
+    "read_json",
+]
 
 
 def read_json(path: Path, errors: list[str]) -> JsonObject | None:
     try:
-        data: object = json.loads(path.read_text(encoding="utf-8"))
+        data = read_json_value(path)
     except FileNotFoundError:
         errors.append(f"{path} missing")
         return None
     except json.JSONDecodeError as exc:
         errors.append(f"{path} invalid JSON: {exc}")
         return None
-    if not _is_json_object(data):
+    if not is_json_object(data):
         errors.append(f"{path} must contain a JSON object")
         return None
     return data

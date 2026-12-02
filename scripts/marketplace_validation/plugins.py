@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .claude_hooks import validate_claude_hooks
 from .common import expect, json_object, read_json
 from .hooks import validate_codex_hooks
 
@@ -53,8 +54,8 @@ def validate_claude_plugin_entry(
     if manifest is None:
         return
     _validate_manifest_common(manifest, manifest_path, errors)
+    validate_claude_hooks(plugin_root, errors)
     _validate_plugin_dirs(plugin_root, host="claude", errors=errors)
-    _validate_managed_runtime_resources(name, plugin_root, host="claude", errors=errors)
 
 
 def validate_codex_plugin_entry(
@@ -100,55 +101,6 @@ def validate_codex_plugin_entry(
     _validate_codex_manifest_extras(manifest, manifest_path, errors)
     validate_codex_hooks(manifest, manifest_path, plugin_root, errors)
     _validate_plugin_dirs(plugin_root, host="codex", errors=errors)
-    _validate_managed_runtime_resources(name, plugin_root, host="codex", errors=errors)
-
-
-def _validate_managed_runtime_resources(
-    name: str, plugin_root: Path, *, host: str, errors: list[str]
-) -> None:
-    if name != "adversarial-review":
-        return
-    ordinary_skill = plugin_root / "skills" / name
-    security_skill = plugin_root / "skills" / "security-adversarial-review"
-    required = (
-        ordinary_skill / "SKILL.md",
-        security_skill / "SKILL.md",
-        security_skill / "scripts" / "review_protocol.py",
-        security_skill / "schemas" / "request.json",
-        security_skill / "schemas" / "result.json",
-        security_skill / "adapters" / "code-v1.json",
-        security_skill / "adapters" / "decision-v1.json",
-        security_skill / "references" / "hostile-content.md",
-        security_skill / "references" / "prompt-templates" / "focused-reviewer.md",
-        security_skill / "assets" / "review.gitignore",
-    )
-    for path in required:
-        expect(path.is_file(), f"{path} missing managed runtime resource", errors)
-    ordinary_entries: set[str] = (
-        {path.name for path in ordinary_skill.iterdir()}
-        if ordinary_skill.is_dir()
-        else set()
-    )
-    expect(
-        ordinary_entries == {"SKILL.md"},
-        f"{ordinary_skill} must contain only SKILL.md",
-        errors,
-    )
-    for directory in ("scripts", "schemas", "adapters", "references"):
-        path = ordinary_skill / directory
-        expect(
-            not path.exists(),
-            f"{path} must not be bundled with the ordinary skill",
-            errors,
-        )
-    suffix = ".md" if host == "claude" else ".toml"
-    agents = plugin_root / "agents"
-    for path in agents.glob(f"*{suffix}"):
-        expect(
-            path.name.startswith(f"{name}-"),
-            f"{path} agent filename must be namespaced with {name}-",
-            errors,
-        )
 
 
 def _validate_manifest_common(

@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict
+
+from json_io import dumps_json, read_json_value, write_json
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -86,8 +87,7 @@ def merge_registries(
 
 
 def write_registry(registry: AgentHashRegistry, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(registry_to_json(registry), encoding="utf-8")
+    write_json(path, registry, sort_keys=True)
 
 
 def load_registry(path: Path) -> AgentHashRegistry:
@@ -96,13 +96,13 @@ def load_registry(path: Path) -> AgentHashRegistry:
             f"agent hash registry not found: {path}; "
             "run scripts/build_agent_hash_registry.py --write"
         )
-    raw: object = json.loads(path.read_text(encoding="utf-8"))
+    raw: object = read_json_value(path)
     return _parse_registry(raw, path=path)
 
 
 def registry_to_json(registry: AgentHashRegistry) -> str:
     # sort_keys keeps top-level and path keys bytewise-stable.
-    return json.dumps(registry, indent=2, sort_keys=True) + "\n"
+    return dumps_json(registry, sort_keys=True)
 
 
 def check_registry(path: Path, *, expected: AgentHashRegistry) -> None:

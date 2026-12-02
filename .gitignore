@@ -10,8 +10,6 @@ marketplace/plugins/writing-rust/tests/fixtures/**/Cargo.lock
 .pnpm-store/
 node_modules/
 marketplace/plugins/writing-cpp/tests/fixtures/**/build/
-marketplace/plugins/image-pipelines/tests/**/output/
-marketplace/plugins/image-pipelines/**/*.blend1
 # Test tools linked by scripts/provision_shell_tools.bash.
 .superpowers/shell-tools/
 .complexipy_cache/
