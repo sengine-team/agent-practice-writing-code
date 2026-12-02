@@ -4,10 +4,13 @@
 '   skills/writing-python/ (SKILL.md, resolve_gate.sh, gate_*.py), agents/*.md and *.toml,
 '   review-policy.json (read by every SKILL.md; only the shell plugins' agents also read it),
 '   hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json,
-'   hooks/common/ (post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh, codex_*.sh, grok_*.sh,
-'   opt_in.sh, python_touch_ledger.py), hooks/codex/install_codex_hooks.sh,
+'   hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh (hand-written bodies),
+'   hooks/common/hook_lib.sh (hook_post_prepare, hook_stop_prepare, hook_stop_resolve,
+'   hook_stop_emit, hook_adapter_init), hook_debug.sh (WRITING_PYTHON_HOOK_DEBUG),
+'   codex_*.sh, grok_*.sh, opt_in.sh, python_touch_ledger.py, hooks/codex/install_codex_hooks.sh,
 '   hooks/grok/install_grok_hooks.sh. Generated files come from marketplace/shared/hooks/manifest.toml.
-'   install_codex_hooks.sh copying agents into ~/.codex/agents landed on 2026-12-01 (in flight).
+'   writing-python, writing-rust and writing-cpp bodies source hook_lib.sh; writing-typescript's
+'   bodies source only hook_debug.sh; the shell plugins' bodies run a Python hook module instead.
 !include <C4/C4_Component>
 !include names.puml
 title Inside one language plugin (writing-python shown; the other five have the same shape)
@@ -26,7 +29,8 @@ Container_Boundary(plugin, "writing-python", $link="container.svg") {
   Component(hostHooks, "Host hook files", "hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json", "Which script runs after an edit and at Stop")
   Component(installers, "Host installers (generated)", "hooks/codex/install_codex_hooks.sh, hooks/grok/install_grok_hooks.sh", "Copy Codex agents and drop the legacy hook block; write Grok's global hook file")
   Component(adapters, "Codex and Grok adapters (generated)", "hooks/common/codex_*.sh, grok_*.sh", "Turn each host's event into the shared body's input and output")
-  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh", "Format and lint one file; typecheck at Stop")
+  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh", "Ruff format and lint for one file; typecheck availability at Stop")
+  Component(lib, "Hook library (generated)", "hooks/common/hook_lib.sh, sourced; hook_debug.sh", "Steps every hook repeats: read the edited path, find the repo, record or consume the edit, opt-in, resolve and run the Stop line, adapter start-up. Debug lines when WRITING_PYTHON_HOOK_DEBUG=1")
   Component(optin, "Opt-in check (generated)", "hooks/common/opt_in.sh", "Is the untracked marker present?")
   Component(ledger, "Touch ledger (generated)", "hooks/common/python_touch_ledger.py", "One-shot record that this session edited a file")
 }
@@ -44,9 +48,13 @@ Rel_D(grok, hostHooks, "Runs the copy in <U+007E>/.grok/hooks")
 Rel(installers, hostHooks, "Writes Grok's global copy of")
 Rel(hostHooks, adapters, "Codex and Grok events")
 Rel(hostHooks, body, "Claude events")
+Rel(adapters, lib, "Source; hook_adapter_init")
 Rel(adapters, body, "Call")
-Rel(body, optin, "Check")
-Rel(body, ledger, "Record, consume")
-Rel(body, resolver, "Ask for the typecheck command")
+Rel(body, lib, "Source; prepare, resolve, emit")
+Rel(lib, optin, "Check")
+Rel(lib, ledger, "Record, consume")
+Rel(adapters, ledger, "Codex: record the folder of a deleted or moved file")
+Rel(lib, resolver, "Ask for the typecheck: line")
+Rel(body, resolver, "--run-file after an edit")
 Rel_D(resolver, project, "Reads build files")
 @enduml

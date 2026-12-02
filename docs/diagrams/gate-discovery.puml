@@ -11,8 +11,14 @@
 '   writing-python skills/writing-python/resolve_gate.sh print mode: exit 2 passthrough, prints a
 '     match as is, prints ask: output without defaults, otherwise prints defaults with
 '     "note: no project gate found; using defaults" and the candidate: lines
-'   The cpp gate modules were being split into smaller files on 2026-12-01; the stages and order
-'   above are the responsibilities, which the split keeps.
+'   run_runners() walks a private _Ladder class, one method per rung (make and just, then the other
+'     runners, then partial notes, then the CMake preset ask); the order is unchanged
+'   gate_runners.py.tmpl partial_note(): a runner passed over that defines some required roles but
+'     not all gets a note naming the file, what it has and what it lacks; these notes are added
+'     only when no runner matched, and resolve_gate.sh prints them before the defaults note
+'   ask_for_preset(): CMake-aware plugins with CMakePresets.json print candidate: and ask: lines
+'   gate_discovery.py.tmpl was being edited by other work on 2026-12-01; this picture follows the
+'   responsibilities, not line numbers.
 !include style.iuml
 title How the resolver picks a project's gate (first match wins)
 
@@ -52,6 +58,15 @@ if (A runner matched?) then (yes)
   and any note: lines;
   stop
 else (no)
+  :Add a note: for each runner passed over that
+  defines some required recipes but not all,
+  naming the file, what it has and what it lacks;
+  if (CMake-aware plugin and\nCMakePresets.json present?) then (yes)
+    :Print preset candidate: and ask: lines,
+    no commands. The agent asks the owner;
+    stop
+  else (no)
+  endif
 endif
 
 :3. Look for executable scripts under
@@ -73,6 +88,7 @@ endif
 :4. resolve_gate.sh prints the language's
 default commands with "note: no project
 gate found", and CI or README commands
-as candidate: lines that are never run;
+as candidate: lines that are never run.
+Notes from step 2 print first;
 stop
 @enduml

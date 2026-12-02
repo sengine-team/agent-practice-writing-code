@@ -9,7 +9,10 @@
 '   prune: TTL <ENV>_TOUCH_TTL_SECONDS default 604800 (7 days); <ENV>_TOUCH_MAX_RECORDS default and
 '     maximum 256, oldest evicted; mismatched tokens and orphan markers removed
 '   forget: only plugins with FILE_PREDICATE (writing-bash, writing-posix-shell)
-'   Every failure exits 1. post_edit.sh ignores it; coarse_*.sh treats it as "no record" and exits 0.
+'   Every failure exits 1. Callers: hook_lib.sh hook_post_prepare records (a failure is ignored) and
+'     hook_stop_prepare consumes (a failure or a missing ledger file means "no record", exit 0);
+'     the Codex adapter also records the nearest folder of a deleted or moved file; the shell plugins'
+'     Python hook modules call the same ledger.
 !include style.iuml
 title The edit record for one host, project and session
 
@@ -18,9 +21,9 @@ title The edit record for one host, project and session
 state "No record" as NoRecord
 state "Recorded" as Recorded : marker file holds a random token;\n<key>.current holds the same token\nand the edited path
 
-NoRecord -down-> Recorded : after-edit hook\nruns "record <repo>"
+NoRecord -down-> Recorded : after-edit hook\n(hook_post_prepare)\nruns "record <repo>"
 Recorded --> Recorded : another edit:\n"record" writes\na new token
-Recorded -up-> NoRecord : Stop runs "consume <repo>"\nand the tokens match:\nboth files deleted,\nthe end-of-turn check goes on
+Recorded -up-> NoRecord : Stop (hook_stop_prepare)\nruns "consume <repo>"\nand the tokens match:\nboth files deleted,\nthe end-of-turn check goes on
 Recorded -up-> NoRecord : removed with no check:\npruned when older than 7 days,\noldest beyond 256 records or\nthe tokens disagree; or "forget"\n(shell plugins, script deleted)
 
 note right of NoRecord

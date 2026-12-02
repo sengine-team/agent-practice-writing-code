@@ -1,17 +1,22 @@
 @startuml build-pipeline
 ' Question: what does `just check` run, in what order, and where can it stop?
 ' Sources:
-'   justfile: check depends on hooks-check and build, then runs validate_marketplace.py, docs,
-'     agent-practice-sprawl; build runs build_marketplace.py four times
+'   justfile: check depends on hooks-check and build, then runs build_agent_hash_registry.py --check,
+'     validate_marketplace.py, docs, agent-practice-sprawl; build runs build_marketplace.py four times
 '   scripts/render_hooks.py --check: lists missing files and content or mode differences, exit 1
-'   scripts/build_marketplace.py build_marketplace(): prepare target (refuses a non-dist folder
-'     without the build marker), per plugin in components.toml order copy skills, agents, tools,
-'     scripts, rules, hooks; stamp version last; write the host manifest; Codex also writes
-'     agents/agent-hashes.txt and stops on a digest missing from release/agent-hashes.json;
-'     then the marketplace file and the build marker
-'   scripts/validate_marketplace.py and scripts/marketplace_validation/
-'   Staging and swap (_check_target, _swap_into_place) were landing on 2026-12-01 (in flight).
-'   hooks-check landed on 2026-12-01 (commit "Check that rendered hooks match their templates")
+'   scripts/build_marketplace.py build_marketplace(): _check_target refuses an unsafe target or an
+'     unmarked folder outside dist/; stages into a sibling .<target>.staging-* folder; per plugin in
+'     components.toml order copies skills, agents, hooks and root resources, skipping cache folders
+'     (__pycache__, .pytest_cache, .ruff_cache and others) and git-ignored files; stamps the version
+'     last (+local.<content digest>, stable across identical rebuilds); writes the host manifest;
+'     Codex also writes agents/agent-hashes.txt and stops on a digest missing from
+'     release/agent-hashes.json; then the marketplace file and the build marker;
+'     _swap_into_place renames the old target aside, renames staging in, restores the old tree if
+'     that fails; a failed build deletes the staging folder and leaves the old target in place
+'   scripts/build_agent_hash_registry.py --check: fails when release/agent-hashes.json lacks a digest
+'     a fresh walk of git history finds, or is not canonical
+'   scripts/validate_marketplace.py and scripts/marketplace_validation/ (marketplace.py, plugins.py,
+'     claude_hooks.py, hooks.py)
 !include style.iuml
 title What just check runs, and where it stops
 
@@ -35,14 +40,17 @@ without the build marker?) then (yes)
   endif
   :Build into a staging folder beside the target;
   repeat :Next plugin, in components.toml order;
-    :Copy skills, agents, hooks and the
-    other run-time folders;
-    :Stamp the version: +local.<digest> for local,
-    the release tag for repo;
+    :Copy skills, agents, hooks and the other
+    run-time folders, skipping cache folders
+    and git-ignored files;
+    :Stamp the version: +local.<digest of the staged
+    files> for local, the release tag for repo;
     :Write the host's plugin manifest;
     if (Codex build?) then (yes)
       if (An agent file's digest is missing from\nrelease/agent-hashes.json?) then (yes)
-        :Stop: "run build_agent_hash_registry.py --write";
+        :Stop: "run build_agent_hash_registry.py --write".
+        The staging folder is deleted and the
+        old target stays as it was;
         stop
       else (no)
       endif
@@ -55,8 +63,16 @@ without the build marker?) then (yes)
   installed hooks never see a half-built folder;
 }
 
+:build_agent_hash_registry.py ~--check
+walks git history for every agent .toml;
+if (release/agent-hashes.json lacks a digest,\nor is not in canonical form?) then (yes)
+  :Say "out of date. Run: ... --write" and exit;
+  stop
+else (no)
+endif
+
 :validate_marketplace.py reads all four dist/ folders;
-if (Marketplace, plugin or Codex hook errors?) then (yes)
+if (Marketplace, plugin, Claude hooks.json\nor Codex hook errors?) then (yes)
   :Print every error and exit 1;
   stop
 else (no)

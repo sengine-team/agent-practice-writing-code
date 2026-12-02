@@ -1,8 +1,12 @@
 @startuml container
 ' Question: which parts of this repository turn source into installed plugins, and who touches each?
 ' Sources: justfile (hooks, hooks-check, build, check, test), components.toml, scripts/render_hooks.py,
-'   scripts/build_marketplace.py, scripts/validate_marketplace.py, scripts/components.py,
-'   marketplace/shared/hooks/manifest.toml, install_grok_hooks.sh.tmpl
+'   scripts/build_marketplace.py (skips cache folders and git-ignored files, stages beside the
+'   target and swaps it in), scripts/build_agent_hash_registry.py (--write merges, --check),
+'   release/agent-hashes.json, scripts/validate_marketplace.py and scripts/marketplace_validation/
+'   (marketplace, plugins, Claude hooks.json, Codex hooks), scripts/components.py,
+'   marketplace/shared/hooks/manifest.toml (hook_lib.sh, hook_debug.sh and the other templates),
+'   install_grok_hooks.sh.tmpl
 !include <C4/C4_Container>
 !include names.puml
 title Agent Practice Writing Code: containers in this repository
@@ -12,13 +16,14 @@ LAYOUT_TOP_DOWN()
 Person(contributor, $contributorLabel, "Changes the plugins")
 
 System_Boundary(writingCode, $writingCodeLabel, $link="context.svg") {
-  Container(sharedHooks, $sharedHooksLabel, "marketplace/shared/hooks/: *.tmpl and manifest.toml", "One source for the hook plumbing every plugin needs")
+  Container(sharedHooks, $sharedHooksLabel, "marketplace/shared/hooks/: *.tmpl and manifest.toml", "One source for the plumbing every plugin needs: hook library, debug switch, opt-in, edit record, Codex and Grok adapters and installers, gate discovery")
   Container(renderHooks, $renderHooksLabel, "scripts/render_hooks.py", "just hooks writes each plugin's copy; --check only compares")
   Container(plugins, $pluginsLabel, "marketplace/plugins/writing-*", "Six plugins: skills, agents, hooks and tests. Generated hook files are committed", $link="component-plugin.svg")
   ContainerDb(registry, $registryLabel, "components.toml", "Plugin names in build order and each plugin's test command")
-  Container(build, $buildLabel, "scripts/build_marketplace.py", "Stages plugins into one marketplace per host and mode")
+  ContainerDb(agentHashes, $agentHashesLabel, "release/agent-hashes.json", "Every digest each shipped Codex agent file has had. build_agent_hash_registry.py adds new ones in write mode and fails in check mode when one is missing")
+  Container(build, $buildLabel, "scripts/build_marketplace.py", "Stages plugins into one marketplace per host and mode, skipping caches and git-ignored files, then swaps the staged folder in")
   ContainerDb(dist, $distLabel, "dist/claude-local, codex-local, claude-repo, codex-repo", "Build output. Not committed")
-  Container(validate, $validateLabel, "scripts/validate_marketplace.py", "Checks the four built marketplaces")
+  Container(validate, $validateLabel, "scripts/validate_marketplace.py", "Checks the four built marketplaces, including each Claude hooks.json and Codex hook file")
   Container(tests, $testsLabel, "tests/run.bash in each plugin, scripts/tests/", "Behaviour, golden and drift tests")
 }
 
@@ -31,6 +36,7 @@ Rel(contributor, plugins, "Edits skills, agents, hook bodies")
 Rel(renderHooks, sharedHooks, "Reads")
 Rel(renderHooks, plugins, "Writes or checks generated files in")
 Rel(build, registry, "Reads plugin order")
+Rel(build, agentHashes, "Reads digests (Codex builds)")
 Rel(build, plugins, "Copies")
 Rel(build, dist, "Writes")
 Rel(validate, dist, "Reads")

@@ -12,6 +12,7 @@
 ' renderHooks | Hook renderer | Python script | Container
 ' plugins | Language plugins | Markdown, Bash, Python | Container
 ' registry | Plugin registry | components.toml | Container (database)
+' agentHashes | Agent hash registry | release/agent-hashes.json | Container (database)
 ' build | Marketplace builder | Python script | Container
 ' validate | Marketplace validator | Python script | Container
 ' dist | Built marketplaces | dist/ folders | Container
@@ -29,6 +30,7 @@
 !$renderHooksLabel = "Hook renderer"
 !$pluginsLabel = "Language plugins"
 !$registryLabel = "Plugin registry"
+!$agentHashesLabel = "Agent hash registry"
 !$buildLabel = "Marketplace builder"
 !$validateLabel = "Marketplace validator"
 !$distLabel = "Built marketplaces"

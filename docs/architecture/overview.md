@@ -21,7 +21,8 @@ marketplaces that Claude Code and Codex install from.
   discovery behave, or explaining how one agent edit reaches the project's checks.
 - **Search terms:** architecture overview, plugin structure, skills, implementer agent, reviewer
   agent, hooks per host, shared hook templates, gate discovery, resolve_gate, build marketplace,
-  validate marketplace, components.toml, edit flow, diagrams
+  validate marketplace, components.toml, edit flow, diagrams, hook library, hook_lib.sh, hook debug
+  switch, module map, Agent Practice Sprawl modules, agent hash registry
 
 ## The system and the people around it
 
@@ -38,7 +39,7 @@ test commands. The plugins read those commands but do not define them.
 
 ## The parts of this repository
 
-The repository has seven parts, shown in the [container diagram](../diagrams/container.svg):
+The repository has eight parts, shown in the [container diagram](../diagrams/container.svg):
 
 | Part | Where it lives | What it does |
 | --- | --- | --- |
@@ -46,6 +47,7 @@ The repository has seven parts, shown in the [container diagram](../diagrams/con
 | Shared hook templates | `marketplace/shared/hooks/` | One source for hook plumbing every plugin needs, with a manifest of per-plugin values. |
 | Hook renderer | `scripts/render_hooks.py`, run by `just hooks` | Fills in each template and writes the result into each plugin. |
 | Plugin registry | `components.toml` | Lists the plugins in build order and names each plugin's test command. |
+| Agent hash registry | `release/agent-hashes.json`, kept by `scripts/build_agent_hash_registry.py` | Lists every digest each shipped Codex agent file has had. |
 | Marketplace builder | `scripts/build_marketplace.py`, run by `just build` | Copies the plugins into a marketplace for one host and one mode. |
 | Marketplace validator | `scripts/validate_marketplace.py` | Checks the four built marketplaces. |
 | Built marketplaces | `dist/` | Build output, not committed. |
@@ -86,6 +88,8 @@ plugins add their own shell logic on top of it. The module has these responsibil
   file is broken.
 - Recognize task runners in a fixed order: Makefile, justfile, mise, Taskfile, then the
   language's own runners. Skip a runner whose program is not installed, and say so in a `note:`.
+- When no runner matched, add a `note:` for each runner that defines some of the required recipes
+  but not all, naming the file, the recipes it has and the ones it lacks.
 - Report weaker evidence, such as scripts, CI steps and README commands, as `candidate:` lines.
   Print `ask:` when the choice is unclear.
 - Leave the language's default commands to the calling script, which prints them when nothing
@@ -120,7 +124,9 @@ results.](../diagrams/agent-task.svg)
 
 Each plugin has two hooks. The after-edit hook runs after the agent writes a file. The
 end-of-turn hook runs when the agent stops. Both always exit 0, so they never block the agent.
-Both do nothing until the project opts in with a local marker file.
+Both do nothing until the project opts in with a local marker file. Setting
+`WRITING_<LANG>_HOOK_DEBUG=1` makes each hook write one stderr line saying why it stayed quiet or
+what it ran; without it, output and exit codes are unchanged.
 
 Each host wires the same hook bodies in its own way:
 
@@ -139,8 +145,16 @@ fallback and lock folders, and the project files the plugin reads.](../diagrams/
 
 The hook code splits into two kinds. The language bodies, such as `post_edit.sh` and the
 end-of-turn check, run different tools in each plugin and are written by hand. The plumbing is
-shared and generated: the opt-in check, the edit record, the Codex and Grok adapters and
-installers, and the gate discovery module.
+shared and generated: the hook library `hook_lib.sh`, the debug helper `hook_debug.sh`, the opt-in
+check, the edit record, the Codex and Grok adapters and installers, and the gate discovery module.
+
+The hook library holds the steps each hook used to repeat. The Python, Rust and C++ bodies and
+every Codex and Grok adapter source it. `hook_post_prepare` reads and resolves the edited path,
+finds the repository, records the edit and checks the opt-in marker. `hook_stop_prepare` consumes
+the edit record and checks the marker. `hook_stop_resolve` and `hook_stop_emit` find the
+end-of-turn command, run it and report a failure. `hook_adapter_init` starts a Codex or Grok
+adapter. The TypeScript bodies source only the debug helper, and the two shell plugins' bodies
+run a shared Python hook module instead.
 
 The edit record makes the end-of-turn check run only after a real edit. The after-edit hook
 records that this host and session edited a file of the language in this project. The end-of-turn
@@ -161,12 +175,13 @@ One Python edit in Claude Code, with hooks turned on, runs like this:
 1. The developer asks for a change. Claude Code loads the writing-python skill.
 2. The agent runs `resolve_gate.sh` and learns the project's lint, typecheck and test commands.
 3. The agent edits a `.py` file. Claude Code runs the after-edit hook with the event as JSON.
-4. The hook records the edit, checks the opt-in marker, and checks for Ruff configuration.
+4. Through `hook_post_prepare` in `hook_lib.sh`, the hook records the edit and checks the opt-in
+   marker. It then checks for Ruff configuration.
 5. The hook formats the file and sorts imports with a pinned Ruff, then lints it read-only. It
    tells the agent what changed and what remains.
 6. The agent runs the gate and reports the results.
-7. When the turn ends, the end-of-turn hook uses the edit record. It asks the resolver for the
-   `typecheck:` command and runs it as advice.
+7. When the turn ends, the end-of-turn hook consumes the edit record through `hook_lib.sh`. It
+   asks the resolver for the `typecheck:` command and runs it as advice.
 
 On Codex the same steps run through the Codex adapter, and the hook's message goes to the
 interface instead of the model. On Grok they run through the Grok adapter.
@@ -181,10 +196,11 @@ quiet:
 - [Grok](../diagrams/hooks-grok.svg): `grok_post_edit.sh` maps Grok's camelCase event to the
   shared body, and Grok ignores the output.
 
-![Claude Code hooks for one Python edit: post_edit.sh records the edit, checks the opt-in marker
-and Ruff config, formats and lints the file, and reports only when something changed or remains.
-At the end of the turn, coarse_typecheck.sh consumes the record and checks the opt-in marker. It
-then runs the typecheck: command from resolve_gate.sh and reports only a failure.](../diagrams/hooks-claude-code.svg)
+![Claude Code hooks for one Python edit: post_edit.sh calls hook_post_prepare in hook_lib.sh, which
+records the edit and checks the opt-in marker; post_edit.sh then checks the Ruff config, formats
+and lints the file, and reports only when something changed or remains. At the end of the turn,
+coarse_typecheck.sh calls hook_lib.sh to consume the record, check the marker and resolve the
+typecheck: command, then to run it and report only a failure.](../diagrams/hooks-claude-code.svg)
 
 ## From source to installed marketplace
 
@@ -200,9 +216,10 @@ The [build pipeline diagram](../diagrams/build-pipeline.svg) answers what `just 
 what order, and where it stops:
 
 ![What just check runs: hooks-check, then four builds that each refuse an unsafe target, stage
-every plugin and swap into place, with the Codex builds stopping on a missing agent digest; then
-validation. Hooks-check and validation stop on any error. The docs check and the growth report
-follow.](../diagrams/build-pipeline.svg)
+every plugin without caches or git-ignored files and swap into place, with the Codex builds
+stopping on a missing agent digest; then the agent hash registry check and validation.
+Hooks-check, the registry check and validation stop on any error. The docs check and the growth
+report follow.](../diagrams/build-pipeline.svg)
 
 ### Rendering copies the shared plumbing into each plugin
 
@@ -219,6 +236,7 @@ in full.
 plugin in `components.toml` order, the builder does four things:
 
 1. It copies the plugin's skills, agents, hooks and other run-time folders into the marketplace.
+   It skips cache folders such as `__pycache__` and `.ruff_cache`, and files git ignores.
 2. It stamps a version. Local builds add `+local.` and a digest of the plugin's files, so the
    version changes only when the content does. Repo builds take the version from
    `--repo-ref`, default `v0.1.0`, and copy the same checkout files with local `./plugins/<name>`
@@ -234,7 +252,12 @@ plugin in `components.toml` order, the builder does four things:
 
 Last, the builder writes the marketplace file: `.claude-plugin/marketplace.json` for Claude, or
 `.agents/plugins/marketplace.json` for Codex. It also writes a marker file. Without that marker,
-the builder refuses to delete an existing folder outside `dist/`.
+the builder refuses to replace an existing folder outside `dist/`.
+
+The builder does all of this in a staging folder beside the target, then swaps it into place.
+Installed hooks point into the target, so a failed or running rebuild never leaves them pointing
+at a missing or half-built folder. A failed build deletes the staging folder and leaves the old
+target as it was.
 
 ### Validation checks the built marketplaces, not the source
 
@@ -246,11 +269,16 @@ fall into three groups:
 - **Plugins.** Each plugin entry points at `./plugins/<name>`. That folder has a manifest of the
   right shape and a skills or agents folder. Its agents are in the host's format: Markdown for
   Claude, TOML for Codex.
+- **Claude hooks.** Each plugin's `hooks/hooks.json` has well-formed groups and handlers. Every
+  `${CLAUDE_PLUGIN_ROOT}` script it runs exists inside the plugin, and is executable when run
+  without an interpreter.
 - **Codex hooks.** Each hook file has the expected events and matchers, and every script a hook
   command names exists in the plugin.
 
-`just check` runs the build and validation, then the documentation check (`just docs`) and the
-growth report (`just agent-practice-sprawl`).
+`just check` runs `just hooks-check` and the build, then `build_agent_hash_registry.py --check`
+and validation, then the documentation check (`just docs`) and the growth report
+(`just agent-practice-sprawl`). The registry check fails when `release/agent-hashes.json` lacks a
+digest that a fresh walk of git history finds; `--write` adds it.
 
 ### Tests run per plugin from the registry
 
@@ -259,6 +287,31 @@ growth report (`just agent-practice-sprawl`).
 skill text, manifests, agents, gate discovery and each host's hook behavior. They read the
 committed hook files straight from the source tree, which is one reason the generated files are
 committed.
+
+## Which module owns which code
+
+Agent Practice Sprawl measures this repository as named modules, listed in
+`agent-practice-sprawl.toml`. Each plugin has a `-hooks` and a `-skills` module for its
+hand-written code. Code rendered from the shared templates is measured once, in its own module:
+`shared-gate` and `shared-hooks` hold writing-python's copies, and `shared-shell` holds
+writing-bash's copy of the shell code. Every other rendered copy is listed as generated and not
+measured, so a plugin module counts only its own code. The scripts split into `scripts-build`,
+`scripts-render` and `scripts-validate`, and every test folder is one `tests` module.
+
+This picture answers which module owns which code, and what depends on what. Sprawl's own import
+graph is empty here, because the hook and skill files run as loose scripts, so the arrows come
+from the `source`, run and import lines in the code.
+
+![Agent Practice Sprawl modules. scripts-render reads the templates in marketplace/shared/hooks/
+and writes one measured copy of each into shared-gate, shared-hooks or shared-shell, every other
+copy into the unmeasured generated files, and the test templates into tests. writing-python-hooks
+sources hook_lib.sh in shared-hooks and runs resolve_gate.sh in writing-python-skills, which runs
+gate_discovery.py in shared-gate. writing-bash-hooks and writing-bash-skills use shared-shell,
+which in turn runs writing-bash's generated opt-in and ledger copies and its resolve_gate.sh. The
+other eight plugin modules use their own generated copies. scripts-build reads components.toml
+and release/agent-hashes.json, copies every plugin and stages dist/; scripts-validate imports
+from scripts-build and reads dist/; tests exercise the plugins and both script
+modules.](../diagrams/module-map.svg)
 
 ## Evidence
 
@@ -271,4 +324,9 @@ committed.
   scripts, CI-only evidence and an empty project.
 - Gate discovery and validation were being split into smaller modules at the time of writing. This
   page describes their responsibilities, which the split does not change.
+- Rechecked on 2026-12-01 after the hook library, debug switch, partial-recipe notes, staged build,
+  Claude hook validation and sprawl module split: `hook_lib.sh.tmpl`, `hook_debug.sh.tmpl`,
+  `gate_discovery.py.tmpl`, `gate_runners.py.tmpl`, `scripts/build_marketplace.py`,
+  `scripts/build_agent_hash_registry.py`, `scripts/marketplace_validation/claude_hooks.py`,
+  `agent-practice-sprawl.toml` and the `just agent-practice-sprawl --format json` module sizes.
 - Diagrams: [docs/diagrams/README.md](../diagrams/README.md).

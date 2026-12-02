@@ -3,11 +3,17 @@
 ' Sources:
 '   writing-python .codex-plugin/plugin.json ("hooks": "./hooks/codex/hooks.json")
 '   hooks/codex/hooks.json (PostToolUse matcher apply_patch|Edit|Write, timeout 120; Stop, timeout 300)
-'   hooks/common/codex_post_edit.sh (codex_post_edit.sh.tmpl): HOOK_HOST=codex, reads file_path and
-'     the apply_patch headers (Update File, Add File, Move to, Delete File), records the nearest
-'     existing directory of a deleted or moved file, calls post_edit.sh once per changed .py path
-'     with {tool_input.file_path, session_id}, joins every additionalContext into one systemMessage
-'   hooks/common/codex_coarse_typecheck.sh (codex_coarse.sh.tmpl): wraps coarse_typecheck.sh output
+'   hooks/common/codex_post_edit.sh (codex_post_edit.sh.tmpl): sources hook_lib.sh and calls
+'     hook_adapter_init codex (stderr silenced unless WRITING_PYTHON_HOOK_DEBUG=1, exports
+'     CLAUDE_PLUGIN_ROOT and WRITING_PYTHON_HOOK_HOST=codex, needs a working Python and the body;
+'     WRITING_PYTHON_POST_BODY overrides the body); temp files through hook_tmp_new / hook_tmp_cleanup;
+'     reads file_path and the apply_patch headers (Update File, Add File, Move to, Delete File);
+'     for a deleted or moved file records the nearest existing folder, only when it lies in the
+'     same Git repo as the hook's working folder; calls post_edit.sh once per changed .py path with
+'     {tool_input.file_path, session_id}; joins every additionalContext into one systemMessage
+'   hooks/common/codex_coarse_typecheck.sh (codex_coarse.sh.tmpl): hook_adapter_init, then wraps
+'     coarse_typecheck.sh output
+'   post_edit.sh and coarse_typecheck.sh run hook_post_prepare / hook_stop_prepare from hook_lib.sh
 '   The shell plugins use "forget" instead of "record" for a deleted file (FILE_PREDICATE set).
 !include style.iuml
 title Codex hooks for one patch (writing-python shown)
@@ -16,10 +22,10 @@ participant "Codex" as Host
 box "hooks/common/" #FFFFFF
   participant "codex_post_edit.sh\n(adapter)" as Adapter
   participant "post_edit.sh\n(shared body)" as Post
-  participant "python_touch_ledger.py" as Ledger
-  participant "opt_in.sh" as OptIn
   participant "codex_coarse_typecheck.sh\n(adapter)" as StopAdapter
   participant "coarse_typecheck.sh\n(shared body)" as Stop
+  participant "hook_lib.sh\n(sourced by all four)" as Lib
+  participant "python_touch_ledger.py" as Ledger
 end box
 
 note over Host
@@ -29,16 +35,20 @@ end note
 
 == After apply_patch, Edit or Write (PostToolUse) ==
 Host -> Adapter : event JSON on stdin
+Adapter -> Lib : hook_adapter_init codex
+break no working Python, or no post_edit.sh
+  Adapter --> Host : exit 0, no output
+end
 Adapter -> Adapter : list .py paths from file_path\nand the patch's file headers
-opt the patch deleted or moved a .py file
+opt the patch deleted or moved a .py file\ninside the hook's own Git repo
   Adapter -> Ledger : record <repo>\n(nearest existing folder)
-  note left of Ledger : so Stop still runs\nafter a removal
+  note right of Ledger : so Stop still runs\nafter a removal
 end
 loop each changed .py path
-  Adapter -> Post : {tool_input.file_path, session_id}\n(WRITING_PYTHON_HOOK_HOST=codex)
-  Post -> Ledger : record <repo>
-  Post -> OptIn : <repo>
-  OptIn --> Post : enabled or not
+  Adapter -> Post : {tool_input.file_path, session_id}
+  Post -> Lib : hook_post_prepare
+  Lib -> Ledger : record <repo>
+  Lib -> Lib : opt-in check\n(stops the body when not enabled)
   opt enabled and Ruff config found
     Post -> Post : ruff fix on disk,\nthen read-only lint
   end
@@ -54,10 +64,11 @@ end note
 
 == When the turn ends (Stop) ==
 Host -> StopAdapter : event JSON on stdin
-StopAdapter -> Stop : same event\n(WRITING_PYTHON_HOOK_HOST=codex)
-Stop -> Ledger : consume <repo>
-Stop -> OptIn : <repo>
-note left of Stop
+StopAdapter -> Lib : hook_adapter_init codex
+StopAdapter -> Stop : same event
+Stop -> Lib : hook_stop_prepare
+Lib -> Ledger : consume <repo>
+note left of Lib
   As on Claude Code: silent unless
   a record existed, the project
   opted in, and the typecheck failed.
@@ -67,8 +78,9 @@ opt the typecheck failed
   StopAdapter --> Host : {"systemMessage": the typecheck result}
 end
 
-note over Host, Stop
-  Both adapters exit 0 on any error and print nothing,
-  so a broken hook never blocks Codex.
+note over Host, Ledger
+  Both adapters exit 0 on any error and print nothing, so a broken hook never blocks Codex.
+  They discard stderr unless WRITING_PYTHON_HOOK_DEBUG=1; then the body's and the
+  adapter's "skip:" lines reach Codex's stderr.
 end note
 @enduml
