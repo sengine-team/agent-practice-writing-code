@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import stat
 import subprocess
 from pathlib import Path
 
@@ -243,3 +245,85 @@ def test_codex_build_requires_registry_entry_for_agents(
     )
     with pytest.raises(ValueError, match="registry missing entry"):
         _build(source, tmp_path / "out", host="codex")
+
+
+def _umask() -> int:
+    current = os.umask(0)
+    _ = os.umask(current)
+    return current
+
+
+def test_built_tree_has_umask_permissions(source: Path, tmp_path: Path) -> None:
+    target = tmp_path / "out"
+    _build(source, target)
+    expected = 0o777 & ~_umask()
+    assert stat.S_IMODE(target.stat().st_mode) == expected
+
+
+def test_manifest_only_change_changes_version(source: Path, tmp_path: Path) -> None:
+    _build(source, tmp_path / "one")
+    _build(source, tmp_path / "same")
+    manifest = (
+        source / "marketplace" / "plugins" / "demo" / ".claude-plugin" / "plugin.json"
+    )
+    data = json.loads(manifest.read_text())
+    data["description"] = "different"
+    manifest.write_text(json.dumps(data))
+    _build(source, tmp_path / "two")
+    assert _version(tmp_path / "one") == _version(tmp_path / "same")
+    assert _version(tmp_path / "one") != _version(tmp_path / "two")
+
+
+def test_codex_manifest_only_change_changes_version(
+    source: Path, tmp_path: Path
+) -> None:
+    (source / "release").mkdir()
+    (source / "release" / "agent-hashes.json").write_text(
+        json.dumps({"schema": 1, "agents": {}})
+    )
+    _build(source, tmp_path / "one", host="codex")
+    manifest = (
+        source / "marketplace" / "plugins" / "demo" / ".codex-plugin" / "plugin.json"
+    )
+    data = json.loads(manifest.read_text())
+    data["hooks"] = "./hooks/other.json"
+    manifest.write_text(json.dumps(data))
+    _build(source, tmp_path / "two", host="codex")
+
+    def codex_version(target: Path) -> str:
+        path = target / "plugins" / "demo" / ".codex-plugin" / "plugin.json"
+        return str(json.loads(path.read_text())["version"])
+
+    assert codex_version(tmp_path / "one") != codex_version(tmp_path / "two")
+
+
+def test_stale_staging_and_old_dirs_are_swept(source: Path, tmp_path: Path) -> None:
+    target = tmp_path / "out"
+    stale = [
+        tmp_path / ".out.staging-abc",
+        tmp_path / ".out.old-xyz",
+    ]
+    keep = [
+        tmp_path / ".other.staging-abc",
+        tmp_path / ".out.keep",
+        tmp_path / "out.old-1",
+    ]
+    for path in (*stale, *keep):
+        path.mkdir()
+        (path / "f").write_text("x")
+    _build(source, target)
+    assert not any(path.exists() for path in stale)
+    assert all(path.exists() for path in keep)
+
+
+def test_wholly_ignored_directory_is_not_copied_empty(
+    source: Path, tmp_path: Path
+) -> None:
+    subprocess.run(["git", "init", "-q", str(source)], check=True)
+    (source / ".gitignore").write_text("*.egg-info/\n")
+    skills = source / "marketplace" / "plugins" / "demo" / "skills" / "demo"
+    (skills / "x.egg-info").mkdir()
+    (skills / "x.egg-info" / "PKG-INFO").write_text("ignored")
+    _build(source, tmp_path / "out")
+    staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
+    assert not (staged / "x.egg-info").exists()

@@ -100,3 +100,18 @@ def test_drift_is_reported_and_nothing_is_written(
     assert expected in result.stdout
     after = (target.read_bytes(), target.stat().st_mode) if target.exists() else None
     assert after == before
+
+
+def test_orphaned_generated_file_is_reported(tree_copy: Path) -> None:
+    orphan = tree_copy / "marketplace/plugins/writing-python/hooks/common/stale.sh"
+    _ = orphan.write_text(
+        "#!/bin/sh\n# GENERATED FILE. Do not edit.\necho hi\n", encoding="utf-8"
+    )
+    plain = tree_copy / "marketplace/plugins/writing-python/hooks/common/hand.sh"
+    _ = plain.write_text("#!/bin/sh\necho hand-written\n", encoding="utf-8")
+
+    result = _run_check(tree_copy)
+
+    assert result.returncode == 1
+    assert "hooks/common/stale.sh: orphaned generated file" in result.stdout
+    assert "hand.sh" not in result.stdout

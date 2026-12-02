@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
+import os
 import re
 import shutil
 import stat
@@ -18,7 +20,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGINS_DIR = ROOT / "marketplace" / "plugins"
 MARKETPLACE_BASENAME = "agent-practice-writing-code"
 MARKETPLACE_AUTHOR = "Agent Practice Writing Code Contributors"
 BUILD_MARKER = ".agent-practice-writing-code-marketplace-build"
@@ -106,11 +107,14 @@ def build_marketplace(
         _reject_repo_url_userinfo(repo_url)
     _check_target(target, source_root=source_root)
     target.parent.mkdir(parents=True, exist_ok=True)
-    # Stage beside the target and swap at the end: installed hooks point into the
-    # target, so it must never be missing or half built.
+    _sweep_stale_siblings(target)
+    # Stage beside the target and build there, so the target is never half built.
+    # The swap is two renames (target to old, staging to target); between them the
+    # target is briefly missing, and a failure in the second rename restores it.
     staging = Path(
         tempfile.mkdtemp(prefix=f".{target.name}.staging-", dir=target.parent)
     )
+    _apply_umask_mode(staging)
     try:
         _stage_marketplace(
             host=host,
@@ -144,14 +148,16 @@ def _stage_marketplace(
         # PostToolUse never reaches the install payload (Phase A writing-python).
         _copy_tree(plugin_dir / "hooks", plugin_root / "hooks")
         _copy_plugin_root_resources(plugin_dir, plugin_root)
-        # Version last, so the local token digests exactly what ships.
-        version = _plugin_version(plugin_dir, plugin_root, version_policy)
+        if host == "codex":
+            _write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
+        # The local token digests the staged payload plus the source manifest
+        # that is rewritten below, so a manifest-only change changes the version.
+        version = _plugin_version(plugin_dir, plugin_root, version_policy, host)
         if host == "claude":
             _stage_claude_plugin(plugin_dir, plugin_root, version)
             claude_entries.append(_claude_entry(name, plugin_dir))
         else:
             _stage_codex_plugin(plugin_dir, plugin_root, version)
-            _write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
             codex_entries.append(_codex_entry(name))
     if host == "claude":
         write_json(
@@ -255,7 +261,7 @@ def _codex_marketplace(name: str, entries: list[JsonValue]) -> JsonObject:
 
 
 def _git_ignored_files(source: Path) -> frozenset[Path]:
-    """Untracked files git ignores under *source*; empty outside a git checkout."""
+    """Untracked files and wholly ignored directories under *source*; empty outside a git checkout."""
     result = subprocess.run(
         [
             "git",
@@ -264,6 +270,7 @@ def _git_ignored_files(source: Path) -> frozenset[Path]:
             "ls-files",
             "--others",
             "--ignored",
+            "--directory",
             "--exclude-standard",
             "-z",
             "--full-name",
@@ -336,6 +343,7 @@ def _plugin_version(
     plugin_dir: Path,
     staged: Path,
     policy: VersionPolicy,
+    host: str = "claude",
 ) -> str:
     # The plugin's .claude-plugin/plugin.json `version` is the canonical version for ALL hosts;
     # a Codex-only or version-skewed plugin would require a conscious future change here.
@@ -349,7 +357,9 @@ def _plugin_version(
         if match:
             return match.group(1)
         return f"{base}+repo.{_version_token(policy.repo_ref)}"
-    return f"{base}+local.{policy.cachebuster or _content_token(staged)}"
+    manifest = plugin_dir / f".{host}-plugin" / "plugin.json"
+    token = policy.cachebuster or _content_token(staged, extra=(manifest,))
+    return f"{base}+local.{token}"
 
 
 def _version_token(value: str) -> str:
@@ -357,7 +367,7 @@ def _version_token(value: str) -> str:
     return token or "ref"
 
 
-def _content_token(staged: Path) -> str:
+def _content_token(staged: Path, extra: Sequence[Path] = ()) -> str:
     """Digest of the staged plugin payload, stable across rebuilds of the same content.
 
     This token must change when the plugin's content changes and stay identical when it
@@ -371,6 +381,11 @@ def _content_token(staged: Path) -> str:
     for path in sorted(p for p in staged.rglob("*") if p.is_file()):
         digest.update(path.relative_to(staged).as_posix().encode())
         digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    # Source files that are rewritten into the staged tree after the token is taken.
+    for path in extra:
+        digest.update(b"source:" + path.name.encode() + b"\0")
         digest.update(path.read_bytes())
         digest.update(b"\0")
     return digest.hexdigest()[:16]
@@ -388,6 +403,22 @@ def _check_target(target: Path, *, source_root: Path = ROOT) -> None:
             raise ValueError(
                 f"refusing to remove existing unmarked target outside dist/: {target}"
             )
+
+
+def _apply_umask_mode(directory: Path) -> None:
+    """Give a ``mkdtemp`` directory (mode 0700) the permissions ``mkdir`` would."""
+    umask = os.umask(0)
+    _ = os.umask(umask)
+    directory.chmod(0o777 & ~umask)
+
+
+def _sweep_stale_siblings(target: Path) -> None:
+    """Remove staging and old directories a killed build left beside *target*."""
+    name = glob.escape(target.name)
+    for kind in ("staging", "old"):
+        for stale in target.parent.glob(f".{name}.{kind}-*"):
+            if stale.is_dir() and not stale.is_symlink():
+                shutil.rmtree(stale, ignore_errors=True)
 
 
 def _swap_into_place(staging: Path, target: Path) -> None:
