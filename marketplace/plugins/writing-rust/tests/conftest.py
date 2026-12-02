@@ -19,12 +19,12 @@ SKILL_DIR: Final = PLUGIN_DIR / "skills" / "writing-rust"
 FIXTURES_DIR: Final = TESTS_DIR / "fixtures"
 STRICT_LINTS: Final = SKILL_DIR / "strict-lints.toml"
 
-PINNED_TOOLCHAIN: Final = "1.98.0"
+PINNED_TOOLCHAIN: Final = "1.100.1"
 MSRV_TOOLCHAIN: Final = "1.74.0"
 
 requires_cargo = pytest.mark.skipif(
     shutil.which("cargo") is None,
-    reason="missing tool: cargo is not on PATH; install rustup (mise.toml does not pin Rust)",
+    reason="missing tool: cargo is not on PATH (mise.toml pins rust; run `just setup`)",
 )
 
 
@@ -127,7 +127,7 @@ def pytest_runtest_makereport(
             f"{item.nodeid}: {reason}\n"
             f"{_REQUIRE_TOOLS_ENV}=1 (set by `just test`) forbids skipping a test "
             "for a missing tool. Install it and rerun. mise.toml pins only the "
-            "shell, Node and ruff tools (run `just setup`); install any other tool "
+            "shell tools, Node, pnpm, ruff and Rust (run `just setup`); install any other tool "
             "with its own installer or your system package manager."
         )
     return report

@@ -6,7 +6,7 @@ set positional-arguments
 default:
     @just --list
 
-# Install the test tools pinned in mise.toml: shells, Node and ruff.
+# Install the test tools pinned in mise.toml: shell tools, Node, pnpm, ruff and Rust.
 setup:
     mise install
 

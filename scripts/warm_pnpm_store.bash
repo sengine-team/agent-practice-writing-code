@@ -8,7 +8,7 @@
 # marketplace/plugins/writing-typescript/tests/toolchains once with network
 # access into that same store, so the tests run instead of skipping. It is
 # safe to repeat: packages already in the store are reused. `just test` runs it
-# through `mise exec`, which supplies corepack. Lifecycle scripts
+# through `mise exec`, which supplies the pinned pnpm. Lifecycle scripts
 # are not run; the tests need only the downloaded packages.
 set -euo pipefail
 
@@ -31,7 +31,7 @@ for toolchain in "$toolchains"/*/; do
 	project="$work/$name"
 	mkdir -p -- "$project"
 	cp -- "$toolchain/package.json" "$toolchain/pnpm-lock.yaml" "$project/"
-	if ! (cd -- "$project" && corepack pnpm install --frozen-lockfile \
+	if ! (cd -- "$project" && pnpm install --frozen-lockfile \
 		--prefer-offline --ignore-scripts --store-dir "$store") \
 		>"$work/$name.log" 2>&1; then
 		printf 'warm_pnpm_store: toolchain %s failed to install:\n' "$name" >&2

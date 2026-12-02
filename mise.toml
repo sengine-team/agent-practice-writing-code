@@ -7,12 +7,16 @@
 
 [tools]
 bats = "1.14.0"
-# The TypeScript tests run pnpm through corepack, which node 25 and later no
-# longer bundle. Node 24.19.0 does, and the test toolchains declare it in engines.
-node = "24.19.0"
+# Node 25 and later no longer bundle corepack, so pnpm is pinned here and the
+# TypeScript tests call it directly. The test toolchains declare node in engines.
+node = "26.14.0"
+pnpm = "12.25.1"
 # The writing-python gate tests run ruff. 0.16.4 is the version the skill's
-# tool claims were measured with.
-ruff = "0.16.4"
+# tool claims were measured with; 0.17.6 is checked against them by the tests.
+ruff = "0.17.6"
+# The writing-rust tests run cargo through rustup, so each fixture's
+# rust-toolchain.toml (channel 1.100.1) and the MSRV test's +1.74.0 apply.
+rust = "1.100.1"
 shellcheck = "0.11.0"
 shellspec = "0.28.1"
 shfmt = "3.14.1"
