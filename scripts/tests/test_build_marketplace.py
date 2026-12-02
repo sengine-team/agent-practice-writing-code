@@ -159,7 +159,7 @@ def test_failed_build_leaves_previous_target_intact(
         _build(source, target)
     assert _version(target) == before
     assert (target / bm.BUILD_MARKER).is_file()
-    assert [p.name for p in tmp_path.iterdir()] == ["out", "src"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["out", "src"]
 
 
 def test_failed_first_build_leaves_nothing(source: Path, tmp_path: Path) -> None:
@@ -170,7 +170,7 @@ def test_failed_first_build_leaves_nothing(source: Path, tmp_path: Path) -> None
     with pytest.raises(ValueError):
         _build(source, target)
     assert not target.exists()
-    assert [p.name for p in tmp_path.iterdir()] == ["src"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["src"]
 
 
 def test_failed_swap_restores_previous_target(
@@ -191,7 +191,7 @@ def test_failed_swap_restores_previous_target(
         _build(source, target)
     monkeypatch.undo()
     assert _version(target) == before
-    assert [p.name for p in tmp_path.iterdir()] == ["out", "src"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["out", "src"]
 
 
 @pytest.mark.parametrize(
