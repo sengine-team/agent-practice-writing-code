@@ -27,14 +27,13 @@ if TYPE_CHECKING:
     from pathlib import Path
     from types import ModuleType
 
-_LANG = "writing-typescript".removeprefix("writing-")
+_LANG = "typescript"
 _SKILL = PLUGIN_DIR / "skills" / "writing-typescript"
 _GATE = _SKILL / "resolve_gate.sh"
 _DISCOVERY = _SKILL / "gate_discovery.py"
 _STOP = PLUGIN_DIR / "hooks" / "common" / "coarse_typecheck.sh"
 _LEDGER = PLUGIN_DIR / "hooks" / "common" / "ts_touch_ledger.py"
 
-_CONVENTIONS = f"{_LANG}-conventions.toml"
 _DEFAULTS_NOTE = "no project gate found; using defaults"
 _BASE_TOOLS = (
     "bash",
@@ -48,13 +47,6 @@ _BASE_TOOLS = (
     "make",
 )
 _STUB = '#!/bin/sh\necho "$0 $*" >> "${STUB_LOG:-/dev/null}"\nexit 0\n'
-
-_MAKE_FULL = "lint:\n\t@true\ntypecheck:\n\t@true\ntest:\n\t@true\n"
-_MISE_FULL = '[tasks]\nlint = "x"\ntypecheck = "x"\ntest = "x"\n'
-_TASK_FULL = (
-    "version: '3'\ntasks:\n  lint:\n    cmds: [x]\n  typecheck:\n    cmds: [x]\n"
-    "  test:\n    cmds: [x]\n"
-)
 
 
 def _discovery() -> ModuleType:
@@ -70,8 +62,32 @@ def _discovery() -> ModuleType:
 
 _PROFILE = _discovery().PROFILES[_LANG]
 _ROLES: tuple[str, ...] = _PROFILE.required_roles
+_CONVENTIONS = _PROFILE.conventions_file
 _ROLE = "typecheck" if "typecheck" in _ROLES else "lint"
 _NEEDS_TYPECHECK = "typecheck" in _ROLES
+# The shell plugins read `[<profile>.gate]` and name their roles syntax, lint and test.
+_IS_SHELL = _LANG in {"bash", "posix"}
+_GATE_TABLE = f"{_LANG}.gate" if _IS_SHELL else "gate"
+# A single gate recipe or script stands in for the set: typecheck, or test for the shells.
+_GATE_ROLE = "typecheck" if _NEEDS_TYPECHECK else "test"
+_SINGLE_GATE = _NEEDS_TYPECHECK or _IS_SHELL
+# A role no scripted case below provides, so a partial set must leave it unresolved.
+_UNSCRIPTED = next(
+    (role for role in _ROLES if role not in {"lint", "test"}), "typecheck"
+)
+_SHELL_SKIP = (
+    "the shell plugins read [<profile>.gate] and keep their own explicit-gate tests"
+)
+_MAKE_FULL = "".join(f"{role}:\n\t@true\n" for role in _ROLES)
+_MISE_FULL = "[tasks]\n" + "".join(f'{role} = "x"\n' for role in _ROLES)
+_TASK_FULL = "version: '3'\ntasks:\n" + "".join(
+    f"  {role}:\n    cmds: [x]\n" for role in _ROLES
+)
+_CI_LINES = (
+    ("shellcheck -x .", "bats -r tests", "shfmt -d .", "bats tests")
+    if _IS_SHELL
+    else ("ruff check .", "pytest -q", "mypy src", "uv run pytest")
+)
 
 
 def _bin(tmp_path: Path, *stubs: str) -> Path:
@@ -177,21 +193,27 @@ def _ok(result: subprocess.CompletedProcess[str]) -> str:
     return result.stdout
 
 
+def _ok_or_ask(result: subprocess.CompletedProcess[str]) -> str:
+    """Like `_ok`, but the shell plugins exit 2 when discovery ends in an `ask:` line."""
+    if _IS_SHELL and "ask:" in result.stdout:
+        assert result.returncode == 2, result.stderr
+        return result.stdout
+    return _ok(result)
+
+
 # --- rung 1: explicit declaration --------------------------------------------------------
 
 
 def _explicit_toml(**commands: str) -> str:
     body = "".join(f'{key} = "{value}"\n' for key, value in commands.items())
-    return f"[gate]\n{body}"
+    return f"[{_GATE_TABLE}]\n{body}"
 
 
 def test_explicit_commands_win_over_every_runner(tmp_path: Path) -> None:
     project = _project(
         tmp_path,
         {
-            _CONVENTIONS: _explicit_toml(
-                lint="./ci/lint", typecheck="./ci/types", test="./ci/test"
-            ),
+            _CONVENTIONS: _explicit_toml(**{role: f"./ci/{role}" for role in _ROLES}),
             "Makefile": _MAKE_FULL,
             "mise.toml": _MISE_FULL,
         },
@@ -200,10 +222,8 @@ def test_explicit_commands_win_over_every_runner(tmp_path: Path) -> None:
     out = _ok(_resolve(project, _bin(tmp_path, "mise")))
 
     assert _source(out) == "explicit"
-    assert _first(out, "lint") == "./ci/lint"
-    assert _first(out, "test") == "./ci/test"
-    if _NEEDS_TYPECHECK:
-        assert _first(out, "typecheck") == "./ci/types"
+    for role in _ROLES:
+        assert _first(out, role) == f"./ci/{role}"
     # Check the resolved commands, not the raw text: the temp path may contain "make" or "mise".
     for command in _commands(out):
         assert command.split()[0] not in {"make", "mise"}, command
@@ -217,16 +237,18 @@ def test_explicit_commands_may_be_declared_in_a_parent_up_to_the_git_root(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "repo"
-    (root / ".git").mkdir(parents=True)
+    root.mkdir()
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
     (root / _CONVENTIONS).write_text(
-        _explicit_toml(lint="./l", typecheck="./t", test="./x"), encoding="utf-8"
+        _explicit_toml(**{role: f"./{role}" for role in _ROLES}),
+        encoding="utf-8",
     )
     inner = root / "pkg"
     inner.mkdir()
 
     out = _ok(_resolve(inner, _bin(tmp_path)))
 
-    assert _first(out, "lint") == "./l"
+    assert _first(out, "lint") == "./lint"
 
 
 def test_malformed_conventions_block_available_make_gate(tmp_path: Path) -> None:
@@ -238,6 +260,7 @@ def test_malformed_conventions_block_available_make_gate(tmp_path: Path) -> None
         assert _CONVENTIONS in result.stderr
 
 
+@pytest.mark.skipif(_IS_SHELL, reason=_SHELL_SKIP)
 def test_named_justfile_executes_selected_recipe(tmp_path: Path) -> None:
     if shutil.which("just") is None:
         pytest.skip(
@@ -266,6 +289,7 @@ def test_named_justfile_executes_selected_recipe(tmp_path: Path) -> None:
     assert result.stdout.strip() == "selected"
 
 
+@pytest.mark.skipif(_IS_SHELL, reason=_SHELL_SKIP)
 def test_explicit_gate_missing_a_command_is_an_error(tmp_path: Path) -> None:
     project = _project(tmp_path, {_CONVENTIONS: _explicit_toml(lint="./l")})
 
@@ -275,6 +299,7 @@ def test_explicit_gate_missing_a_command_is_an_error(tmp_path: Path) -> None:
     assert "[gate] is incomplete" in result.stderr
 
 
+@pytest.mark.skipif(_IS_SHELL, reason=_SHELL_SKIP)
 def test_explicit_gate_may_not_mix_a_named_runner_with_commands(tmp_path: Path) -> None:
     if _LANG == "typescript":
         pytest.skip("typescript validates makefile and justfile keys in the shell")
@@ -292,6 +317,7 @@ def test_explicit_gate_may_not_mix_a_named_runner_with_commands(tmp_path: Path) 
     assert "cannot mix" in result.stderr
 
 
+@pytest.mark.skipif(_IS_SHELL, reason=_SHELL_SKIP)
 def test_explicit_makefile_must_define_the_full_set(tmp_path: Path) -> None:
     if _LANG == "typescript":
         pytest.skip("typescript validates makefile and justfile keys in the shell")
@@ -347,14 +373,15 @@ def test_mise_task_tables_are_read_from_every_config_name(
 
 def test_mise_file_tasks_use_their_name_without_extension(tmp_path: Path) -> None:
     project = _project(tmp_path)
-    _script(project, "mise-tasks/lint.sh")
-    _script(project, ".mise/tasks/typecheck")
+    _script(project, f"mise-tasks/{_ROLES[0]}.sh")
+    for role in _ROLES[1:-1]:
+        _script(project, f".mise/tasks/{role}")
     _script(project, "mise-tasks/test")
 
     out = _ok(_resolve(project, _bin(tmp_path, "mise")))
 
     assert _source(out) == "mise"
-    assert _first(out, "lint") == "mise run lint"
+    assert _first(out, _ROLES[0]) == f"mise run {_ROLES[0]}"
     assert _first(out, "test") == "mise run test"
 
 
@@ -374,6 +401,12 @@ def test_runner_without_its_executable_is_noted_and_skipped(tmp_path: Path) -> N
 
     out = _ok(_resolve(project, _bin(tmp_path, "task")))
 
+    if _IS_SHELL:
+        # A recognized shell gate stays authoritative even without its runner.
+        assert _source(out) == "mise"
+        note = next(n for n in _parsed(out)["note"] if "mise" in n)
+        assert "requires `mise`, which is not installed" in note
+        return
     assert _source(out) == "task"
     note = next(n for n in _parsed(out)["note"] if "mise" in n)
     assert "`mise` is not installed" in note
@@ -388,6 +421,10 @@ def test_runner_without_executable_and_no_fallback_runner_uses_defaults(
 
     out = _ok(_resolve(project, _bin(tmp_path)))
 
+    if _IS_SHELL:
+        assert any("requires `mise`" in n for n in _parsed(out)["note"])
+        assert _DEFAULTS_NOTE not in _parsed(out)["note"]
+        return
     assert "mise run" not in out
     assert any("`mise` is not installed" in n for n in _parsed(out)["note"])
     assert _DEFAULTS_NOTE in _parsed(out)["note"]
@@ -396,21 +433,24 @@ def test_runner_without_executable_and_no_fallback_runner_uses_defaults(
 def test_taskfile_skips_tasks_that_need_arguments_or_are_internal(
     tmp_path: Path,
 ) -> None:
+    internal = "".join(
+        f"  {role}:\n    internal: true\n    cmds: [x]\n" for role in _ROLES[1:-1]
+    )
     taskfile = (
-        "version: '3'\ntasks:\n  lint:\n    cmds: [x]\n  typecheck:\n    internal: true\n"
-        "    cmds: [x]\n  test:\n    requires:\n      vars: [AREA]\n    cmds: [x]\n"
+        f"version: '3'\ntasks:\n  {_ROLES[0]}:\n    cmds: [x]\n{internal}"
+        "  test:\n    requires:\n      vars: [AREA]\n    cmds: [x]\n"
     )
     project = _project(tmp_path, {"Taskfile.yaml": taskfile})
     _default_bins(project)
 
     out = _ok(_resolve(project, _bin(tmp_path, "task")))
 
-    assert "task lint" not in out
+    assert f"task {_ROLES[0]}" not in out
     assert _DEFAULTS_NOTE in _parsed(out)["note"]
 
 
 def test_taskfile_gate_task_stands_in_for_the_set(tmp_path: Path) -> None:
-    if not _NEEDS_TYPECHECK:
+    if not _SINGLE_GATE:
         pytest.skip("this plugin needs lint and test, not a single gate")
     project = _project(
         tmp_path, {"Taskfile.yml": "version: '3'\ntasks:\n  check:\n    cmds: [x]\n"}
@@ -418,7 +458,7 @@ def test_taskfile_gate_task_stands_in_for_the_set(tmp_path: Path) -> None:
 
     out = _ok(_resolve(project, _bin(tmp_path, "task")))
 
-    assert _first(out, "typecheck") == "task check"
+    assert _first(out, _GATE_ROLE) == "task check"
 
 
 @pytest.mark.skipif(_LANG != "python", reason="python runners only")
@@ -523,7 +563,7 @@ def test_typescript_runner_beats_package_scripts_and_scripts_beat_defaults(
 
 def test_one_clearly_named_script_per_role_is_used(tmp_path: Path) -> None:
     project = _project(tmp_path)
-    for role in ("lint", "typecheck", "test"):
+    for role in _ROLES:
         _script(project, f"scripts/{role}.sh")
 
     out = _ok(_resolve(project, _bin(tmp_path)))
@@ -535,7 +575,7 @@ def test_one_clearly_named_script_per_role_is_used(tmp_path: Path) -> None:
 
 
 def test_one_gate_script_stands_in_for_the_set(tmp_path: Path) -> None:
-    if not _NEEDS_TYPECHECK:
+    if not _SINGLE_GATE:
         pytest.skip("this plugin needs lint and test, not a single gate")
     project = _project(tmp_path)
     _script(project, "bin/check")
@@ -543,7 +583,7 @@ def test_one_gate_script_stands_in_for_the_set(tmp_path: Path) -> None:
     out = _ok(_resolve(project, _bin(tmp_path)))
 
     assert _source(out) == "script"
-    assert _first(out, "typecheck") == "./bin/check"
+    assert _first(out, _GATE_ROLE) == "./bin/check"
 
 
 def test_two_scripts_for_one_role_are_reported_and_nothing_is_guessed(
@@ -555,12 +595,11 @@ def test_two_scripts_for_one_role_are_reported_and_nothing_is_guessed(
     _script(project, "scripts/lint.sh")
     _default_bins(project)
 
-    out = _ok(_resolve(project, _bin(tmp_path)))
+    out = _ok_or_ask(_resolve(project, _bin(tmp_path)))
     found = _parsed(out)
 
-    assert "lint" not in found
-    assert "test" not in found
-    assert "typecheck" not in found
+    for role in {"lint", "test", _UNSCRIPTED}:
+        assert role not in found
     candidates = " ".join(found["candidate"])
     assert "./scripts/test.sh" in candidates
     assert "./tools/test" in candidates
@@ -575,10 +614,10 @@ def test_partial_script_set_is_ambiguous_too(tmp_path: Path) -> None:
     _script(project, "scripts/ci.sh")
     _default_bins(project)
 
-    found = _parsed(_ok(_resolve(project, _bin(tmp_path))))
+    found = _parsed(_ok_or_ask(_resolve(project, _bin(tmp_path))))
 
     assert "ask" in found
-    assert "typecheck" not in found
+    assert _UNSCRIPTED not in found
 
 
 def test_non_executable_and_unrelated_scripts_are_ignored(tmp_path: Path) -> None:
@@ -588,7 +627,7 @@ def test_non_executable_and_unrelated_scripts_are_ignored(tmp_path: Path) -> Non
     _script(project, "scripts/release.sh")
     _default_bins(project)
 
-    found = _parsed(_ok(_resolve(project, _bin(tmp_path))))
+    found = _parsed(_ok_or_ask(_resolve(project, _bin(tmp_path))))
 
     assert "ask" not in found
     assert _DEFAULTS_NOTE in found["note"]
@@ -597,34 +636,40 @@ def test_non_executable_and_unrelated_scripts_are_ignored(tmp_path: Path) -> Non
 def test_ci_steps_and_readme_commands_are_reported_but_defaults_still_print(
     tmp_path: Path,
 ) -> None:
+    ci_one, ci_two, ci_three, doc_run = _CI_LINES
     workflow = (
-        "jobs:\n  check:\n    steps:\n      - name: Lint things\n        run: ruff check .\n"
-        "      - uses: actions/checkout@v4\n      - run: |\n          pytest -q\n"
+        f"jobs:\n  check:\n    steps:\n      - name: Lint things\n        run: {ci_one}\n"
+        f"      - uses: actions/checkout@v4\n      - run: |\n          {ci_two}\n"
         "          touch EXECUTED\n"
     )
     project = _project(
         tmp_path,
         {
             ".github/workflows/ci.yml": workflow,
-            ".gitlab-ci.yml": "lint:\n  script:\n    - mypy src\n",
+            ".gitlab-ci.yml": f"lint:\n  script:\n    - {ci_three}\n",
             "README.md": "# App\n## Running the tests\nUse `make test` before a push.\n\n"
-            "    uv run pytest\n\n## License\nMIT, run `eslint` never.\n",
+            f"    {doc_run}\n\n## License\nMIT, run `eslint` never.\n",
         },
     )
     _default_bins(project)
 
-    out = _ok(_resolve(project, _bin(tmp_path)))
+    out = _ok_or_ask(_resolve(project, _bin(tmp_path)))
     found = _parsed(out)
     candidates = "\n".join(found["candidate"])
 
-    assert "ci: .github/workflows/ci.yml: ruff check ." in candidates
-    assert "ci: .github/workflows/ci.yml: pytest -q" in candidates
-    assert "ci: .gitlab-ci.yml: mypy src" in candidates
+    assert f"ci: .github/workflows/ci.yml: {ci_one}" in candidates
+    assert f"ci: .github/workflows/ci.yml: {ci_two}" in candidates
+    assert f"ci: .gitlab-ci.yml: {ci_three}" in candidates
     assert "doc: README.md under 'Running the tests': make test" in candidates
-    assert "doc: README.md under 'Running the tests': uv run pytest" in candidates
+    assert f"doc: README.md under 'Running the tests': {doc_run}" in candidates
     assert "eslint never" not in candidates
     assert "actions/checkout" not in candidates
-    assert _DEFAULTS_NOTE in found["note"]
+    if _IS_SHELL:
+        # The shell plugins ask the owner instead of printing defaults next to candidates.
+        assert "ask" in found
+        assert _DEFAULTS_NOTE not in found.get("note", [])
+    else:
+        assert _DEFAULTS_NOTE in found["note"]
     assert not (project / "EXECUTED").exists()
 
 
@@ -642,7 +687,7 @@ def test_nothing_found_says_so_and_prints_the_defaults(tmp_path: Path) -> None:
 
 def test_a_runner_beats_scripts(tmp_path: Path) -> None:
     project = _project(tmp_path, {"Makefile": _MAKE_FULL})
-    for role in ("lint", "typecheck", "test"):
+    for role in _ROLES:
         _script(project, f"scripts/{role}.sh")
 
     assert _first(_ok(_resolve(project, _bin(tmp_path))), "lint") == "make lint"
@@ -699,12 +744,19 @@ def _stop(
     )
 
 
+_STOP_RUNS_RESOLVER = pytest.mark.skipif(
+    _IS_SHELL,
+    reason="the shell stop hook runs only the read-only static backstop, never a discovered gate",
+)
+
+
 def _failing_tool(bin_dir: Path, name: str) -> None:
     tool = bin_dir / name
     tool.write_text("#!/bin/sh\necho CHECK_FAILED\nexit 1\n", encoding="utf-8")
     tool.chmod(0o755)
 
 
+@_STOP_RUNS_RESOLVER
 @pytest.mark.parametrize("runner", ["mise run", "task", "nox -s", "poe", "pdm run"])
 def test_hook_runs_a_discovered_runner_when_its_executable_is_installed(
     tmp_path: Path, runner: str
@@ -720,6 +772,7 @@ def test_hook_runs_a_discovered_runner_when_its_executable_is_installed(
     assert f"{runner} {_ROLE}" in result.stdout
 
 
+@_STOP_RUNS_RESOLVER
 def test_hook_is_silent_when_the_runner_executable_is_missing(tmp_path: Path) -> None:
     bin_dir = _bin(tmp_path)
     root = tmp_path / "repo"
@@ -728,6 +781,7 @@ def test_hook_is_silent_when_the_runner_executable_is_missing(tmp_path: Path) ->
     assert _stop(tmp_path, printed, bin_dir=bin_dir).stdout == ""
 
 
+@_STOP_RUNS_RESOLVER
 def test_hook_is_silent_when_discovery_printed_only_candidates(tmp_path: Path) -> None:
     bin_dir = _bin(tmp_path)
     root = tmp_path / "repo"
@@ -739,6 +793,7 @@ def test_hook_is_silent_when_discovery_printed_only_candidates(tmp_path: Path) -
     assert _stop(tmp_path, printed, bin_dir=bin_dir).stdout == ""
 
 
+@_STOP_RUNS_RESOLVER
 def test_hook_runs_a_repo_script_by_relative_path(tmp_path: Path) -> None:
     bin_dir = _bin(tmp_path)
     repo = tmp_path / "repo"
@@ -812,7 +867,7 @@ def test_cpp_render_prints_format_before_lint_before_test() -> None:
 
 
 def test_justfile_skip_note_lists_a_fmt_recipe(tmp_path: Path) -> None:
-    if _NEEDS_TYPECHECK:
+    if _NEEDS_TYPECHECK or _IS_SHELL:
         pytest.skip("this plugin lists its typecheck and gate recipes instead")
     project = _project(
         tmp_path,

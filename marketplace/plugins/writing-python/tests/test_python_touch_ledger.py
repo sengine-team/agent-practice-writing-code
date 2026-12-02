@@ -26,6 +26,40 @@ _LEDGER = PLUGIN_DIR / "hooks" / "common" / "python_touch_ledger.py"
 # several source extensions exercises all of them and a plugin with one
 # simply runs once.
 _SOURCE_SUFFIXES = sorted({".py"})
+# The shell plugins record a touch only for a file their classifier owns, and reject an
+# event that names no file. Their rendering sets a predicate; the others leave it empty,
+# and a touch there may name any source suffix or no file at all.
+_HAS_PREDICATE = bool("")
+_OWNED_BODIES = {
+    "bash": "#!/bin/bash\nset -euo pipefail\n",
+    "posix": "#!/bin/sh\nset -eu\n",
+}
+_OWNED_BODY = _OWNED_BODIES.get("python", "")
+
+
+def _owned_file(repo: Path) -> Path:
+    """A source file this plugin's classifier owns, created inside *repo* on first use."""
+    path = repo / f"owned{_SOURCE_SUFFIXES[0]}"
+    if not path.exists():
+        path.write_text(_OWNED_BODY, encoding="utf-8")
+    return path
+
+
+def _payload(repo: Path, event: object, *, names_file: bool = True) -> object:
+    """The hook payload; a predicate plugin needs it to name an owned file to record."""
+    payload: object = {} if event is None else event
+    if _HAS_PREDICATE and names_file and isinstance(payload, dict):
+        if "tool_input" not in payload:
+            payload = {
+                **payload,
+                "tool_input": {"file_path": str(_owned_file(repo))},
+            }
+    return payload
+
+
+def _expected_touch(repo: Path) -> str:
+    """What `consume` prints after a record whose event named no file of its own."""
+    return str(_owned_file(repo).resolve() if _HAS_PREDICATE else repo.resolve())
 
 
 def _run(
@@ -36,6 +70,7 @@ def _run(
     host: str = "claude",
     event: object = None,
     extra_env: dict[str, str] | None = None,
+    names_file: bool = True,
 ) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.update(
@@ -46,7 +81,7 @@ def _run(
     )
     if extra_env:
         env.update(extra_env)
-    payload: object = {} if event is None else event
+    payload = _payload(repo, event, names_file=names_file)
     return subprocess.run(
         ["python3", str(_LEDGER), operation, str(repo)],
         input=json.dumps(payload),
@@ -225,14 +260,15 @@ def test_unavailable_host_data_falls_back_to_runtime_dir(tmp_path: Path) -> None
 
     result = subprocess.run(
         ["python3", str(_LEDGER), "record", str(repo)],
-        input=json.dumps({"session_id": "fallback"}),
+        input=json.dumps(_payload(repo, {"session_id": "fallback"})),
         capture_output=True,
         text=True,
         env=env,
     )
 
     assert result.returncode == 0
-    assert len(list((runtime / "writing-python" / "python-touches").iterdir())) == 1
+    own_state = runtime / "writing-python" / "python-touches"
+    assert len(list(own_state.iterdir())) == 1
 
 
 def _record_with_discovery_env(
@@ -263,8 +299,9 @@ def _run_with_discovery_env(
     }
     env.update(environment)
     env["WRITING_PYTHON_HOOK_HOST"] = host
-    event = (
-        {"sessionId": "discovery"} if host == "grok" else {"session_id": "discovery"}
+    event = _payload(
+        repo,
+        {"sessionId": "discovery"} if host == "grok" else {"session_id": "discovery"},
     )
     return subprocess.run(
         ["python3", str(_LEDGER), operation, str(repo)],
@@ -1031,7 +1068,7 @@ def test_consume_prints_the_recorded_touch_path(tmp_path: Path, suffix: str) -> 
     state = tmp_path / "state"
     (repo / "pkg").mkdir(parents=True)
     touched = repo / "pkg" / f"edited{suffix}"
-    touched.write_text("", encoding="utf-8")
+    touched.write_text(_OWNED_BODY, encoding="utf-8")
     event = _touch_event("touch-path", touched)
 
     assert _run("record", repo, state, event=event).returncode == 0
@@ -1047,9 +1084,15 @@ def test_consume_prints_the_repo_when_the_event_names_no_file(tmp_path: Path) ->
     repo.mkdir()
     event = {"session_id": "no-file"}
 
-    assert _run("record", repo, state, event=event).returncode == 0
-    consumed = _run("consume", repo, state, event=event)
+    recorded = _run("record", repo, state, event=event, names_file=False)
+    consumed = _run("consume", repo, state, event=event, names_file=False)
 
+    if _HAS_PREDICATE:
+        # A predicate ledger records only a named, owned file.
+        assert recorded.returncode != 0
+        assert consumed.returncode != 0
+        return
+    assert recorded.returncode == 0
     assert consumed.returncode == 0, consumed.stderr
     assert consumed.stdout.strip() == str(repo.resolve())
 
@@ -1066,12 +1109,20 @@ def test_an_ineligible_touch_path_falls_back_to_the_repo(
     state = tmp_path / "state"
     repo.mkdir()
     candidate = (tmp_path if name.startswith("outside") else repo) / name
-    candidate.write_text("", encoding="utf-8")
+    # A shebang alone would make a shell plugin own the file, whatever its name.
+    candidate.write_text(
+        "" if name == "unrelated.txt" else _OWNED_BODY, encoding="utf-8"
+    )
     event = _touch_event("ineligible", candidate)
 
-    assert _run("record", repo, state, event=event).returncode == 0
+    recorded = _run("record", repo, state, event=event)
     consumed = _run("consume", repo, state, event=event)
 
+    if _HAS_PREDICATE:
+        # A predicate ledger keeps no record for a file it does not own.
+        assert consumed.returncode != 0
+        return
+    assert recorded.returncode == 0
     assert consumed.returncode == 0, consumed.stderr
     assert consumed.stdout.strip() == str(repo.resolve())
 
@@ -1107,7 +1158,7 @@ def test_a_pre_upgrade_two_field_marker_fails_closed(tmp_path: Path) -> None:
     assert _run("record", repo, state, event=event, extra_env=env).returncode == 0
     recovered = _run("consume", repo, state, event=event, extra_env=env)
     assert recovered.returncode == 0, recovered.stderr
-    assert recovered.stdout.strip() == str(repo.resolve())
+    assert recovered.stdout.strip() == _expected_touch(repo)
 
 
 def test_a_pre_upgrade_two_field_marker_ages_out_on_the_ttl(tmp_path: Path) -> None:

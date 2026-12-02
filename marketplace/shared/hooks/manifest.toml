@@ -3,6 +3,7 @@
 
 [plugins.writing-python]
 NAME = "writing-python"
+PROFILE = "python"
 DEBUG_FILE = "sample.py"
 ENV = "WRITING_PYTHON"
 IP = "WP"
@@ -21,6 +22,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-rust]
 NAME = "writing-rust"
+PROFILE = "rust"
 DEBUG_FILE = "sample.rs"
 ENV = "WRITING_RUST"
 IP = "WR"
@@ -39,6 +41,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-cpp]
 NAME = "writing-cpp"
+PROFILE = "cpp"
 DEBUG_FILE = "sample.cpp"
 ENV = "WRITING_CPP"
 IP = "WC"
@@ -57,6 +60,7 @@ print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md
 
 [plugins.writing-typescript]
 NAME = "writing-typescript"
+PROFILE = "typescript"
 DEBUG_FILE = "sample.ts"
 ENV = "WRITING_TYPESCRIPT"
 IP = "WT"
@@ -75,6 +79,7 @@ print("is not guaranteed. The advisory hook never fixes files.")'''
 
 [plugins.writing-bash]
 NAME = "writing-bash"
+PROFILE = "bash"
 DEBUG_FILE = "sample.bash"
 ENV = "WRITING_BASH"
 IP = "WB"
@@ -91,6 +96,7 @@ GROK_NOTE = 'print("Note: Grok model injection is not guaranteed; hooks never sa
 
 [plugins.writing-posix-shell]
 NAME = "writing-posix-shell"
+PROFILE = "posix"
 DEBUG_FILE = "sample.sh"
 ENV = "WRITING_POSIX_SHELL"
 IP = "WPS"
@@ -228,8 +234,9 @@ writing-bash = "hooks/common/bash_touch_ledger.py"
 writing-posix-shell = "hooks/common/posix_shell_touch_ledger.py"
 
 # The ledger test suite follows its implementation into the template: one
-# ledger rendered three ways deserves one test suite rendered three ways.
-# Test modules are collected by pytest, never executed, so 0644 like the
+# ledger rendered six ways deserves one test suite rendered six ways. The shell
+# plugins render theirs beside their own test_*_touch_ledger.py, which covers the
+# shell-only predicate and dialect cases. Test modules are collected by pytest, never executed, so 0644 like the
 # ledgers themselves.
 [[files]]
 template = "touch_ledger_tests.py.tmpl"
@@ -239,6 +246,8 @@ writing-python = "tests/test_python_touch_ledger.py"
 writing-rust = "tests/test_rust_touch_ledger.py"
 writing-cpp = "tests/test_cpp_touch_ledger.py"
 writing-typescript = "tests/test_ts_touch_ledger.py"
+writing-bash = "tests/test_bash_touch_ledger_shared.py"
+writing-posix-shell = "tests/test_posix_shell_touch_ledger_shared.py"
 
 # Read by `python3 "$helper"` from each resolve_gate.sh, never executed
 # directly, so 0644 like the ledgers.
@@ -361,7 +370,8 @@ writing-typescript = "skills/writing-typescript/gate_cmake_presets.py"
 writing-bash = "skills/writing-bash/gate_cmake_presets.py"
 writing-posix-shell = "skills/writing-posix-shell/gate_cmake_presets.py"
 
-# The gate ladder tests, one rendering per plugin.
+# The gate ladder tests, one rendering per plugin. The shell plugins render theirs beside their own
+# test_gate_discovery.py and skip the cases whose behavior they do not share.
 [[files]]
 template = "gate_discovery_tests.py.tmpl"
 mode = 0o644
@@ -370,6 +380,17 @@ writing-python = "tests/test_gate_discovery.py"
 writing-rust = "tests/test_gate_discovery.py"
 writing-cpp = "tests/test_gate_discovery.py"
 writing-typescript = "tests/test_gate_discovery.py"
+writing-bash = "tests/test_gate_discovery_shared.py"
+writing-posix-shell = "tests/test_gate_discovery_shared.py"
+
+# Installer smoke tests for the two shell plugins, whose installers no other suite runs. The
+# other four plugins test theirs in test_hooks_codex_adapter.py and test_hooks_grok_adapter.py.
+[[files]]
+template = "hook_installer_tests.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "tests/test_hooks_installers.py"
+writing-posix-shell = "tests/test_hooks_installers.py"
 
 # Static classification is shared as source but rendered into each independently
 # installable shell plugin so neither needs its sibling at runtime.
