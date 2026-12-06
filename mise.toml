@@ -1,5 +1,7 @@
-# `just test` runs the repository's test suite
-# through `mise exec`, so these are on PATH without shell activation.
+# `just setup` installs these. `just test` and `just pytest` run
+# scripts/test_tools.bash, which installs any that are missing and puts their
+# folders first on PATH, so no shell activation is needed. It does not use
+# `mise exec`, which could let a system node in /usr/bin win.
 # scripts/provision_shell_tools.bash links the shell tools into
 # .superpowers/shell-tools/bin, the folder the writing-bash and
 # writing-posix-shell tests search with a restricted PATH. Bash 4.4 is declared

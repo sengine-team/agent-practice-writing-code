@@ -23,13 +23,35 @@ if ! command -v mise >/dev/null 2>&1; then
 fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd -- "$root"
-# Put the pinned tools' own folders first on PATH. mise exec is not used: it
-# keeps an inherited PATH order, so a system node in /usr/bin could win, and it
-# may put mise's shims folder ahead of /usr/bin, where a shim for a tool pinned
-# only in another mise environment fails.
+# Put the pinned tools' own folders first on PATH, and mise's shims folder
+# last. mise exec is not used: it keeps an inherited PATH order, so a system
+# node in /usr/bin could win. mise makes a shim for every tool it has
+# installed, including the conda Bash 4.4 that provision_shell_tools.bash
+# installs, and with mise 2026.12.2 that bash shim fails with "No version is
+# set for shim: bash" in the tests that run bash with a trimmed environment.
+# Tools that only a shim provides, such as uv in a shell without mise
+# activated, still resolve from the end of PATH.
 mise install --quiet
 bins=$(mise bin-paths)
-PATH=$(paste -sd: <<<"$bins"):$PATH
+data=${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}
+shims=${data%/}/shims
+kept=()
+had_shims=false
+IFS=: read -r -a entries <<<"$PATH"
+for entry in "${entries[@]}"; do
+  if [[ $entry == "$shims" ]]; then
+    had_shims=true
+  else
+    kept+=("$entry")
+  fi
+done
+if [[ $had_shims == true ]]; then
+  kept+=("$shims")
+fi
+PATH=$(paste -sd: <<<"$bins"):$(
+  IFS=:
+  printf '%s' "${kept[*]}"
+)
 export PATH
 export WRITING_TYPESCRIPT_PNPM_STORE=${WRITING_TYPESCRIPT_PNPM_STORE:-$root/.pnpm-store/writing-typescript}
 
