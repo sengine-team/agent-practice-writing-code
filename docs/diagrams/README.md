@@ -2,7 +2,7 @@
 kind: architecture
 status: built
 created: 2026-12-01
-last_verified: 2026-12-01
+last_verified: 2026-12-06
 ---
 
 # Diagrams of the Writing Code plugins
@@ -42,7 +42,7 @@ PlantUML activity, sequence, state, deployment and component diagrams.
 | [hooks-grok.svg](hooks-grok.svg) | Sequence | The same question for a Grok edit | `hooks/grok/writing-python-gate.json`, `grok_post_edit.sh.tmpl`, `grok_coarse.sh.tmpl`, `hook_lib.sh.tmpl`, `install_grok_hooks.sh.tmpl` |
 | [touch-ledger.svg](touch-ledger.svg) | State | When does an edit record exist, and what removes it? | `marketplace/shared/hooks/touch_ledger.py.tmpl`, its callers in `hook_lib.sh.tmpl` |
 | [gate-discovery.svg](gate-discovery.svg) | Activity | Which commands will the resolver print for a project, and why those? | `gate_discovery.py.tmpl` and its rendered modules, including `partial_note` in `gate_runners.py.tmpl`, `resolve_gate.sh` |
-| [contributor-loop.svg](contributor-loop.svg) | Activity | What does a contributor run after a change, and where do they go back? | `justfile`, `scripts/render_hooks.py`, `scripts/build_agent_hash_registry.py` |
+| [contributor-loop.svg](contributor-loop.svg) | Activity | What does a contributor run after a change, and where do they go back? | `justfile`, `mise.toml`, `scripts/test_tools.bash`, `scripts/render_hooks.py`, `scripts/build_agent_hash_registry.py` |
 | [build-pipeline.svg](build-pipeline.svg) | Activity | What does `just check` run, in what order, and where does it stop? | `justfile`, `scripts/render_hooks.py --check`, `scripts/build_marketplace.py`, `scripts/build_agent_hash_registry.py --check`, `scripts/validate_marketplace.py` |
 | [module-map.svg](module-map.svg) | Component map | As Agent Practice Sprawl sees the repo, which module owns which code, and what depends on what? | `agent-practice-sprawl.toml` modules and `[growth] generated`, `marketplace/shared/hooks/manifest.toml`, the `source` and import lines in the hook bodies, `resolve_gate.sh` and `scripts/` |
 

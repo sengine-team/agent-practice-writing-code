@@ -3,7 +3,10 @@
 ' Sources:
 '   justfile: hooks (render_hooks.py), hooks-check (render_hooks.py --check), check (hooks-check, build,
 '     build_agent_hash_registry.py --check, validate_marketplace.py, docs, agent-practice-sprawl),
-'     test (test_tools.bash, components.py --run-tests, pytest scripts/tests)
+'     test (test_tools.bash, components.py --run-tests, pytest scripts/tests), setup (mise install)
+'   scripts/test_tools.bash: mise install, pinned tool folders first on PATH, shell tools linked,
+'     offline pnpm store warmed, then the test command
+'   README.md: with mise and uv installed, run just setup once
 '   CLAUDE.md: edit the template, never a file headed "# GENERATED FILE. Do not edit."
 '   docs/architecture/shared-hook-layer.md: rendered files are committed
 '   scripts/build_agent_hash_registry.py: --write merges digests into release/agent-hashes.json;
@@ -12,6 +15,8 @@
 title The contributor loop: from an edit to a commit
 
 start
+:Once per machine: just setup
+(mise install for the test tools pinned in mise.toml);
 repeat
   if (What did you change?) then (shared hook plumbing)
     :Edit the template in marketplace/shared/hooks/
@@ -40,8 +45,9 @@ repeat
   if (just check passed?) then (yes)
     :just test (about 12 minutes);
     note right
-      Every plugin's suite from components.toml,
-      then the scripts/tests suite
+      test_tools.bash first puts the pinned tools
+      on PATH, then every plugin's suite from
+      components.toml, then the scripts/tests suite
     end note
   else (no)
   endif

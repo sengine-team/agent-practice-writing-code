@@ -2,7 +2,7 @@
 kind: architecture
 status: built
 created: 2026-12-01
-last_verified: 2026-12-01
+last_verified: 2026-12-06
 ---
 
 # How the Writing Code plugins fit together
@@ -287,9 +287,12 @@ digest that a fresh walk of git history finds; `--write` adds it.
 
 ### Tests run per plugin from the registry
 
-`just test` prepares the pinned test tools with mise, then runs each plugin's test command from
-`components.toml`. It runs through `scripts/with-build-scratch`, which gives the run a private
-`TMPDIR` under `BUILD_SCRATCH_ROOT` when `.env.just` sets it; `just clean` removes finished runs. Each plugin's `tests/run.bash` runs pytest through `uvx`. The suites cover the
+`just setup` installs the test tools pinned in `mise.toml` once per machine. `just test` then runs
+`scripts/test_tools.bash`, which installs any pinned tool still missing, puts the pinned tools'
+folders first on `PATH` and mise's shims folder last, links the shell tools and fills the offline pnpm store. It then runs each
+plugin's test command from `components.toml`. It runs through `scripts/with-build-scratch`, which
+gives the run a private `TMPDIR` under `BUILD_SCRATCH_ROOT` when `.env.just` sets it; `just clean`
+removes finished runs. Each plugin's `tests/run.bash` runs pytest through `uvx`. The suites cover the
 skill text, manifests, agents, gate discovery and each host's hook behavior. They read the
 committed hook files straight from the source tree, which is one reason the generated files are
 committed.
@@ -335,4 +338,6 @@ modules.](../diagrams/module-map.svg)
   `gate_discovery.py.tmpl`, `gate_runners.py.tmpl`, `scripts/build_marketplace.py`,
   `scripts/build_agent_hash_registry.py`, `scripts/marketplace_validation/claude_hooks.py`,
   `agent-practice-sprawl.toml` and the `just agent-practice-sprawl --format json` module sizes.
+- Rechecked on 2026-12-06 after `just setup` and the mise pins took effect: `justfile`,
+  `mise.toml` and `scripts/test_tools.bash`.
 - Diagrams: [docs/diagrams/README.md](../diagrams/README.md).

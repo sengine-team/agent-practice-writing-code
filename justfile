@@ -10,6 +10,7 @@ default:
 setup:
     mise install
 
+# Build the four marketplaces into dist/: Claude and Codex, each in local and repo mode.
 build:
     python3 scripts/build_marketplace.py --host claude --mode local
     python3 scripts/build_marketplace.py --host codex --mode local
@@ -41,6 +42,7 @@ test:
     scripts/with-build-scratch uvx --with pytest-timeout pytest scripts/tests -q
 
 # agent-practice-builds: pytest
+[doc("Run pytest on part of the tests with the pinned tools and a private scratch TMPDIR.")]
 pytest *args:
     scripts/with-build-scratch bash scripts/test_tools.bash 'just pytest' uvx --with pytest-timeout pytest "$@"
 
@@ -48,6 +50,7 @@ pytest *args:
 clean:
     scripts/clean-build-scratch agent-practice-writing-code
 
+# Render the shared hook templates into every plugin.
 hooks:
     python3 scripts/render_hooks.py
 
