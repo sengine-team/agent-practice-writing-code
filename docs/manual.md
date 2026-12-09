@@ -116,7 +116,7 @@ the sample file for your language before you write one.
 
 Agent Practice Builds can help you write shared recipes for contributors, CI, and coding agents.
 Writing Code discovers those recipes, so it also works with an existing compatible `justfile`.
-[Agent Practice Builds manual](https://github.com/sengine-team/agent-practice-builds/blob/main/docs/manual.md)
+[Agent Practice Builds manual](https://github.com/sengine-team/agent-practice-builds/blob/master/docs/manual.md)
 
 ## Turn on the hooks for early feedback
 

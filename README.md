@@ -126,8 +126,8 @@ one, the skill marks the review incomplete. The companion projects cover other p
 
 | If you need to… | Use |
 | --- | --- |
-| Give agents, contributors, and CI the same build and test commands | Agent Practice Builds helps you define shared `just` recipes. Writing Code can discover compatible recipes in that `justfile`. [Agent Practice Builds manual](https://github.com/sengine-team/agent-practice-builds/blob/main/docs/manual.md) |
-| Decide how a user flow, interface, or module should work | Agent Practice Architecture helps you design and verify it. Writing Code supplies language checks for the implementation. [Agent Practice Architecture guide](https://github.com/sengine-team/agent-practice-architecture/blob/main/README.md) |
+| Give agents, contributors, and CI the same build and test commands | Agent Practice Builds helps you define shared `just` recipes. Writing Code can discover compatible recipes in that `justfile`. [Agent Practice Builds manual](https://github.com/sengine-team/agent-practice-builds/blob/master/docs/manual.md) |
+| Decide how a user flow, interface, or module should work | Agent Practice Architecture helps you design and verify it. Writing Code supplies language checks for the implementation. [Agent Practice Architecture guide](https://github.com/sengine-team/agent-practice-architecture/blob/master/README.md) |
 | Search project docs and check their links and status | Agent Practice Docs provides the Markdown index and checks. [Agent Practice Docs manual](https://github.com/sengine-team/agent-practice-docs/blob/master/docs/user-manual.md) |
 | Track code growth or enforce module boundaries | Agent Practice Sprawl checks size, complexity, duplication, and imports across modules. [Agent Practice Sprawl usage](https://github.com/sengine-team/agent-practice-sprawl/blob/master/docs/usage.md) |
 | Draw a flow, dependency, or design decision | Agent Practice Diagramming provides PlantUML skills for discussion and documentation. [Agent Practice Diagramming guide](https://github.com/sengine-team/agent-practice-diagramming) |
