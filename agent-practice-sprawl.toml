@@ -152,7 +152,7 @@ name = "shared-gate"
 paths = ["marketplace/plugins/writing-python/skills/writing-python/gate_*.py", "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py"]
 budget_lines = 1734
 reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
-owns = ""
+owns = "Shared gate discovery, runner parsing, CMake preset inspection and justfile recipe helpers rendered into all six plugins (measured once in writing-python)"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -161,7 +161,7 @@ name = "shared-hooks"
 paths = ["marketplace/plugins/writing-python/hooks/codex/install_codex_hooks.sh", "marketplace/plugins/writing-python/hooks/grok/install_grok_hooks.sh", "marketplace/plugins/writing-python/hooks/common/codex_*.sh", "marketplace/plugins/writing-python/hooks/common/grok_*.sh", "marketplace/plugins/writing-python/hooks/common/hook_*.sh", "marketplace/plugins/writing-python/hooks/common/opt_in.sh", "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py"]
 budget_lines = 1797
 reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
-owns = ""
+owns = "Shared hook library, debug switch, opt-in check, touch ledger and Codex/Grok hook adapters and installers rendered into all six plugins (measured once in writing-python)"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -170,7 +170,7 @@ name = "shared-shell"
 paths = ["marketplace/plugins/writing-bash/hooks/common/bash_hooks.py", "marketplace/plugins/writing-bash/hooks/common/file_predicate.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py"]
 budget_lines = 1088
 reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
-owns = ""
+owns = "Shared Python hook plumbing, file dialect predicates and shell gate helpers rendered into writing-bash and writing-posix-shell (measured once in writing-bash)"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -179,7 +179,7 @@ name = "writing-bash-hooks"
 paths = ["marketplace/plugins/writing-bash/hooks/**"]
 budget_lines = 55
 reason = "Set 2026-12-01: the same-day cut to 41 left no room for explicit hook status handling (47 lines). Still far below the 1577 set at init. Owner to review."
-owns = ""
+owns = "Bash-specific post-edit, end-of-turn and config-detection hook bodies for the writing-bash plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -188,7 +188,7 @@ name = "writing-bash-skills"
 paths = ["marketplace/plugins/writing-bash/skills/**"]
 budget_lines = 375
 reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
-owns = ""
+owns = "Bash gate resolver and bash_gate.py check runner for the writing-bash plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -197,7 +197,7 @@ name = "writing-cpp-hooks"
 paths = ["marketplace/plugins/writing-cpp/hooks/**"]
 budget_lines = 1830
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "C++-specific post-edit, end-of-turn and config-detection hook bodies for the writing-cpp plugin"
 capabilities = []
 consumers = []
 
@@ -206,7 +206,7 @@ name = "writing-cpp-skills"
 paths = ["marketplace/plugins/writing-cpp/skills/**"]
 budget_lines = 3073
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "C++ gate resolver, compile-database and clang-tidy helpers, suppression checker and cpp_gate.py runner for the writing-cpp plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -215,7 +215,7 @@ name = "writing-posix-shell-hooks"
 paths = ["marketplace/plugins/writing-posix-shell/hooks/**"]
 budget_lines = 1577
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "POSIX-shell-specific post-edit, end-of-turn and config-detection hook bodies for the writing-posix-shell plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -224,7 +224,7 @@ name = "writing-posix-shell-skills"
 paths = ["marketplace/plugins/writing-posix-shell/skills/**"]
 budget_lines = 2763
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "POSIX shell gate resolver and posix_gate.py check runner for the writing-posix-shell plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -233,7 +233,7 @@ name = "writing-python-hooks"
 paths = ["marketplace/plugins/writing-python/hooks/**"]
 budget_lines = 239
 reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
-owns = ""
+owns = "Python-specific post-edit, end-of-turn typecheck and Ruff config-detection hook bodies for the writing-python plugin"
 capabilities = []
 consumers = []
 
@@ -242,7 +242,7 @@ name = "writing-python-skills"
 paths = ["marketplace/plugins/writing-python/skills/**"]
 budget_lines = 249
 reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
-owns = ""
+owns = "Python gate resolver (resolve_gate.sh) for the writing-python plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -251,7 +251,7 @@ name = "writing-rust-hooks"
 paths = ["marketplace/plugins/writing-rust/hooks/**"]
 budget_lines = 1752
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "Rust-specific post-edit, end-of-turn check and Cargo config-detection hook bodies for the writing-rust plugin"
 capabilities = []
 consumers = []
 
@@ -260,7 +260,7 @@ name = "writing-rust-skills"
 paths = ["marketplace/plugins/writing-rust/skills/**"]
 budget_lines = 1960
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "Rust gate resolver (resolve_gate.sh) for the writing-rust plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -269,7 +269,7 @@ name = "writing-typescript-hooks"
 paths = ["marketplace/plugins/writing-typescript/hooks/**"]
 budget_lines = 1552
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "TypeScript-specific post-edit, end-of-turn typecheck and TypeScript config-detection hook bodies for the writing-typescript plugin"
 capabilities = []
 consumers = []
 
@@ -278,7 +278,7 @@ name = "writing-typescript-skills"
 paths = ["marketplace/plugins/writing-typescript/skills/**"]
 budget_lines = 1813
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
-owns = ""
+owns = "TypeScript gate resolver (resolve_gate.sh) and baseline ESLint configuration for the writing-typescript plugin"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -287,7 +287,7 @@ name = "scripts-build"
 paths = ["scripts/build_marketplace.py", "scripts/build_agent_hash_registry.py", "scripts/agent_hash_registry_parse.py", "scripts/components.py", "scripts/json_io.py", "scripts/*.bash"]
 budget_lines = 923
 reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
-owns = ""
+owns = "Building Claude and Codex marketplaces, maintaining the Codex agent hash registry, loading components.toml and provisioning test tools"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -296,7 +296,7 @@ name = "scripts-render"
 paths = ["scripts/render_hooks.py", "scripts/render_manifest.py", "scripts/render_check.py"]
 budget_lines = 350
 reason = "Set 2026-12-01: splitting render_hooks.py into render, manifest and check modules for file complexity added import lines (304). Owner to review."
-owns = ""
+owns = "Rendering marketplace/shared/hooks templates from manifest.toml into every language plugin and checking rendered outputs for drift"
 capabilities = ["subprocess"]
 consumers = []
 
@@ -305,7 +305,7 @@ name = "scripts-validate"
 paths = ["scripts/validate_marketplace.py", "scripts/marketplace_validation/**"]
 budget_lines = 940
 reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
-owns = ""
+owns = "Validating built Claude and Codex marketplaces, plugin manifests and hook definitions under dist/"
 capabilities = ["subprocess"]
 consumers = []
 
