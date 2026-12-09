@@ -18,8 +18,8 @@ set -euo pipefail
 label=${1:?usage: test_tools.bash LABEL [COMMAND [ARG...]]}
 shift
 if ! command -v mise >/dev/null 2>&1; then
-  printf '%s needs mise\n' "$label" >&2
-  exit 1
+	printf '%s needs mise\n' "$label" >&2
+	exit 1
 fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd -- "$root"
@@ -39,18 +39,18 @@ kept=()
 had_shims=false
 IFS=: read -r -a entries <<<"$PATH"
 for entry in "${entries[@]}"; do
-  if [[ $entry == "$shims" ]]; then
-    had_shims=true
-  else
-    kept+=("$entry")
-  fi
+	if [[ $entry == "$shims" ]]; then
+		had_shims=true
+	else
+		kept+=("$entry")
+	fi
 done
 if [[ $had_shims == true ]]; then
-  kept+=("$shims")
+	kept+=("$shims")
 fi
 PATH=$(paste -sd: <<<"$bins"):$(
-  IFS=:
-  printf '%s' "${kept[*]}"
+	IFS=:
+	printf '%s' "${kept[*]}"
 )
 export PATH
 export WRITING_TYPESCRIPT_PNPM_STORE=${WRITING_TYPESCRIPT_PNPM_STORE:-$root/.pnpm-store/writing-typescript}
@@ -58,6 +58,6 @@ export WRITING_TYPESCRIPT_PNPM_STORE=${WRITING_TYPESCRIPT_PNPM_STORE:-$root/.pnp
 bash scripts/provision_shell_tools.bash
 bash scripts/warm_pnpm_store.bash
 if (($# > 0)); then
-  export AGENT_PLUGINS_TEST_TOOLS=1
-  exec "$@"
+	export AGENT_PLUGINS_TEST_TOOLS=1
+	exec "$@"
 fi
