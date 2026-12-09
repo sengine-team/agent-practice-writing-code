@@ -19,7 +19,7 @@ from .hook_pins import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from .common import JsonObject
+    from .common import JsonObject, JsonValue
 
 
 def validate_codex_hooks(
@@ -54,7 +54,7 @@ def validate_codex_hooks(
 
 
 def _validate_hook_handler(
-    handler: object, where: str, plugin_root: Path, errors: list[str]
+    handler: JsonValue, where: str, plugin_root: Path, errors: list[str]
 ) -> None:
     if not isinstance(handler, dict):
         errors.append(f"{where} handler must be an object")
@@ -71,7 +71,7 @@ def _validate_hook_handler(
 
 
 def _validate_hook_group(
-    group: object, where: str, plugin_root: Path, errors: list[str]
+    group: JsonValue, where: str, plugin_root: Path, errors: list[str]
 ) -> None:
     if not isinstance(group, dict):
         errors.append(f"{where} group must be an object")
@@ -90,7 +90,7 @@ def _validate_hook_group(
 
 
 def _validate_hook_event(
-    event: str, groups: object, prefix: str, plugin_root: Path, errors: list[str]
+    event: str, groups: JsonValue, prefix: str, plugin_root: Path, errors: list[str]
 ) -> None:
     if event not in CODEX_RECOGNIZED_HOOK_EVENTS:
         errors.append(f"{prefix} hooks has unrecognized event {event!r}")

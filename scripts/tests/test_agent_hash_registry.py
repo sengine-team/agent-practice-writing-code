@@ -5,10 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 import build_agent_hash_registry as reg
-import pytest
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 AGENT = "marketplace/plugins/demo/agents/a.toml"
 OLD = "1" * 64

@@ -1,14 +1,19 @@
 # Run just to list the recipes. Run just ci for the full gate.
 # .env.just, which Git ignores, may set BUILD_SCRATCH_ROOT for this machine.
+set shell := ["sh", "-eu", "-c"]
 set dotenv-filename := ".env.just"
 set positional-arguments
 
 default:
-    @just --list
+    @just --list --unsorted
 
-# Install the test tools pinned in mise.toml: shell tools, Node, pnpm, ruff and Rust.
-setup:
+# Install the test tools pinned in mise.toml and the locked Python check tools.
+setup: setup-py
     mise install
+
+# Install the locked Python lint, typecheck and test tools into .venv.
+setup-py:
+    uv sync --locked
 
 # Build the four marketplaces into dist/: Claude and Codex, each in local and repo mode.
 build:
@@ -17,8 +22,72 @@ build:
     python3 scripts/build_marketplace.py --host claude --mode repo
     python3 scripts/build_marketplace.py --host codex --mode repo
 
-# Build all four marketplaces, validate them, then check docs and growth.
-check: hooks-check build
+# Check Python formatting in scripts/ without writing.
+format-check-py:
+    uv run --locked ruff format --check scripts
+
+# Rewrite Python files in scripts/ with Ruff.
+format-py:
+    uv run --locked ruff format scripts
+
+# Check formatting of tracked shell scripts in scripts/ without writing.
+format-check-sh:
+    #!/bin/sh
+    set -euf
+    command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
+    IFS='
+    '
+    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "format-check-sh: no tracked shell scripts" >&2; exit 1; }
+    shfmt -d "$@"
+
+# Rewrite tracked shell scripts in scripts/ in place.
+format-sh:
+    #!/bin/sh
+    set -euf
+    command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
+    IFS='
+    '
+    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "format-sh: no tracked shell scripts" >&2; exit 1; }
+    shfmt -w "$@"
+
+# Check formatting of Python and shell scripts in scripts/.
+format-check: format-check-py format-check-sh
+
+# Lint scripts/ with Ruff without writing.
+lint-py:
+    uv run --locked ruff check --no-fix scripts
+
+# Apply safe Ruff fixes in scripts/.
+lint-fix-py:
+    uv run --locked ruff check --fix scripts
+
+# Lint tracked shell scripts in scripts/ with ShellCheck.
+lint-sh:
+    #!/bin/sh
+    set -euf
+    for t in shfmt shellcheck; do
+        command -v "$t" >/dev/null || { echo "install $t" >&2; exit 1; }
+    done
+    IFS='
+    '
+    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    [ "$#" -gt 0 ] || { echo "lint-sh: no tracked shell scripts" >&2; exit 1; }
+    shellcheck "$@"
+
+# Lint Python and shell scripts in scripts/.
+lint: lint-py lint-sh
+
+# Typecheck scripts/ with basedpyright in strict mode.
+typecheck-py:
+    uv run --locked basedpyright
+
+# Typecheck Python scripts.
+typecheck: typecheck-py
+
+# Run script checks, build and validate all four marketplaces, then check docs and growth.
+check: format-check lint typecheck hooks-check build
     python3 scripts/build_agent_hash_registry.py --check
     python3 scripts/validate_marketplace.py
     @just docs
@@ -39,12 +108,12 @@ agent-practice-sprawl *ARGS:
 # Run every plugin's tests, then the build scripts' tests, in a private scratch TMPDIR.
 test:
     scripts/with-build-scratch bash scripts/test_tools.bash 'just test' python3 scripts/components.py --run-tests
-    scripts/with-build-scratch uvx --with pytest-timeout pytest scripts/tests -q
+    scripts/with-build-scratch uv run --locked pytest scripts/tests -q
 
 # agent-practice-builds: pytest
 [doc("Run pytest on part of the tests with the pinned tools and a private scratch TMPDIR.")]
 pytest *args:
-    scripts/with-build-scratch bash scripts/test_tools.bash 'just pytest' uvx --with pytest-timeout pytest "$@"
+    scripts/with-build-scratch bash scripts/test_tools.bash 'just pytest' uv run --locked pytest "$@"
 
 # Remove this checkout's finished test runs from the scratch disk. Runs still going are kept.
 clean:

@@ -8,8 +8,9 @@ import stat
 import subprocess
 from pathlib import Path
 
-import build_marketplace as bm
 import pytest
+
+import build_marketplace as bm
 
 SHA = "a" * 40
 

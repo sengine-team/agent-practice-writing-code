@@ -12,6 +12,8 @@ from .hook_commands import resolve_hook_command_reference
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from .common import JsonValue
+
 PLUGIN_ROOT_VAR = "${CLAUDE_PLUGIN_ROOT}"
 _INTERPRETERS: frozenset[str] = frozenset({"bash", "sh", "python3", "python", "node"})
 
@@ -42,7 +44,7 @@ def validate_claude_hooks(plugin_root: Path, errors: list[str]) -> None:
 
 
 def _validate_group(
-    group: object, where: str, plugin_root: Path, errors: list[str]
+    group: JsonValue, where: str, plugin_root: Path, errors: list[str]
 ) -> None:
     if not isinstance(group, dict):
         errors.append(f"{where} group must be an object")
