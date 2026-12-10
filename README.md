@@ -74,6 +74,17 @@ codex plugin marketplace add "$PWD/dist/codex-local"
 codex plugin add writing-python@agent-practice-writing-code-local
 ```
 
+Every install changes the content hash Codex keeps for the plugin's hooks, so a new Codex session
+stops at "Hooks need review" until you trust them again. If you have `agent-ops`, trust them
+right after the install line:
+
+```sh
+agent-ops trust-codex-hooks --plugin writing-python@agent-practice-writing-code-local
+```
+
+Run it for each plugin you add. Add `--dry-run` to see what it would trust without changing
+anything.
+
 Codex reads custom agents only from `~/.codex/agents/`, and `codex plugin add` does not put them
 there. Run the plugin's Codex installer to copy the `python-implementer` and `python-reviewer`
 agents in:
