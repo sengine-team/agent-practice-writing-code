@@ -142,10 +142,18 @@ pytest_timeout = true
 max_unpushed_commits = 30
 
 [[module]]
+name = "tests-writing-typescript"
+paths = []
+tests = ["marketplace/plugins/writing-typescript/tests/**"]
+budget_lines = 29786
+reason = "TypeScript test lines and a proportional share of the original tests budget."
+owns = "TypeScript plugin tests, including toolchain lockfiles and fixtures"
+
+[[module]]
 name = "tests"
 paths = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
-budget_lines = 68806
-reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+budget_lines = 39020
+reason = "Remainder of the original tests budget after assigning the TypeScript suite its share."
 
 [[module]]
 name = "shared-gate"

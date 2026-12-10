@@ -9,6 +9,7 @@ import importlib.util
 import json
 import re
 import subprocess
+from hashlib import sha256
 from typing import TYPE_CHECKING, Final, cast
 
 import pytest
@@ -70,6 +71,27 @@ def _checks_for(source: Path) -> list[str]:
         if match is not None:
             tags.append(match.group(1))
     return tags
+
+
+def test_static_results_shards_preserve_recorded_mapping() -> None:
+    first: dict[str, object] = json.loads(
+        (CORPUS / "static_results_d01_d24.json").read_text("utf-8")
+    )
+    second: dict[str, object] = json.loads(
+        (CORPUS / "static_results_d25_d48.json").read_text("utf-8")
+    )
+
+    assert {key.split("_", 1)[0] for key in first} == {
+        f"d{i:02d}" for i in range(1, 25)
+    }
+    assert {key.split("_", 1)[0] for key in second} == {
+        f"d{i:02d}" for i in range(25, 49)
+    }
+    merged = json.dumps(first | second, sort_keys=True).encode("utf-8")
+    # Digest of the original mapping in the same canonical JSON format.
+    assert sha256(merged).hexdigest() == (
+        "5b2e8aa258eb8cdf60e8d7dd0951e7df0006535d16ebef9c8934d60820c7ec66"
+    )
 
 
 def test_recorded_catches_match_the_research_count() -> None:
