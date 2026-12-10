@@ -20,11 +20,11 @@ writing-posix-shell, writing-python, writing-rust and writing-typescript. Read t
 
 ## Commands
 
-- `just check` runs `just hooks-check`, builds all four marketplaces, checks the agent hash
-  registry, validates the marketplaces, then runs `just docs` and `just agent-practice-sprawl`. It
-  takes about a minute.
-- `just setup` installs the test tools pinned in `mise.toml`: the shell tools, Node, pnpm, ruff and Rust.
-- `just test` runs every plugin's tests. It takes about 12 minutes.
+- `just check` checks script formatting, lint, and types, verifies the generated hooks, builds all
+  four marketplaces, checks the agent hash registry, validates the marketplaces, then runs
+  `just docs` and `just agent-practice-sprawl`. It takes about a minute.
+- `just setup` installs the locked Python check tools with uv and the tools pinned in `mise.toml`.
+- `just test` runs every plugin's tests and the build script tests. It takes about 12 minutes.
 - `just pytest <paths> [options]` runs pytest on part of the tests with the same tools and
   scratch space, for example `just pytest marketplace/plugins/writing-bash/tests -k 'ledger or gate'`.
   Use it instead of calling pytest directly.
