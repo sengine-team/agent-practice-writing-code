@@ -328,3 +328,79 @@ def test_wholly_ignored_directory_is_not_copied_empty(
     _build(source, tmp_path / "out")
     staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
     assert not (staged / "x.egg-info").exists()
+
+
+def test_agy_build_adapts_agents_and_hooks(source: Path, tmp_path: Path) -> None:
+    plugin = source / "marketplace" / "plugins" / "demo"
+    agents = plugin / "agents"
+    agents.mkdir()
+    (agents / "implementer.md").write_text(
+        "---\nname: implementer\ntools: Read, Edit, Write\nmodel: sonnet\n---\nwork\n"
+    )
+    (agents / "reviewer.md").write_text(
+        "---\nname: reviewer\ntools: Read, Grep\nmodel: sonnet\n---\nreview\n"
+    )
+    (agents / "implementer.toml").write_text("name = 'implementer'\n")
+    hooks = plugin / "hooks" / "common"
+    hooks.mkdir(parents=True)
+    (hooks / "post_edit.sh").write_text("#!/usr/bin/env bash\n")
+    _build(source, tmp_path / "out", host="agy")
+    staged = tmp_path / "out" / "plugins" / "demo"
+    manifest = json.loads((staged / ".antigravity-plugin" / "plugin.json").read_text())
+    assert manifest["name"] == "demo"
+    assert manifest["logo"] == "assets/logo.svg"
+    assert (staged / "assets" / "logo.svg").is_file()
+    assert not (staged / "hooks" / "hooks.json").exists()
+    hooks_json = json.loads((staged / "hooks.json").read_text())
+    handler = hooks_json["demo"]["PostToolUse"][0]
+    assert handler["matcher"] == "write_file|edit_file"
+    assert handler["hooks"][0]["command"] == (
+        'DEMO_HOOK_HOST=agy bash "./hooks/common/post_edit.sh"'
+    )
+    assert not (staged / "agents" / "implementer.toml").exists()
+    implementer = (staged / "agents" / "implementer.md").read_text()
+    reviewer = (staged / "agents" / "reviewer.md").read_text()
+    assert "tools: [Read, Edit, Write]" in implementer
+    assert "tools: [Read, Grep]" in reviewer
+    assert "model: inherit" in implementer
+    assert "model: inherit" in reviewer
+
+
+def test_agy_build_preserves_long_skills_as_reference(
+    source: Path, tmp_path: Path
+) -> None:
+    skill = source / "marketplace" / "plugins" / "demo" / "skills" / "demo" / "SKILL.md"
+    skill.write_text("# Demo\n\n" + ("content\n\n" * 4_000))
+    _build(source, tmp_path / "out", host="agy")
+    staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
+    assert len((staged / "SKILL.md").read_bytes()) < 24_000
+    assert (staged / "antigravity-skill-reference.md").read_text() == skill.read_text()
+
+
+def test_agy_build_uses_a_noncolliding_reference_name(
+    source: Path, tmp_path: Path
+) -> None:
+    skill_dir = source / "marketplace" / "plugins" / "demo" / "skills" / "demo"
+    skill = skill_dir / "SKILL.md"
+    original = "# Demo\n\n" + ("é\n\n" * 12_000)
+    skill.write_text(original)
+    (skill_dir / "antigravity-skill-reference.md").write_text("keep")
+    _build(source, tmp_path / "out", host="agy")
+    staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
+    assert len((staged / "SKILL.md").read_bytes()) < 24_000
+    assert (staged / "antigravity-skill-reference.md").read_text() == "keep"
+    assert (staged / "antigravity-skill-reference-2.md").read_text() == original
+
+
+def test_agy_generated_metadata_changes_the_version(
+    source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _build(source, tmp_path / "one", host="agy")
+    monkeypatch.setattr(bm, "_agy_logo", lambda: "<svg>changed</svg>\n")
+    _build(source, tmp_path / "two", host="agy")
+
+    def version(target: Path) -> str:
+        manifest = target / "plugins" / "demo" / ".antigravity-plugin" / "plugin.json"
+        return str(json.loads(manifest.read_text())["version"])
+
+    assert version(tmp_path / "one") != version(tmp_path / "two")

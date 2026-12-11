@@ -30,25 +30,25 @@ format-check-py:
 format-py:
     uv run --locked ruff format scripts
 
-# Check formatting of tracked shell scripts in scripts/ without writing.
+# Check formatting of tracked installer and shell scripts in scripts/ without writing.
 format-check-sh:
     #!/bin/sh
     set -euf
     command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
     IFS='
     '
-    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    set -- $(git ls-files -z -- install.sh scripts | xargs -0 -r shfmt -f)
     [ "$#" -gt 0 ] || { echo "format-check-sh: no tracked shell scripts" >&2; exit 1; }
     shfmt -d "$@"
 
-# Rewrite tracked shell scripts in scripts/ in place.
+# Rewrite tracked installer and shell scripts in scripts/ in place.
 format-sh:
     #!/bin/sh
     set -euf
     command -v shfmt >/dev/null || { echo "install shfmt" >&2; exit 1; }
     IFS='
     '
-    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    set -- $(git ls-files -z -- install.sh scripts | xargs -0 -r shfmt -f)
     [ "$#" -gt 0 ] || { echo "format-sh: no tracked shell scripts" >&2; exit 1; }
     shfmt -w "$@"
 
@@ -63,7 +63,7 @@ lint-py:
 lint-fix-py:
     uv run --locked ruff check --fix scripts
 
-# Lint tracked shell scripts in scripts/ with ShellCheck.
+# Lint tracked installer and shell scripts in scripts/ with ShellCheck.
 lint-sh:
     #!/bin/sh
     set -euf
@@ -72,7 +72,7 @@ lint-sh:
     done
     IFS='
     '
-    set -- $(git ls-files -z -- scripts | xargs -0 -r shfmt -f)
+    set -- $(git ls-files -z -- install.sh scripts | xargs -0 -r shfmt -f)
     [ "$#" -gt 0 ] || { echo "lint-sh: no tracked shell scripts" >&2; exit 1; }
     shellcheck "$@"
 
@@ -126,3 +126,7 @@ hooks:
 # Fail if a rendered hook file differs from a fresh render. Writes nothing.
 hooks-check:
     python3 scripts/render_hooks.py --check
+
+# Stage the marketplaces and register selected language plugins.
+install *args:
+    ./install.sh "$@"

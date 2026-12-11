@@ -62,7 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Stage an Agent Practice Writing Code marketplace."
     )
-    parser.add_argument("--host", choices=("codex", "claude"), required=True)
+    parser.add_argument("--host", choices=("agy", "codex", "claude"), required=True)
     parser.add_argument("--mode", choices=("local", "repo"), required=True)
     parser.add_argument("--target", type=Path, default=None)
     parser.add_argument("--source-root", type=Path, default=ROOT)
@@ -149,22 +149,27 @@ def _stage_marketplace(
         _copy_tree(plugin_dir / "hooks", plugin_root / "hooks")
         _copy_plugin_root_resources(plugin_dir, plugin_root)
         if host == "codex":
-            _write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
+            write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
+        if host == "agy":
+            _stage_agy_plugin(plugin_dir, plugin_root)
+            _write_agy_metadata(plugin_dir, plugin_root, version="")
         # The local token digests the staged payload plus the source manifest
         # that is rewritten below, so a manifest-only change changes the version.
         version = _plugin_version(plugin_dir, plugin_root, version_policy, host)
         if host == "claude":
             _stage_claude_plugin(plugin_dir, plugin_root, version)
             claude_entries.append(_claude_entry(name, plugin_dir))
-        else:
+        elif host == "codex":
             _stage_codex_plugin(plugin_dir, plugin_root, version)
             codex_entries.append(_codex_entry(name))
+        else:
+            _write_agy_metadata(plugin_dir, plugin_root, version)
     if host == "claude":
         write_json(
             target / ".claude-plugin" / "marketplace.json",
             _claude_marketplace(marketplace_name, claude_entries),
         )
-    else:
+    elif host == "codex":
         write_json(
             target / ".agents" / "plugins" / "marketplace.json",
             _codex_marketplace(marketplace_name, codex_entries),
@@ -190,7 +195,121 @@ def _stage_codex_plugin(plugin_dir: Path, plugin_root: Path, version: str) -> No
     write_json(plugin_root / ".codex-plugin" / "plugin.json", manifest)
 
 
-def _write_agent_hash_manifest(
+def _stage_agy_plugin(plugin_dir: Path, plugin_root: Path) -> None:
+    """Convert a host-neutral plugin into Antigravity's standalone layout."""
+    hooks_dir = plugin_root / "hooks"
+    if hooks_dir.exists():
+        shutil.rmtree(hooks_dir)
+    _copy_tree(plugin_dir / "hooks" / "common", plugin_root / "hooks" / "common")
+    _adapt_agy_agents(plugin_root / "agents")
+    _trim_agy_skills(plugin_root / "skills")
+
+
+def _trim_agy_skills(skills_dir: Path) -> None:
+    """Keep each loaded skill below Antigravity's 24 KiB loader limit."""
+    max_bytes = 23_500
+    for path in skills_dir.rglob("SKILL.md"):
+        source = path.read_text(encoding="utf-8")
+        if len(source.encode()) <= max_bytes:
+            continue
+        prefix = source.encode()[:max_bytes].decode("utf-8", errors="ignore")
+        split_at = prefix.rfind("\n\n")
+        if split_at < 1:
+            split_at = len(prefix)
+        reference = _agy_reference_path(path)
+        retained = prefix[:split_at].rstrip() + "\n\n"
+        retained += (
+            f"Read `{reference.name}` in this directory for the remaining guidance.\n"
+        )
+        reference.write_text(source, encoding="utf-8")
+        path.write_text(retained, encoding="utf-8")
+
+
+def _agy_reference_path(skill: Path) -> Path:
+    candidate = skill.with_name("antigravity-skill-reference.md")
+    suffix = 2
+    while candidate.exists():
+        candidate = skill.with_name(f"antigravity-skill-reference-{suffix}.md")
+        suffix += 1
+    return candidate
+
+
+def _write_agy_metadata(plugin_dir: Path, plugin_root: Path, version: str) -> None:
+    source = read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")
+    name = str(source["name"])
+    description = str(source["description"])
+    write_json(
+        plugin_root / ".antigravity-plugin" / "plugin.json",
+        {
+            "name": name,
+            "version": version,
+            "description": description,
+            "logo": "assets/logo.svg",
+        },
+    )
+    write_json(plugin_root / "hooks.json", _agy_hooks(name))
+    logo = plugin_root / "assets" / "logo.svg"
+    logo.parent.mkdir(exist_ok=True)
+    logo.write_text(_agy_logo(), encoding="utf-8")
+
+
+def _adapt_agy_agents(agents_dir: Path) -> None:
+    """Keep only Antigravity-readable Markdown agents and normalize their front matter."""
+    for path in agents_dir.glob("*.toml"):
+        path.unlink()
+    for path in agents_dir.glob("*.md"):
+        source = path.read_text(encoding="utf-8")
+        if not source.startswith("---\n"):
+            continue
+        front_matter, closing, content = source[len("---\n") :].partition("---\n")
+        if not closing:
+            continue
+        fields = [
+            line
+            for line in front_matter.splitlines()
+            if not line.startswith(("tools:", "model:"))
+        ]
+        tools = _agy_agent_tools(front_matter)
+        fields.append(f"tools: [{tools}]")
+        fields.append("model: inherit")
+        path.write_text(
+            "---\n" + "\n".join(fields) + "\n---\n" + content, encoding="utf-8"
+        )
+
+
+def _agy_agent_tools(front_matter: str) -> str:
+    for line in front_matter.splitlines():
+        if line.startswith("tools:"):
+            return line.removeprefix("tools:").strip()
+    return "Read, Grep, Glob, Bash, Skill"
+
+
+def _agy_hooks(name: str) -> JsonObject:
+    environment = name.upper().replace("-", "_") + "_HOOK_HOST=agy"
+    command = f'{environment} bash "./hooks/common/post_edit.sh"'
+    return {
+        name: {
+            "PostToolUse": [
+                {
+                    "matcher": "write_file|edit_file",
+                    "hooks": [{"type": "command", "command": command, "timeout": 5}],
+                }
+            ]
+        }
+    }
+
+
+def _agy_logo() -> str:
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" '
+        'role="img" aria-label="Agent Practice Writing Code">'
+        '<rect width="64" height="64" rx="12" fill="#1f2937"/>'
+        '<path d="M16 16h32v8H16zm0 16h32v8H16zm0 16h20v8H16z" fill="#f9fafb"/>'
+        "</svg>\n"
+    )
+
+
+def write_agent_hash_manifest(
     plugin_dir: Path, plugin_root: Path, source_root: Path
 ) -> None:
     # Every sha256 a shipped version of each agent TOML ever had, so the installer
@@ -357,8 +476,9 @@ def _plugin_version(
         if match:
             return match.group(1)
         return f"{base}+repo.{_version_token(policy.repo_ref)}"
-    manifest = plugin_dir / f".{host}-plugin" / "plugin.json"
-    token = policy.cachebuster or _content_token(staged, extra=(manifest,))
+    manifest_host = "claude" if host == "agy" else host
+    manifest = plugin_dir / f".{manifest_host}-plugin" / "plugin.json"
+    token = policy.cachebuster or content_token(staged, extra=(manifest,))
     return f"{base}+local.{token}"
 
 
@@ -367,7 +487,7 @@ def _version_token(value: str) -> str:
     return token or "ref"
 
 
-def _content_token(staged: Path, extra: Sequence[Path] = ()) -> str:
+def content_token(staged: Path, extra: Sequence[Path] = ()) -> str:
     """Digest of the staged plugin payload, stable across rebuilds of the same content.
 
     This token must change when the plugin's content changes and stay identical when it

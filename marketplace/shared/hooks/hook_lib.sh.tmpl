@@ -62,7 +62,7 @@ if not isinstance(d, dict):
 ti = d.get("tool_input")
 if not isinstance(ti, dict):
     raise SystemExit(0)
-value = ti.get("file_path")
+value = ti.get("file_path") or ti.get("Path")
 if not isinstance(value, str) or "\0" in value:
     raise SystemExit(0)
 sys.stdout.buffer.write(os.fsencode(value) + b"\0")

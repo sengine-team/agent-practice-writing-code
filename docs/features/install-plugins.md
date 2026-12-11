@@ -10,34 +10,28 @@ surfaces: [cli, tui]
 
 ## Sub-features
 
-- `feat.install` (human / cli) — Build a marketplace and install a language in Claude Code or Codex.
+- `feat.install` (human / cli) — Stage and install language plugins in Claude Code, Codex, Grok or Antigravity.
 - `feat.activate` (human / cli, tui) — Make roles and hooks available in a new session.
 - `feat.refresh` (human / cli) — Update or remove a plugin and its separately installed files.
 
 ## How to get to it
 
-Run `just build` from the checkout. Choose writing-bash, writing-posix-shell, writing-cpp,
-writing-python, writing-rust or writing-typescript. The commands below use Python.
+Run `./install.sh --help` from the checkout. Use `--lang python` to select Python or
+`--lang python,rust` to select both. The default includes all six shipped plugins.
 
 ## Driving it
 
-| Host | Register the marketplace | Install and check |
-| --- | --- | --- |
-| Claude Code | `claude plugin marketplace add "$PWD/dist/claude-local"` | Run `claude plugin install writing-python@agent-practice-writing-code-local`, then `claude plugin list`. |
-| Codex | `codex plugin marketplace add "$PWD/dist/codex-local"` | Run `codex plugin add writing-python@agent-practice-writing-code-local`, then `codex plugin list`. |
-
-Both lists should show the local plugin enabled. For Codex, run
-`bash dist/codex-local/plugins/writing-python/hooks/codex/install_codex_hooks.sh`.
-Look for the two Python roles in the host's agents directory. Start a fresh session
-and approve changed hook definitions in Codex with `/hooks`.
-
-For Grok hooks, run `bash dist/claude-local/plugins/writing-python/hooks/grok/install_grok_hooks.sh`.
-Look for `writing-python-gate.json` in the Grok hooks directory. Start a new session.
-
-Follow the [update](../manual.md#update-the-plugins) or [removal](../manual.md#remove-the-plugins)
-steps for your host. After removal, check the plugin list and run the separate agents or hooks installer with `--uninstall` where applicable.
+1. Preview the host and language selections with `./install.sh --lang python --dry-run`.
+2. Run `./install.sh --lang python` to install into every detected host. To require specific
+   hosts, add `--host claude,codex`, for example.
+3. Run the host's `plugin list` command and look for `writing-python`. In Codex, check the
+   agents directory for the Python implementer and reviewer. In Grok, check the hooks
+   directory for `writing-python-gate.json`.
+4. Start a fresh session. If Codex reports that its hooks need review, open `/hooks`.
+5. To update one plugin, repeat its install command. To remove it from one host, run
+   `./install.sh --host codex --lang python --uninstall`, substituting the host you use.
 
 ## Gotchas
 
 An edited Codex agent file survives reinstall. The installer reports it and exits 1.
-Grok hook definitions point into the build directory. Keep the build available while they are active.
+Grok uses the staged hook scripts. Keep the staged files available while the hooks are active.

@@ -42,7 +42,7 @@ cd "$work/project"
 
 ## Drive
 
-- For `feat.install`, run the installation page's commands, using `cc` and `cx` for the hosts and `$repo/dist` for the marketplaces. Save both plugin lists. For `feat.activate`, run each Codex installer with `env CODEX_HOME="$work/codex" bash` and the Grok installer with `env GROK_HOME="$work/grok" bash`. Inspect the scratch agents and hooks directories. For `feat.refresh`, use only these scratch installations.
+- For `feat.install`, run the README's manual marketplace install commands, substituting `cc` and `cx` for the hosts and `$repo/dist` for the marketplaces. Run `just pytest scripts/tests/test_install.py` from the checkout to check the unified installer in disposable homes. Save both plugin lists. For `feat.activate`, run each Codex installer with `env CODEX_HOME="$work/codex" bash` and the Grok installer with `env GROK_HOME="$work/grok" bash`. Inspect the scratch agents and hooks directories. For `feat.refresh`, use only these scratch installations.
 - For `feat.resolve`, write the fixture below. Run the built Python resolver. Compare its printed commands with the feature page.
 - For `feat.invoke`, `feat.react`, `feat.state`, `feat.delegate` and `feat.review`, use the prompts and expected results on the linked pages. A live model turn may call a paid API. In that case record it as unrun. Inspecting role files or testing skill text proves packaging only.
 - For `feat.opt-in`, `feat.after-edit` and `feat.stop`, drive the shipped hook programs with the existing disposable event fixtures. From the repository root, run the loop below. The fixtures supply paths, session IDs and controlled checker results. Record which host adapter and language ran. A fixture pass covers the subprocess contract.
@@ -81,7 +81,7 @@ Use `just pytest` for the pinned test tools and private fixtures. Use `just ci` 
 
 | Feature | Source paths relative to the repository root |
 | --- | --- |
-| [Install plugins](../../../docs/features/install-plugins.md) | `scripts/build_marketplace.py`, `marketplace/plugins/*/.claude-plugin/`, `marketplace/plugins/*/.codex-plugin/`, `marketplace/shared/hooks/` |
+| [Install plugins](../../../docs/features/install-plugins.md) | `install.sh`, `scripts/install.py`, `scripts/install_hosts.py`, `scripts/build_marketplace.py`, `marketplace/plugins/*/.claude-plugin/`, `marketplace/plugins/*/.codex-plugin/`, `marketplace/shared/hooks/` |
 | [Choose project checks](../../../docs/features/choose-project-checks.md) | `marketplace/plugins/*/skills/`, `marketplace/shared/hooks/` |
 | [Hand off a change](../../../docs/features/hand-off-a-change.md) | `marketplace/plugins/*/agents/`, `marketplace/plugins/*/skills/`, `marketplace/plugins/*/review-policy.json` |
 | [Check edits](../../../docs/features/check-edits.md) | `marketplace/plugins/*/hooks/`, `marketplace/shared/hooks/`, `marketplace/plugins/*/skills/` |

@@ -20,21 +20,36 @@ For example, in a Python project with a `justfile`, the writing-python skill can
 
 ## Install a plugin
 
-You build the plugins from this repository, then point Claude Code or Codex at the build. Both
-hosts install from a local folder, so nothing is downloaded from a plugin store.
+Run the installer from this checkout. By default it registers all six language plugins with each
+supported CLI it finds on your PATH. To preview a Python and Rust install for Codex and Grok,
+then apply it, run:
+
+```sh
+./install.sh --host codex,grok --lang python,rust --dry-run
+./install.sh --host codex,grok --lang python,rust
+```
+
+Use `--host all` to require Claude Code, Codex, Grok and Antigravity, or `--host none` to build
+the local artifacts only. `just install` accepts the same arguments. Use `--lang posix-shell`
+for POSIX shell. This release has no QML plugin.
+
+The installer stages each marketplace under
+`${XDG_DATA_HOME:-$HOME/.local/share}/agent-practices/agent-practice-writing-code/`.
+You can move the checkout afterward. Run the same command to update, or add `--uninstall` to
+remove the selected registrations. Existing sessions can still use the staged files.
 
 ### What you need first
 
 - Git and an account that can read this repository.
 - Python 3.12 or newer, to run the build. The gate resolvers inside the plugins need Python 3.11
   or newer.
-- [just](https://github.com/casey/just), which runs the build commands.
-- Claude Code, Codex, or both.
+- [just](https://github.com/casey/just), for the manual build and repository checks. The installer can run directly with Python.
+- The CLI for each host you select.
 - The tools your language uses, such as Ruff and basedpyright for Python or Cargo for Rust. The
   plugins call your project's tools; they do not install them. The Python hooks also need `uvx`
   from [uv](https://docs.astral.sh/uv/).
 
-### Build the marketplaces
+### Build the marketplaces manually
 
 Clone the repository and build:
 
