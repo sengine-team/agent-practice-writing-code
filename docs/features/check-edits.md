@@ -16,10 +16,10 @@ surfaces: [hook, cli]
 
 ## How to get to it
 
-In a disposable Git project, create `.claude/<plugin>-gate.local` as an empty,
-untracked file. For Python, use `.claude/writing-python-gate.local` and a Ruff
-configuration. See [the ownership rules](../manual.md#hooks-act-only-on-files-the-language-owns)
-for the other languages. Start a session with the host's hooks enabled.
+In a disposable Git project, create `.claude/<plugin>-gate.local` as an empty, untracked file.
+For Python, use `.claude/writing-python-gate.local` and a Ruff configuration.
+See [the ownership rules](../manual.md#hooks-act-only-on-files-the-language-owns) for the other languages.
+Start a session with the host's hooks enabled. Set `WRITING_<LANG>_HOOK_DEBUG=1` to emit a single diagnostic stderr line explaining why a hook ran or stayed silent.
 
 ## Driving it
 
@@ -33,13 +33,17 @@ Edit a file with a format or lint issue. Compare its bytes and the reported find
 | Rust | Formatting can change the file. The hook reports format or Clippy findings. |
 | TypeScript | ESLint reports findings and leaves the file intact. |
 
-End the turn after the eligible edit. Bash and POSIX shell repeat static checks. Python and
-TypeScript run the resolved typecheck command. Rust and C++ run the resolved lint command.
-A failing check can produce advice while the hook exits zero.
-A second stop with no new edit should be quiet. Remove the marker and repeat the edit to observe the opt-out.
+End the turn after the eligible edit. Bash and POSIX shell repeat static checks. Python and TypeScript run the resolved typecheck command. Rust and C++ run the resolved lint command. A failing check produces advisory feedback while the hook exits zero. A second stop with no new edit stays quiet because the touch ledger consumes the session record once. Remove the marker and repeat the edit to observe opt-out.
+
+Host wiring:
+
+- **Claude Code:** runs `hooks/common/post_edit.sh` and the turn-end script directly from `hooks/hooks.json`.
+- **Codex:** adapts patch/file events through `codex_post_edit.sh` and `codex_coarse_*.sh` into `systemMessage` warnings.
+- **Grok:** runs `grok_post_edit.sh` and `grok_coarse_*.sh` from `~/.grok/hooks/<plugin>-gate.json`.
+- **Antigravity:** stages a `hooks.json` PostToolUse handler matching `write_file|edit_file` (5 s timeout) that runs `hooks/common/post_edit.sh` with `<PLUGIN>_HOOK_HOST=agy`.
 
 ## Gotchas
 
-A tracked marker cannot opt in. A quiet hook supplies no gate result.
-Reread files after formatting. Codex presents warnings to the user. On Grok, inspect
-the file for formatting changes because the model may receive no after-edit message.
+- A tracked marker cannot opt in. A quiet hook supplies no gate result.
+- Reread files after formatting. Codex presents warnings to the user rather than the model.
+- On Grok, inspect the file for formatting changes because the model may receive no after-edit message.

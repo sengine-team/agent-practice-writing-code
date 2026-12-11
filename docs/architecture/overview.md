@@ -304,8 +304,7 @@ Agent Practice Sprawl measures this repository as named modules, listed in
 hand-written code. Code rendered from the shared templates is measured once, in its own module:
 `shared-gate` and `shared-hooks` hold writing-python's copies, and `shared-shell` holds
 writing-bash's copy of the shell code. Every other rendered copy is listed as generated and not
-measured, so a plugin module counts only its own code. The scripts split into `scripts-build`,
-`scripts-render` and `scripts-validate`, and every test folder is one `tests` module.
+measured, so a plugin module counts only its own code. The scripts split into `scripts-build`, `scripts-install`, `scripts-render` and `scripts-validate`, and test folders live in `tests` and `tests-writing-typescript`.
 
 This picture answers which module owns which code, and what depends on what. Sprawl's own import
 graph is empty here, because the hook and skill files run as loose scripts, so the arrows come

@@ -161,6 +161,7 @@ one, the skill marks the review incomplete. The companion projects cover other p
 ## Language manuals and contributor guides
 
 - Choose a plugin, connect your project's checks, or enable advisory hooks. [User manual](docs/manual.md)
+- Browse shipped features and local verification checks. [Feature map](docs/features/README.md)
 - Edit shared hook templates in `marketplace/shared/hooks/` and run `just hooks` to regenerate the committed copies. Each plugin directory owns its manifests, skills, hooks, and tests. [Shared hook architecture](docs/architecture/shared-hook-layer.md)
 - Learn how the plugins, hooks, gate resolvers and build fit together, with diagrams. [Architecture overview](docs/architecture/overview.md)
 - Install mise and uv, then run `just setup` to install the pinned tools. Run `just check` to check script formatting, lint, and types, verify the generated hooks and agent hashes, build and validate the marketplaces, and check docs and code growth. The docs and growth checks need `agent-practice-docs` and `agent-practice-sprawl`. `just build` alone needs only Python and just.

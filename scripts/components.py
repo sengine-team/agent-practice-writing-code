@@ -10,9 +10,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from json_io import is_object_dict, is_object_list
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from typing import TypeGuard
 
 _ALLOWED_PLUGIN_FIELDS = frozenset({"name", "test"})
 _ALLOWED_ROOT_FIELDS = frozenset({"plugin"})
@@ -42,7 +43,7 @@ def load_components(path: Path) -> list[Component]:
     except tomllib.TOMLDecodeError as exc:
         raise ValueError(f"{registry_path}: invalid TOML: {exc}") from exc
 
-    if not _is_str_object_table(loaded):
+    if not is_object_dict(loaded):
         raise ValueError(f"{registry_path}: root must be a table")
 
     unknown_root = sorted(set(loaded) - _ALLOWED_ROOT_FIELDS)
@@ -52,7 +53,7 @@ def load_components(path: Path) -> list[Component]:
     plugins_val = loaded.get("plugin")
     if plugins_val is None:
         raise ValueError(f"{registry_path}: missing [[plugin]] entries")
-    if not _is_object_list(plugins_val):
+    if not is_object_list(plugins_val):
         raise ValueError(f"{registry_path}: plugin must be an array of tables")
     if not plugins_val:
         raise ValueError(f"{registry_path}: [[plugin]] list must not be empty")
@@ -81,7 +82,7 @@ def _parse_plugin_entry(
     repo_root: Path,
     seen: set[str],
 ) -> Component:
-    if not _is_str_object_table(entry):
+    if not is_object_dict(entry):
         raise ValueError(f"{registry_path}: plugin[{index}] must be a table")
 
     unknown = sorted(set(entry) - _ALLOWED_PLUGIN_FIELDS)
@@ -120,7 +121,7 @@ def _parse_test_command(
     registry_path: Path,
     repo_root: Path,
 ) -> tuple[str, ...]:
-    if not _is_object_list(test_val) or not test_val:
+    if not is_object_list(test_val) or not test_val:
         raise ValueError(
             f"{registry_path}: plugin[{index}] ({name}) test must be a non-empty array"
         )
@@ -173,14 +174,6 @@ def _require_nonempty_str(value: object, *, label: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{label} must be a non-empty string")
     return value
-
-
-def _is_str_object_table(value: object) -> TypeGuard[dict[str, object]]:
-    return isinstance(value, dict)
-
-
-def _is_object_list(value: object) -> TypeGuard[list[object]]:
-    return isinstance(value, list)
 
 
 def run_component_tests(registry: Path, *, repo_root: Path | None = None) -> int:

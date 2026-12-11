@@ -1,85 +1,18 @@
-"""End-to-end checks for the public installer contract."""
+"""Host registration, uninstall and error-path checks for install.sh."""
 
 from __future__ import annotations
 
 import hashlib
-import json
 import shutil
 import subprocess
-import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
+from install_test_helpers import INSTALL, ROOT, make_environment, run_install
 
 from build_agent_hash_registry import load_registry, write_registry
 
-ROOT = Path(__file__).resolve().parents[2]
-INSTALL = ROOT / "install.sh"
-PLUGINS = (
-    "writing-bash",
-    "writing-cpp",
-    "writing-posix-shell",
-    "writing-python",
-    "writing-rust",
-    "writing-typescript",
-)
-
-
-def _write_host(path: Path, host: str, log: Path, installed: tuple[str, ...]) -> None:
-    if host == "claude":
-        records: object = [
-            {
-                "id": f"{plugin}@agent-practice-writing-code-local",
-                "scope": "user",
-                "enabled": True,
-            }
-            for plugin in installed
-        ]
-    elif host == "codex":
-        records = {
-            "installed": [
-                {
-                    "pluginId": f"{plugin}@agent-practice-writing-code-local",
-                    "name": plugin,
-                    "enabled": True,
-                }
-                for plugin in installed
-            ]
-        }
-    else:
-        records = [{"name": plugin} for plugin in installed]
-    plugin_json = json.dumps(records)
-    grok_state = log.with_name("grok-installed")
-    grok_install = (
-        f'elif [ "$1 $2" = "plugin install" ]; then\n  touch {str(grok_state)!r}\n'
-        if host == "grok"
-        else ""
-    )
-    grok_list = (
-        f'  if [ -f {str(grok_state)!r} ]; then printf "%s" {plugin_json!r}; else printf "%s" "[]"; fi\n'
-        if host == "grok"
-        else f'  printf "%s" {plugin_json!r}\n'
-    )
-    path.write_text(
-        "#!/bin/sh\n"
-        f"printf '%s %s\\n' {host!r} \"$*\" >> {str(log)!r}\n"
-        'if [ "$1 $2 $3 $4" = "plugin marketplace list --json" ]; then\n'
-        '  printf "%s" "[]"\n'
-        'elif [ "$1 $2 $3" = "plugin list --json" ]; then\n'
-        f"{grok_list}"
-        f"{grok_install}"
-        "fi\n",
-        encoding="utf-8",
-    )
-    path.chmod(0o755)
-
-
-def _write_agent_ops(path: Path, log: Path) -> None:
-    path.write_text(
-        f"#!/bin/sh\nprintf 'agent-ops %s\\n' \"$*\" >> {str(log)!r}\n",
-        encoding="utf-8",
-    )
-    path.chmod(0o755)
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _write_grok_with_duplicates(path: Path, log: Path) -> None:
@@ -124,128 +57,15 @@ def _write_claude_with_obsolete_marketplace(path: Path, log: Path) -> None:
     path.chmod(0o755)
 
 
-def _link_system_tools(bin_dir: Path) -> None:
-    for tool in (
-        "basename",
-        "bash",
-        "cat",
-        "chmod",
-        "cmp",
-        "cp",
-        "dirname",
-        "git",
-        "mkdir",
-        "mv",
-        "rm",
-        "sed",
-        "sh",
-        "touch",
-    ):
-        source = shutil.which(tool, path="/usr/bin:/bin")
-        assert source is not None
-        (bin_dir / tool).symlink_to(source)
-    (bin_dir / "python3").symlink_to(Path(sys.executable).resolve())
-
-
-def _environment(
-    tmp_path: Path, hosts: tuple[str, ...], installed: tuple[str, ...] = ()
-) -> tuple[dict[str, str], Path]:
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    log = tmp_path / "calls.log"
-    for host in hosts:
-        _write_host(bin_dir / host, host, log, installed)
-    _write_agent_ops(bin_dir / "agent-ops", log)
-    _link_system_tools(bin_dir)
-    return (
-        {
-            "HOME": str(tmp_path / "home"),
-            "XDG_DATA_HOME": str(tmp_path / "data"),
-            "PATH": str(bin_dir),
-        },
-        log,
-    )
-
-
-def _run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [str(INSTALL), *args],
-        cwd=ROOT,
-        env=env,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-
-
-def test_invalid_host_and_language_lists_fail_with_usage_status(tmp_path: Path) -> None:
-    environment, _ = _environment(tmp_path, ())
-
-    host_result = _run(environment, "--host", "claude,nope")
-    lang_result = _run(environment, "--lang", "python,none")
-
-    assert host_result.returncode == 2
-    assert lang_result.returncode == 2
-    assert not (tmp_path / "data").exists()
-
-
-def test_qml_fails_before_host_or_staging_mutation(tmp_path: Path) -> None:
-    environment, log = _environment(tmp_path, ("claude",))
-
-    result = _run(environment, "--host", "claude", "--lang", "qml")
-
-    assert result.returncode == 1
-    assert "does not ship a writing-qml plugin" in result.stderr
-    assert not (tmp_path / "data").exists()
-    assert not log.exists()
-
-
-def test_explicit_missing_host_fails_before_staging(tmp_path: Path) -> None:
-    environment, _ = _environment(tmp_path, ("claude",))
-
-    result = _run(environment, "--host", "all")
-
-    assert result.returncode == 1
-    assert "Required host CLI missing: codex" in result.stderr
-    assert not (tmp_path / "data").exists()
-
-
-def test_dry_run_does_not_create_staging_or_call_a_host(tmp_path: Path) -> None:
-    environment, log = _environment(tmp_path, ("claude",))
-
-    result = _run(environment, "--host", "claude", "--lang", "python", "--dry-run")
-
-    assert result.returncode == 0, result.stderr
-    assert "claude plugin install writing-python" in result.stdout
-    assert not (tmp_path / "data").exists()
-    assert not log.exists()
-
-
-def test_none_builds_artifacts_without_host_registration(tmp_path: Path) -> None:
-    environment, log = _environment(tmp_path, ())
-
-    result = _run(environment, "--host", "none")
-
-    assert result.returncode == 0, result.stderr
-    stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
-    for host in ("claude", "codex", "agy"):
-        assert (stage / f"{host}-local").is_symlink()
-    assert not log.exists()
-
-
 def test_selected_language_builds_and_registers_each_host(tmp_path: Path) -> None:
-    environment, log = _environment(
+    environment, log = make_environment(
         tmp_path,
         ("claude", "codex", "grok", "agy"),
         ("writing-python",),
     )
 
-    result = _run(
-        environment,
-        "--host",
-        "claude,codex,grok,agy",
-        "--lang",
-        "python",
+    result = run_install(
+        environment, "--host", "claude,codex,grok,agy", "--lang", "python"
     )
 
     assert result.returncode == 0, result.stderr
@@ -263,9 +83,9 @@ def test_selected_language_builds_and_registers_each_host(tmp_path: Path) -> Non
 
 
 def test_posix_shell_is_selectable(tmp_path: Path) -> None:
-    environment, log = _environment(tmp_path, ("claude",), ("writing-posix-shell",))
+    environment, log = make_environment(tmp_path, ("claude",), ("writing-posix-shell",))
 
-    result = _run(environment, "--host", "claude", "--lang", "posix-shell")
+    result = run_install(environment, "--host", "claude", "--lang", "posix-shell")
 
     assert result.returncode == 0, result.stderr
     assert "writing-posix-shell@agent-practice-writing-code-local" in log.read_text(
@@ -274,11 +94,11 @@ def test_posix_shell_is_selectable(tmp_path: Path) -> None:
 
 
 def test_grok_removes_duplicate_repo_keys_before_each_reinstall(tmp_path: Path) -> None:
-    environment, log = _environment(tmp_path, ("grok",))
+    environment, log = make_environment(tmp_path, ("grok",))
     _write_grok_with_duplicates(tmp_path / "bin/grok", log)
 
-    first = _run(environment, "--host", "grok", "--lang", "python")
-    second = _run(environment, "--host", "grok", "--lang", "python")
+    first = run_install(environment, "--host", "grok", "--lang", "python")
+    second = run_install(environment, "--host", "grok", "--lang", "python")
 
     assert first.returncode == 0, first.stderr
     assert second.returncode == 0, second.stderr
@@ -293,10 +113,10 @@ def test_grok_removes_duplicate_repo_keys_before_each_reinstall(tmp_path: Path) 
 def test_obsolete_marketplace_path_is_replaced_and_existing_plugins_remain(
     tmp_path: Path,
 ) -> None:
-    environment, log = _environment(tmp_path, ("claude",))
+    environment, log = make_environment(tmp_path, ("claude",))
     _write_claude_with_obsolete_marketplace(tmp_path / "bin/claude", log)
 
-    result = _run(environment, "--host", "claude", "--lang", "python")
+    result = run_install(environment, "--host", "claude", "--lang", "python")
 
     assert result.returncode == 0, result.stderr
     calls = log.read_text(encoding="utf-8")
@@ -307,13 +127,17 @@ def test_obsolete_marketplace_path_is_replaced_and_existing_plugins_remain(
 
 
 def test_uninstall_removes_managed_grok_hook_and_is_idempotent(tmp_path: Path) -> None:
-    environment, _ = _environment(tmp_path, ("grok",))
+    environment, _ = make_environment(tmp_path, ("grok",))
     hook = tmp_path / "home/.grok/hooks/writing-python-gate.json"
     hook.parent.mkdir(parents=True)
     hook.write_text("managed\n", encoding="utf-8")
 
-    first = _run(environment, "--host", "grok", "--lang", "python", "--uninstall")
-    second = _run(environment, "--host", "grok", "--lang", "python", "--uninstall")
+    first = run_install(
+        environment, "--host", "grok", "--lang", "python", "--uninstall"
+    )
+    second = run_install(
+        environment, "--host", "grok", "--lang", "python", "--uninstall"
+    )
 
     assert first.returncode == 0, first.stderr
     assert second.returncode == 0, second.stderr
@@ -323,15 +147,19 @@ def test_uninstall_removes_managed_grok_hook_and_is_idempotent(tmp_path: Path) -
 def test_uninstall_removes_unchanged_codex_agents_and_keeps_edited_agents(
     tmp_path: Path,
 ) -> None:
-    environment, _ = _environment(tmp_path, ("codex",), ("writing-python",))
-    installed = _run(environment, "--host", "codex", "--lang", "python")
+    environment, _ = make_environment(tmp_path, ("codex",), ("writing-python",))
+    installed = run_install(environment, "--host", "codex", "--lang", "python")
     assert installed.returncode == 0, installed.stderr
     agents = tmp_path / "home/.codex/agents"
     kept = agents / "python-implementer.toml"
     kept.write_text("local edit\n", encoding="utf-8")
 
-    first = _run(environment, "--host", "codex", "--lang", "python", "--uninstall")
-    second = _run(environment, "--host", "codex", "--lang", "python", "--uninstall")
+    first = run_install(
+        environment, "--host", "codex", "--lang", "python", "--uninstall"
+    )
+    second = run_install(
+        environment, "--host", "codex", "--lang", "python", "--uninstall"
+    )
 
     assert first.returncode == 0, first.stderr
     assert second.returncode == 0, second.stderr
@@ -340,11 +168,11 @@ def test_uninstall_removes_unchanged_codex_agents_and_keeps_edited_agents(
 
 
 def test_uninstall_does_not_need_a_staged_marketplace(tmp_path: Path) -> None:
-    environment, log = _environment(
+    environment, log = make_environment(
         tmp_path, ("claude", "codex", "grok", "agy"), ("writing-python",)
     )
 
-    result = _run(
+    result = run_install(
         environment,
         "--host",
         "claude,codex,grok,agy",
@@ -361,36 +189,23 @@ def test_uninstall_does_not_need_a_staged_marketplace(tmp_path: Path) -> None:
 
 
 def test_reinstall_preserves_a_locally_edited_codex_agent(tmp_path: Path) -> None:
-    environment, _ = _environment(tmp_path, ("codex",), ("writing-python",))
-    first = _run(environment, "--host", "codex", "--lang", "python")
+    environment, _ = make_environment(tmp_path, ("codex",), ("writing-python",))
+    first = run_install(environment, "--host", "codex", "--lang", "python")
     assert first.returncode == 0, first.stderr
     agent = tmp_path / "home/.codex/agents/python-implementer.toml"
     agent.write_text("locally edited\n", encoding="utf-8")
 
-    second = _run(environment, "--host", "codex", "--lang", "python")
+    second = run_install(environment, "--host", "codex", "--lang", "python")
 
     assert second.returncode == 1
     assert "may hold your own edits" in second.stderr
     assert agent.read_text(encoding="utf-8") == "locally edited\n"
 
 
-@pytest.mark.parametrize("host", ["claude", "codex", "grok", "agy"])
-def test_auto_selects_only_detected_host(tmp_path: Path, host: str) -> None:
-    environment, log = _environment(tmp_path, (host,), ("writing-bash",))
-
-    result = _run(environment, "--lang", "bash")
-
-    assert result.returncode == 0, result.stderr
-    calls = log.read_text(encoding="utf-8")
-    assert f"{host} plugin" in calls
-    for other in {"claude", "codex", "grok", "agy"}.difference({host}):
-        assert f"{other} plugin" not in calls
-
-
 def test_uninstall_after_losing_stage_recognizes_historical_agents(
     tmp_path: Path,
 ) -> None:
-    environment, _ = _environment(tmp_path, ("codex",))
+    environment, _ = make_environment(tmp_path, ("codex",))
     checkout = tmp_path / "copy"
     for folder in ("release", "scripts", "marketplace/plugins/writing-python"):
         shutil.copytree(
@@ -426,3 +241,58 @@ def test_uninstall_after_losing_stage_recognizes_historical_agents(
         check=True,
     )
     assert not agent.exists()
+
+
+def test_codex_marketplace_add_failure_stops_before_plugin_add(tmp_path: Path) -> None:
+    environment, log = make_environment(tmp_path, ("codex",))
+    (tmp_path / "bin/codex").write_text(
+        "#!/bin/sh\n"
+        f"printf 'codex %s\\n' \"$*\" >> {str(log)!r}\n"
+        'if [ "$1 $2 $3" = "plugin list --json" ]; then printf "[]"; exit 0; fi\n'
+        'if [ "$1 $2 $3 $4" = "plugin marketplace list --json" ]; then printf "[]"; exit 0; fi\n'
+        'if [ "$1 $2 $3" = "plugin marketplace add" ]; then echo "boom" >&2; exit 1; fi\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "bin/codex").chmod(0o755)
+
+    result = run_install(environment, "--host", "codex", "--lang", "python")
+
+    assert result.returncode == 1
+    assert "plugin marketplace add" in result.stderr
+    assert "codex plugin add" not in log.read_text(encoding="utf-8")
+
+
+def test_agy_validation_failure_stops_before_install(tmp_path: Path) -> None:
+    environment, log = make_environment(tmp_path, ("agy",))
+    (tmp_path / "bin/agy").write_text(
+        "#!/bin/sh\n"
+        f"printf 'agy %s\\n' \"$*\" >> {str(log)!r}\n"
+        'if [ "$1 $2 $3" = "plugin list --json" ]; then printf "[]"; exit 0; fi\n'
+        'if [ "$1 $2" = "plugin validate" ]; then echo "bad manifest" >&2; exit 1; fi\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "bin/agy").chmod(0o755)
+
+    result = run_install(environment, "--host", "agy", "--lang", "python")
+
+    assert result.returncode == 1
+    assert "plugin validate" in result.stderr
+    assert "agy plugin install" not in log.read_text(encoding="utf-8")
+
+
+def test_invalid_json_or_missing_post_install_listing_fails_cleanly(
+    tmp_path: Path,
+) -> None:
+    env_bad, _ = make_environment(tmp_path / "bad", ("claude",))
+    (tmp_path / "bad/bin/claude").write_text(
+        "#!/bin/sh\nprintf '{not json'\n", encoding="utf-8"
+    )
+    (tmp_path / "bad/bin/claude").chmod(0o755)
+    bad = run_install(env_bad, "--host", "claude", "--lang", "python")
+    assert bad.returncode == 1
+    assert "invalid JSON" in bad.stderr
+
+    env_missing, _ = make_environment(tmp_path / "missing", ("claude",), ())
+    missing = run_install(env_missing, "--host", "claude", "--lang", "python")
+    assert missing.returncode == 1
+    assert "host did not report installed plugins: writing-python" in missing.stderr

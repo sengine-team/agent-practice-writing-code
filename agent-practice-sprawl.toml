@@ -1,5 +1,5 @@
 [growth]
-mode = "observe"
+mode = "enforce"
 dup_min_lines = 8
 source = ["marketplace/plugins/*/**/*.mjs", "marketplace/plugins/*/**/*.py", "marketplace/plugins/*/**/*.sh", "scripts/**/*.py"]
 tests = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
@@ -314,6 +314,15 @@ paths = ["scripts/validate_marketplace.py", "scripts/marketplace_validation/**"]
 budget_lines = 940
 reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
 owns = "Validating built Claude and Codex marketplaces, plugin manifests and hook definitions under dist/"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "scripts-install"
+paths = ["scripts/install.py", "scripts/install_hosts.py", "scripts/install_host_cli.py"]
+budget_lines = 627
+reason = "Added 2026-12-11 for the unified four-host installer (545 lines plus 15%; approved via decision brief b-20261211-2003-e371)."
+owns = "Staging local marketplaces with atomic release symlinks and registering or removing language plugins across Claude, Codex, Grok and Antigravity"
 capabilities = ["subprocess"]
 consumers = []
 

@@ -6,7 +6,6 @@ import argparse
 import contextlib
 import fcntl
 import os
-import shlex
 import shutil
 import sys
 import tempfile
@@ -20,6 +19,7 @@ from build_marketplace import (
     content_token,
     enumerate_plugins,
 )
+from install_host_cli import preview_host
 from install_hosts import register
 
 if TYPE_CHECKING:
@@ -83,37 +83,6 @@ def publish(stage: Path, host: str) -> None:
         pointer.replace(link)
 
 
-def preview(host: str, plugin: str, stage: Path, *, uninstall: bool) -> None:
-    market = "claude" if host == "grok" else host
-    root = stage / f"{market}-local" / "plugins" / plugin
-    identifier = f"{plugin}@{MARKETPLACE_BASENAME}-local"
-    if host in {"claude", "codex"}:
-        print(f"Check {host} marketplace registration for {root.parent.parent}")
-        if host == "claude":
-            action = "uninstall" if uninstall else "install"
-        else:
-            action = "remove" if uninstall else "add"
-        print(shlex.join([host, "plugin", action, identifier]))
-        if host == "codex":
-            print(
-                f"{'Remove' if uninstall else 'Sync'} shipped Codex agents for {plugin}"
-            )
-            if not uninstall:
-                print(
-                    f"agent-ops trust-codex-hooks --plugin {identifier} (when available)"
-                )
-    elif host == "grok":
-        print(f"Remove existing Grok entries for {plugin} by repo_key")
-        if not uninstall:
-            print(shlex.join([host, "plugin", "install", str(root), "--trust"]))
-        print(f"{'Remove' if uninstall else 'Install'} Grok hooks for {plugin}")
-    elif uninstall:
-        print(shlex.join([host, "plugin", "uninstall", plugin]))
-    else:
-        print(shlex.join([host, "plugin", "validate", str(root), "--strict"]))
-        print(shlex.join([host, "plugin", "install", str(root)]))
-
-
 @contextlib.contextmanager
 def stage_lock(stage: Path, *, uninstall: bool) -> Generator[None, None, None]:
     if uninstall and not stage.exists():
@@ -125,22 +94,34 @@ def stage_lock(stage: Path, *, uninstall: bool) -> Generator[None, None, None]:
         yield
 
 
-def install(
-    *, hosts: list[str], plugins: list[str], stage: Path, dry_run: bool, uninstall: bool
-) -> None:
+def _planned_builds(hosts: list[str], *, uninstall: bool) -> list[str]:
+    if uninstall:
+        return []
     markets = list(
         dict.fromkeys("claude" if host == "grok" else host for host in hosts)
     )
-    builds = [] if uninstall else markets or ["claude", "codex", "agy"]
+    return markets or ["claude", "codex", "agy"]
+
+
+def _print_dry_run(
+    hosts: list[str], plugins: list[str], stage: Path, *, uninstall: bool
+) -> None:
+    for host in hosts:
+        for plugin in plugins:
+            preview_host(host, plugin, stage, uninstall=uninstall)
+
+
+def install(
+    *, hosts: list[str], plugins: list[str], stage: Path, dry_run: bool, uninstall: bool
+) -> None:
+    builds = _planned_builds(hosts, uninstall=uninstall)
     for market in builds:
         print(
             f"Build {market} local marketplace at {stage / (market + '-local')}",
             flush=True,
         )
     if dry_run:
-        for host in hosts:
-            for plugin in plugins:
-                preview(host, plugin, stage, uninstall=uninstall)
+        _print_dry_run(hosts, plugins, stage, uninstall=uninstall)
         return
     if not builds and not hosts:
         return
@@ -153,7 +134,7 @@ def install(
             print(f"{action} for {host}: {', '.join(plugins)}", flush=True)
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="./install.sh", description=__doc__, allow_abbrev=False
     )
@@ -175,6 +156,11 @@ def main() -> int:
     parser.add_argument(
         "--uninstall", action="store_true", help="remove selected host registrations"
     )
+    return parser
+
+
+def main() -> int:
+    parser = _build_parser()
     args = parser.parse_args()
     available = [p.name.removeprefix("writing-") for p in enumerate_plugins(ROOT)]
     try:

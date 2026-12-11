@@ -19,6 +19,14 @@ def is_json_object(value: object) -> TypeGuard[JsonObject]:
     return isinstance(value, dict)
 
 
+def is_object_dict(value: object) -> TypeGuard[dict[str, object]]:
+    return isinstance(value, dict)
+
+
+def is_object_list(value: object) -> TypeGuard[list[object]]:
+    return isinstance(value, list)
+
+
 def read_json_value(path: Path) -> object:
     """Parse the JSON file at *path*. Raises on a missing file or invalid JSON."""
     return json.loads(path.read_text(encoding="utf-8"))

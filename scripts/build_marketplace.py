@@ -24,14 +24,7 @@ MARKETPLACE_BASENAME = "agent-practice-writing-code"
 MARKETPLACE_AUTHOR = "Agent Practice Writing Code Contributors"
 BUILD_MARKER = ".agent-practice-writing-code-marketplace-build"
 DEFAULT_REPO_URL = ""
-PLUGIN_ROOT_RESOURCES: dict[str, tuple[str, ...]] = {
-    "writing-python": ("review-policy.json",),
-    "writing-bash": ("review-policy.json",),
-    "writing-posix-shell": ("review-policy.json",),
-    "writing-typescript": ("review-policy.json",),
-    "writing-cpp": ("review-policy.json",),
-    "writing-rust": ("review-policy.json",),
-}
+PLUGIN_ROOT_RESOURCES: tuple[str, ...] = ("review-policy.json",)
 
 # Tool caches and dependency trees never belong in a shipped plugin, and would
 # make the content-derived version change whenever a linter ran.
@@ -142,11 +135,8 @@ def _stage_marketplace(
         name = plugin_dir.name
         plugin_root = target / "plugins" / name
         plugin_root.mkdir(parents=True)
-        _copy_tree(plugin_dir / "skills", plugin_root / "skills")
-        _copy_tree(plugin_dir / "agents", plugin_root / "agents")
-        # Host-neutral hook scripts + Claude hooks.json (if present). Without this,
-        # PostToolUse never reaches the install payload (Phase A writing-python).
-        _copy_tree(plugin_dir / "hooks", plugin_root / "hooks")
+        for folder in ("skills", "agents", "hooks"):
+            _copy_tree(plugin_dir / folder, plugin_root / folder)
         _copy_plugin_root_resources(plugin_dir, plugin_root)
         if host == "codex":
             write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
@@ -214,11 +204,10 @@ def _trim_agy_skills(skills_dir: Path) -> None:
             continue
         prefix = source.encode()[:max_bytes].decode("utf-8", errors="ignore")
         split_at = prefix.rfind("\n\n")
-        if split_at < 1:
-            split_at = len(prefix)
+        cut = split_at if split_at >= 1 else len(prefix)
         reference = _agy_reference_path(path)
-        retained = prefix[:split_at].rstrip() + "\n\n"
-        retained += (
+        retained = (
+            f"{prefix[:cut].rstrip()}\n\n"
             f"Read `{reference.name}` in this directory for the remaining guidance.\n"
         )
         reference.write_text(source, encoding="utf-8")
@@ -237,16 +226,13 @@ def _agy_reference_path(skill: Path) -> Path:
 def _write_agy_metadata(plugin_dir: Path, plugin_root: Path, version: str) -> None:
     source = read_json_object(plugin_dir / ".claude-plugin" / "plugin.json")
     name = str(source["name"])
-    description = str(source["description"])
-    write_json(
-        plugin_root / ".antigravity-plugin" / "plugin.json",
-        {
-            "name": name,
-            "version": version,
-            "description": description,
-            "logo": "assets/logo.svg",
-        },
-    )
+    manifest: JsonObject = {
+        "name": name,
+        "version": version,
+        "description": str(source["description"]),
+        "logo": "assets/logo.svg",
+    }
+    write_json(plugin_root / ".antigravity-plugin" / "plugin.json", manifest)
     write_json(plugin_root / "hooks.json", _agy_hooks(name))
     logo = plugin_root / "assets" / "logo.svg"
     logo.parent.mkdir(exist_ok=True)
@@ -261,41 +247,30 @@ def _adapt_agy_agents(agents_dir: Path) -> None:
         source = path.read_text(encoding="utf-8")
         if not source.startswith("---\n"):
             continue
-        front_matter, closing, content = source[len("---\n") :].partition("---\n")
+        front_matter, closing, content = source[4:].partition("---\n")
         if not closing:
             continue
-        fields = [
-            line
-            for line in front_matter.splitlines()
-            if not line.startswith(("tools:", "model:"))
-        ]
-        tools = _agy_agent_tools(front_matter)
-        fields.append(f"tools: [{tools}]")
-        fields.append("model: inherit")
+        lines = front_matter.splitlines()
+        tools = next(
+            (
+                line.removeprefix("tools:").strip()
+                for line in lines
+                if line.startswith("tools:")
+            ),
+            "Read, Grep, Glob, Bash, Skill",
+        )
+        fields = [line for line in lines if not line.startswith(("tools:", "model:"))]
+        fields.extend((f"tools: [{tools}]", "model: inherit"))
         path.write_text(
             "---\n" + "\n".join(fields) + "\n---\n" + content, encoding="utf-8"
         )
 
 
-def _agy_agent_tools(front_matter: str) -> str:
-    for line in front_matter.splitlines():
-        if line.startswith("tools:"):
-            return line.removeprefix("tools:").strip()
-    return "Read, Grep, Glob, Bash, Skill"
-
-
 def _agy_hooks(name: str) -> JsonObject:
-    environment = name.upper().replace("-", "_") + "_HOOK_HOST=agy"
-    command = f'{environment} bash "./hooks/common/post_edit.sh"'
+    command = f'{name.upper().replace("-", "_")}_HOOK_HOST=agy bash "./hooks/common/post_edit.sh"'
+    handler: JsonObject = {"type": "command", "command": command, "timeout": 5}
     return {
-        name: {
-            "PostToolUse": [
-                {
-                    "matcher": "write_file|edit_file",
-                    "hooks": [{"type": "command", "command": command, "timeout": 5}],
-                }
-            ]
-        }
+        name: {"PostToolUse": [{"matcher": "write_file|edit_file", "hooks": [handler]}]}
     }
 
 
@@ -435,27 +410,26 @@ def _copy_tree(source: Path, dest: Path) -> None:
 
 
 def _copy_plugin_root_resources(plugin_dir: Path, plugin_root: Path) -> None:
-    for name in PLUGIN_ROOT_RESOURCES.get(plugin_dir.name, ()):
+    for name in PLUGIN_ROOT_RESOURCES:
         source = plugin_dir / name
         if source.is_file():
             dest = plugin_root / name
             shutil.copy2(source, dest)
-            mode = dest.stat().st_mode
-            dest.chmod(stat.S_IMODE(mode) | stat.S_IWUSR)
+            _ensure_owner_writable(dest)
+
+
+def _ensure_owner_writable(path: Path) -> None:
+    if not path.is_symlink():
+        path.chmod(stat.S_IMODE(path.lstat().st_mode) | stat.S_IWUSR)
 
 
 def _ensure_tree_owner_writable(root: Path) -> None:
     """Grant owner write on every non-symlink path under *root* (and *root*)."""
     if not root.exists():
         return
-    if not root.is_symlink():
-        mode = root.lstat().st_mode
-        root.chmod(stat.S_IMODE(mode) | stat.S_IWUSR)
+    _ensure_owner_writable(root)
     for path in root.rglob("*"):
-        if path.is_symlink():
-            continue
-        mode = path.lstat().st_mode
-        path.chmod(stat.S_IMODE(mode) | stat.S_IWUSR)
+        _ensure_owner_writable(path)
 
 
 def _plugin_version(

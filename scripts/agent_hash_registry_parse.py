@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
 
+from json_io import is_object_dict, is_object_list
+
 if TYPE_CHECKING:
     from pathlib import Path
-    from typing import TypeGuard
 
 SCHEMA = 1
 _DIGEST_LEN = 64
@@ -18,7 +19,7 @@ class AgentHashRegistry(TypedDict):
 
 
 def parse_registry(raw: object, *, path: Path) -> AgentHashRegistry:
-    if not _is_str_object(raw):
+    if not is_object_dict(raw):
         raise ValueError(f"{path}: root must be a JSON object")
     unknown = sorted(set(raw) - {"schema", "agents"})
     if unknown:
@@ -33,7 +34,7 @@ def parse_registry(raw: object, *, path: Path) -> AgentHashRegistry:
         raise ValueError(f"{path}: unsupported schema {schema}; expected {SCHEMA}")
 
     agents_raw = raw["agents"]
-    if not _is_str_object(agents_raw):
+    if not is_object_dict(agents_raw):
         raise ValueError(f"{path}: agents must be a JSON object")
 
     agents: dict[str, list[str]] = {}
@@ -50,7 +51,7 @@ def parse_registry(raw: object, *, path: Path) -> AgentHashRegistry:
 
 
 def _parse_digest_list(raw: object, *, path: Path, rel: str) -> list[str]:
-    if not _is_object_list(raw):
+    if not is_object_list(raw):
         raise ValueError(f"{path}: digests for {rel} must be a list")
     digests: list[str] = []
     seen: set[str] = set()
@@ -72,11 +73,3 @@ def _parse_digest_list(raw: object, *, path: Path, rel: str) -> list[str]:
     if digests != sorted(digests):
         raise ValueError(f"{path}: digests for {rel} must be sorted")
     return digests
-
-
-def _is_str_object(value: object) -> TypeGuard[dict[str, object]]:
-    return isinstance(value, dict)
-
-
-def _is_object_list(value: object) -> TypeGuard[list[object]]:
-    return isinstance(value, list)
