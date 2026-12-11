@@ -1,0 +1,153 @@
+# Ubuntu runs the full Python gate and all six plugin suites.
+# macOS and Windows run the cross-platform Python tests and CLI checks.
+# Windows leaves out the POSIX installer and the hook tests that need Unix modes.
+name: ci
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            suite: full
+          - os: macos-latest
+            suite: cross
+          - os: windows-latest
+            suite: windows
+    steps:
+      - name: Keep committed line endings
+        if: matrix.suite == 'windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Sync the locked Python tools
+        run: uv sync --locked
+
+      - name: Put uv's Python 3.12 on PATH
+        if: matrix.suite != 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv python install 3.12
+          python_bin=$(uv python find 3.12)
+          echo "${python_bin%/*}" >> "$GITHUB_PATH"
+
+      - name: Install just
+        if: matrix.suite == 'full'
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+
+      - name: Install the pinned mise tools
+        if: matrix.suite == 'full'
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
+
+      - name: Install system packages for the plugin suites
+        if: matrix.suite == 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            busybox \
+            clang \
+            clang-format \
+            clang-tidy \
+            clang-tools \
+            cmake \
+            dash \
+            ninja-build \
+            ripgrep
+
+      - name: Ruff format
+        if: matrix.suite == 'full'
+        run: just format-check-py
+
+      - name: Ruff lint
+        if: matrix.suite == 'full'
+        run: just lint-py
+
+      - name: basedpyright
+        if: matrix.suite == 'full'
+        run: just typecheck
+
+      - name: Check rendered hooks
+        if: matrix.suite == 'full'
+        run: just hooks-check
+
+      - name: Build the marketplaces
+        if: matrix.suite == 'full'
+        run: just build
+
+      - name: Check the agent hash registry
+        if: matrix.suite == 'full'
+        run: python3 scripts/build_agent_hash_registry.py --check
+
+      - name: Validate the marketplaces
+        if: matrix.suite == 'full'
+        run: python3 scripts/validate_marketplace.py
+
+      - name: Test all six plugins and the build scripts
+        if: matrix.suite == 'full'
+        run: just test
+
+      - name: Cross-platform Python tests
+        if: matrix.suite == 'cross'
+        shell: bash
+        run: uv run --locked pytest scripts/tests -q
+
+      - name: Cross-platform Python tests without POSIX shell and hook tests
+        if: matrix.suite == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # install.sh, fcntl, and Unix hook modes do not run on Windows.
+          # The umask assertion is the POSIX permission check in an otherwise
+          # cross-platform build test.
+          uv run --locked pytest scripts/tests -q \
+            --ignore=scripts/tests/test_install_cli.py \
+            --ignore=scripts/tests/test_install_hosts.py \
+            --ignore=scripts/tests/test_install_stage.py \
+            --ignore=scripts/tests/test_claude_hooks.py \
+            --ignore=scripts/tests/test_render_hooks.py \
+            -k 'not test_built_tree_has_umask_permissions'
+
+      - name: Cross-platform CLI checks
+        if: matrix.suite != 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --locked python scripts/components.py
+          uv run --locked python scripts/build_marketplace.py --help
+          uv run --locked python scripts/build_agent_hash_registry.py --help
+          uv run --locked python scripts/render_hooks.py --help
+
+      - name: Install CLI check
+        if: matrix.suite == 'cross'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --locked python scripts/install.py --help
+          sh ./install.sh --help
