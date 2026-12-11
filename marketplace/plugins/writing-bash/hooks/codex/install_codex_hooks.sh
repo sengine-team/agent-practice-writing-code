@@ -249,21 +249,6 @@ except ValueError as error:
 
 rollback = os.environ["WB_ROLLBACK"] == "1"
 template = Path(os.environ["WB_TEMPLATE"]).read_text(encoding="utf-8")
-# This is a raw-text replace over the whole TOML, not the key-scoped
-# substitution the two Grok routes use (see install_grok_hooks.sh.tmpl and
-# scripts/agent_plugins_install/hosts/grok.py), so every __PLUGIN_ROOT__
-# occurrence gets the same, shell-quoted treatment regardless of which
-# field it sits in. That is only correct because __PLUGIN_ROOT__ appears
-# only inside "command" values in managed_block.toml -- a contract pinned
-# by tests/install/test_hosts.py::test_codex_managed_block_only_uses_plugin_root_in_command_fields,
-# not by this comment. Given that, the substitution needs both stages:
-# shlex.quote first, since the result lands inside a shell command the
-# gate runner executes, then json.dumps (TOML basic-string escaping is a
-# subset of JSON's) to embed that shell-quoted text safely inside the TOML
-# string literal that carries it.
-# tests/install/test_hosts.py::test_codex_installer_command_does_not_execute_shell_metacharacters_in_plugin_root
-# and each plugin's own Codex adapter test suite run the installed command
-# through bash -c to prove the result is shell-safe.
 shell_quoted_root = shlex.quote(os.environ["WB_PLUGIN_ROOT"])
 escaped_root = json.dumps(shell_quoted_root, ensure_ascii=False)[1:-1]
 block = template.replace("__PLUGIN_ROOT__", escaped_root)
