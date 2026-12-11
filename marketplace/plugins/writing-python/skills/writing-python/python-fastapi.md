@@ -206,3 +206,10 @@ Stay inside FastAPI + the project’s existing layers:
 
 If the project lacks a pattern, add the smallest typed handler that passes the
 gate. Defer architecture inventions to an explicit design task, not a route edit.
+
+## 7. Preserve fields the current model does not know
+
+Pydantic ignores extra input fields by default, so an edit that writes only `model_dump()` can erase
+fields added by a newer writer. During a rollout, use `model_config = ConfigDict(extra="allow")`,
+which Pydantic 2.12.5 then includes in `model_dump()`, or keep the raw mapping and merge only the
+fields this version owns.

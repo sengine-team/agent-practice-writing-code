@@ -14,7 +14,8 @@ boundaries matter more than the happy path.
 1. **Preconditions** — what must be true for the function to be called (types, non-empty,
    auth already checked). Prefer type system + early raise/`ValueError` over silent coercion.
 2. **Postconditions** — what callers may assume on success (normalized path, non-None return).
-3. **Invariants** — what stays true across the object lifetime; keep them cheap to check.
+3. **Invariants** — state in one line what must stay true about the object’s internal state. Keep it
+   cheap to check. Do not return a mutable alias that lets a caller break it.
 4. **Failure** — explicit exceptions or `Result`-like returns; no silent swallow (see Behavior).
 
 ## Patterns

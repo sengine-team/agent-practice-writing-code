@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import doc_examples
 import pytest
 from doc_markers import parse_document
 
@@ -90,3 +91,13 @@ def test_core_reference_contract(name: str, topics: tuple[str, ...]) -> None:
         ]
         assert len(illustrative) >= ILLUSTRATIVE_MINIMUM[name]
         assert all(example.reason is not None for example in illustrative)
+
+
+def test_async_client_contract_executes() -> None:
+    generated = doc_examples.run_document(
+        SKILL / "typescript-async.md",
+        Path(__file__).parent / "toolchains",
+        pnpm_command=("env", "PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS=true", "pnpm"),
+        runtime_example_numbers=(6,),
+    )
+    assert len(generated) == 5

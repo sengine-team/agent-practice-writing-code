@@ -332,6 +332,67 @@ than a synchronous one for network and file work.
 Run with `asyncio.run(main(), debug=True)` during development. Debug mode logs any callback that
 occupies the loop for more than 100 milliseconds, which finds these before a user does.
 
+### Await splits a check from its write, and outbound work needs limits
+
+An `await` can suspend the current task. A check followed by an `await` and a write can therefore
+lose an update. Put the check and write under the same `asyncio.Lock`, or make the storage
+operation atomic. A lock only protects its own process, so use the storage system's atomic
+operation when more than one process writes the same record.
+
+Every outbound call needs a deadline, and every caller-created work queue needs a bound. Apply the
+deadline to the transport call after it has a permit, so time spent waiting for capacity does not
+consume the call's deadline. `asyncio.Semaphore` bounds in-flight calls. It does not create an
+owner for discarded tasks, so await the wrapper or run it in a `TaskGroup`.
+
+```python
+# bad-behavior
+from __future__ import annotations
+
+import asyncio
+
+
+class Transport:
+    async def fetch(self, item: str) -> str:
+        await asyncio.sleep(0)
+        return item
+
+
+async def fetch_all(transport: Transport, items: list[str]) -> list[str]:
+    return await asyncio.gather(*(transport.fetch(item) for item in items))
+```
+
+The code starts one call per item. A large input can exhaust connections or overload the remote
+service, and no call has a deadline.
+
+```python
+# good
+from __future__ import annotations
+
+import asyncio
+from typing import Protocol
+
+
+class Transport(Protocol):
+    async def fetch(self, item: str) -> str: ...
+
+
+class OutboundClient:
+    def __init__(self, transport: Transport, *, max_in_flight: int) -> None:
+        if max_in_flight < 1:
+            raise ValueError("max_in_flight must be positive")
+        self._transport: Transport = transport
+        self._semaphore: asyncio.Semaphore = asyncio.Semaphore(max_in_flight)
+
+    async def fetch(self, item: str, *, timeout: float) -> str:
+        async with self._semaphore:
+            async with asyncio.timeout(timeout):
+                return await self._transport.fetch(item)
+```
+
+Keep the permit's `async with` around the timed call. On timeout or cancellation, both context
+managers unwind and release their resources. A batch also needs a bounded `asyncio.Queue` and a
+fixed number of workers. Do not create one waiting task per input with `gather`.
+
 ## Unsafe standard-library defaults, all unenforced here
 
 Every defect in this table passes the shipped gate. The ruff codes in the last column exist, but

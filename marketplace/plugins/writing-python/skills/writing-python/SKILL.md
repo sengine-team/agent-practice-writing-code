@@ -171,7 +171,7 @@ If the repo has `.python-conventions.md`, read it for project-specific deltas be
 (construct minimum versions and backports → `python-versions.md`.)
 (generators, comprehensions, loops, iterator traps → `python-iteration.md`.)
 (containers, string building, record types → `python-datastructures.md`.)
-(stdlib defaults, concurrency, lint advice that keeps the bug → `python-idioms.md`.)
+(stdlib defaults, await interleaving, outbound deadlines and bounded concurrency, lint advice that keeps the bug → `python-idioms.md`.)
 
 ## Lightweight review after the gate
 

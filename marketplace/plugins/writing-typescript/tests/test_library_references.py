@@ -92,7 +92,7 @@ def test_vite_examples_pin_vite_and_separate_runtime_targets() -> None:
 
 @pytest.mark.parametrize(
     ("name", "example_numbers"),
-    [("zod-v4.md", (1, 2)), ("vitest.md", (2,)), ("vite.md", (2,))],
+    [("zod-v4.md", (1, 2, 3)), ("vitest.md", (2,)), ("vite.md", (2,))],
 )
 def test_library_runtime_examples_execute(
     name: str, example_numbers: tuple[int, ...]

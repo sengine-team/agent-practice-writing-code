@@ -272,6 +272,175 @@ async fn drain_with_timeout(mut rx: mpsc::Receiver<u32>, idle: Duration) -> u64 
 }
 ```
 
+## Test outbound deadlines and concurrency together
+
+In Tokio, acquire a `tokio::sync::Semaphore` permit before starting `tokio::time::timeout` on
+the outbound future. Hold the permit until that future completes or is dropped. A semaphore
+limits active calls. For a stream of requests, also bound the input queue.
+
+This doctest drives the deadline and transport by hand. The driver polls again after each
+state change, so these test futures need neither timers nor wake notifications.
+
+```rust
+// good slug=rust_async_client_contract
+use std::cell::Cell;
+use std::future::{Future, poll_fn};
+use std::pin::{Pin, pin};
+use std::task::{Context, Poll, Waker};
+
+struct Permit<'a>(&'a Cell<usize>);
+
+impl Drop for Permit<'_> {
+    fn drop(&mut self) {
+        self.0.set(self.0.get() + 1);
+    }
+}
+
+#[derive(Default)]
+struct Fake {
+    released: Cell<bool>,
+    started: Cell<usize>,
+    active: Cell<usize>,
+    peak: Cell<usize>,
+    completed: Cell<usize>,
+    cancelled: Cell<usize>,
+}
+
+struct Parked<'a> {
+    fake: &'a Fake,
+    completed: bool,
+}
+
+impl Drop for Parked<'_> {
+    fn drop(&mut self) {
+        self.fake.active.set(self.fake.active.get() - 1);
+        if !self.completed {
+            self.fake.cancelled.set(self.fake.cancelled.get() + 1);
+        }
+    }
+}
+
+impl Fake {
+    async fn request(&self) {
+        self.started.set(self.started.get() + 1);
+        self.active.set(self.active.get() + 1);
+        self.peak.set(self.peak.get().max(self.active.get()));
+        let mut parked = Parked {
+            fake: self,
+            completed: false,
+        };
+        poll_fn(|_| {
+            if self.released.get() {
+                Poll::Ready(())
+            } else {
+                Poll::Pending
+            }
+        })
+        .await;
+        parked.completed = true;
+        self.completed.set(self.completed.get() + 1);
+        drop(parked);
+    }
+}
+
+#[derive(Debug, PartialEq)]
+struct TimedOut;
+
+async fn call(
+    slots: &Cell<usize>,
+    expired: &Cell<bool>,
+    transport: impl Future<Output = ()>,
+) -> Result<(), TimedOut> {
+    let _permit = poll_fn(|_| match slots.get().checked_sub(1) {
+        Some(left) => {
+            slots.set(left);
+            Poll::Ready(Permit(slots))
+        }
+        None => Poll::Pending,
+    })
+    .await;
+    let mut request = pin!(transport);
+    poll_fn(|cx| {
+        if expired.get() {
+            Poll::Ready(Err(TimedOut))
+        } else {
+            request.as_mut().poll(cx).map(Ok)
+        }
+    })
+    .await
+}
+
+async fn ignores_deadline(
+    slots: &Cell<usize>,
+    _expired: &Cell<bool>,
+    transport: impl Future<Output = ()>,
+) -> Result<(), TimedOut> {
+    call(slots, &Cell::new(false), transport).await
+}
+
+fn poll<F: Future>(future: Pin<&mut F>) -> Poll<F::Output> {
+    future.poll(&mut Context::from_waker(Waker::noop()))
+}
+
+/// # Panics
+/// Panics if the client violates the contract or a negative control fails to expose its defect.
+///
+/// ```
+/// rust_async_client_contract::verify_contract();
+/// ```
+pub fn verify_contract() {
+    let fake = Fake::default();
+    let slots = Cell::new(1);
+    let expired = Cell::new(false);
+    let mut hung = pin!(call(&slots, &expired, fake.request()));
+    assert!(poll(hung.as_mut()).is_pending());
+    expired.set(true);
+    assert_eq!(poll(hung.as_mut()), Poll::Ready(Err(TimedOut)));
+    assert_eq!(
+        (fake.active.get(), fake.cancelled.get(), slots.get()),
+        (0, 1, 1)
+    );
+    fake.released.set(true);
+    assert_eq!(fake.completed.get(), 0);
+
+    let fake = Fake::default();
+    let slots = Cell::new(2);
+    let expired = Cell::new(false);
+    let mut calls = (0..5)
+        .map(|_| Box::pin(call(&slots, &expired, fake.request())))
+        .collect::<Vec<_>>();
+    for request in &mut calls {
+        assert!(poll(request.as_mut()).is_pending());
+    }
+    assert_eq!((fake.active.get(), fake.peak.get()), (2, 2));
+    fake.released.set(true);
+    for request in &mut calls {
+        assert_eq!(poll(request.as_mut()), Poll::Ready(Ok(())));
+    }
+    assert_eq!(
+        (fake.started.get(), fake.completed.get(), fake.active.get()),
+        (5, 5, 0)
+    );
+    assert_eq!(fake.peak.get(), 2);
+
+    // The faulty wrapper disconnects the caller's deadline from the transport.
+    let fake = Fake::default();
+    let mut ignored = pin!(ignores_deadline(&slots, &expired, fake.request()));
+    assert!(poll(ignored.as_mut()).is_pending());
+    expired.set(true);
+    assert!(poll(ignored.as_mut()).is_pending());
+    assert_eq!((fake.active.get(), fake.cancelled.get()), (1, 0));
+
+    // Bypass admission: all five transports start on their first poll.
+    let fake = Fake::default();
+    let mut requests = (0..5).map(|_| Box::pin(fake.request())).collect::<Vec<_>>();
+    for request in &mut requests {
+        assert!(poll(request.as_mut()).is_pending());
+    }
+    assert_eq!(fake.peak.get(), 5);
+}
+```
+
 ## Never block inside an async task
 
 An async runtime multiplexes many tasks onto a small pool of worker threads. A task only yields

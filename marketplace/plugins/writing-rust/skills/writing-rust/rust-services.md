@@ -8,6 +8,12 @@ A service built on `axum` leans on three crates, each owning one concern. `axum`
 request into typed arguments and a typed response. `tower` composes middleware around that
 conversion. `tracing` records what happened along the way.
 
+Every outbound call needs a deadline, and every queue needs a bound. Set the `reqwest` client or
+request timeout explicitly so the call carries its deadline. Use `tokio::sync::mpsc::channel` with
+a capacity when work can accumulate. Choose the capacity from the service's load budget, then decide
+whether a full queue waits, rejects work, or sheds it. An unbounded channel only moves the overload
+into memory.
+
 **A note on what compiles here.** `axum`, `tower`, and `tracing` are all external crates. This
 plugin's test harness writes no `[dependencies]` section into the crates it generates (the same
 limitation `rust-errors.md` describes in full), so every block that touches one of the three is

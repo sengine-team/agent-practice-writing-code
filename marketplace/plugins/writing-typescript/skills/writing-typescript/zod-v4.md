@@ -73,3 +73,21 @@ it("awaits and returns the transformed output", async () => {
 **Gate coverage:** Typed lint can catch an unhandled returned promise. Only a runtime test proves that asynchronous refinements and transforms resolve or reject as intended.
 
 **Version boundary:** `.parseAsync()` is part of Zod 4.6.7. Check the installed Zod 4 release notes before adopting newer schema APIs.
+
+## Keep unknown fields when editing a stored record
+
+An older writer using `z.object` strips fields introduced by a newer writer. Use `z.looseObject` at each object level whose unknown fields must survive the edit. Parse the stored record, change the known field, and check the result with the newer reader.
+
+```ts
+// example: good
+import * as z from "zod";
+import { expect, it } from "vitest";
+
+it("keeps a newer field through an older writer's edit", () => {
+  const oldWriter = z.looseObject({ name: z.string() });
+  const newReader = z.object({ name: z.string(), revision: z.number() });
+  const stored = newReader.parse({ name: "Ada", revision: 3 });
+  const edited = { ...oldWriter.parse(stored), name: "Jo" };
+  expect(newReader.parse(edited)).toEqual({ name: "Jo", revision: 3 });
+});
+```
