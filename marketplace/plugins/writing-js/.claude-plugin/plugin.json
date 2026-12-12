@@ -1,0 +1,7 @@
+{
+  "name": "writing-js",
+  "version": "0.3.0",
+  "description": "Vanilla JavaScript conventions, oxlint plus node --check, optional JSDoc typing, and lightweight review.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "skills": "./skills/"
+}

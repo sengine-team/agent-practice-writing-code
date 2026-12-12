@@ -1,0 +1,20 @@
+{
+  "name": "writing-js",
+  "version": "0.3.0",
+  "description": "Vanilla JavaScript conventions, oxlint plus node --check, optional JSDoc typing, and lightweight review.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["javascript", "oxlint", "vanilla", "browser", "node"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing JavaScript",
+    "shortDescription": "Vanilla JavaScript skill with advisory hook checks.",
+    "longDescription": "A JavaScript skill for browser scripts, single-file HTML games, and Node scripts without a TypeScript build. Advisory PostToolUse and Stop hooks run oxlint and the coarse gate. Hooks never satisfy DONE.",
+    "developerName": "Agent Practice Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the vanilla JavaScript skill; treat UI-only hook advisories as non-authoritative and rely on the project gate"],
+    "brandColor": "#F7DF1E"
+  }
+}
