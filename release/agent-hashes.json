@@ -9,9 +9,11 @@
       "ebd34049ff747ad6c04cefbfa4a9bfbf265e1390493a049892a8cc7509b36065"
     ],
     "marketplace/plugins/writing-cpp/agents/cpp-implementer.toml": [
-      "78cc1aef3462d34996446a6c014350af3e6e9da754bbf8ca3ba12ff521c927f9"
+      "78cc1aef3462d34996446a6c014350af3e6e9da754bbf8ca3ba12ff521c927f9",
+      "c1d4bcd8c053a9c39e295104961032c2aa7f80e9ac2cda306ddc4624a543cf49"
     ],
     "marketplace/plugins/writing-cpp/agents/cpp-reviewer.toml": [
+      "b1e787f1f62fcf93702651659674e327f23aab2da6739b4fd0d8fdc7cbccf29c",
       "c6658d6f18b031298132494fdbfa9a2b151ac5d13c795a771d53a0d9642519a9"
     ],
     "marketplace/plugins/writing-posix-shell/agents/posix-shell-implementer.toml": [
