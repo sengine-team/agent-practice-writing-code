@@ -5,66 +5,51 @@ description: Use when writing or editing Bash scripts, sourced Bash libraries, o
 
 # Writing Bash
 
-Make failures observable before accepting shell changes. Executables default to a Bash
-shebang and `set -euo pipefail` before operational code. Equivalent literal top-level
-settings are accepted. Sourced libraries preserve caller options at source time.
-Default target is Bash 5.2+; declare a higher floor for newer syntax.
+Executables default to a Bash shebang, `set -euo pipefail`, and Bash 5.2+. Sourced libraries
+(`shell-conventions.toml` `[bash] libraries`) must preserve caller options at source time.
 
-## Resolve ownership and the project gate
+## Ownership and project gate
 
-Invoke the bundled launcher through Bash: `bash resolve_gate.sh <root>` from this
-skill directory prints the gate without running tools or project code.
-`bash resolve_gate.sh --classify <root> <file>` reports static ownership.
-Explicit file configuration wins, then shebang, then `.bash`/`.bats`; a ShellCheck
-directive in the initial blank/comment header can resolve an ambiguous library.
-Directive-only ownership applies to extensionless files and `.sh`, `.bash` or `.bats` files.
-Late directives need an explicit `[files]` entry. A bare `.sh` suffix proves no dialect.
-Resolve conflicting evidence explicitly. Route POSIX scripts to writing-posix-shell;
-exclude zsh, fish and interactive shell configuration. Bats is a harness, not an
-executable needing a strict header or `bash -n`.
+Run the bundled launcher through Bash from this skill directory:
 
-Project conventions win. Read the nearest `shell-conventions.toml` up to the Git
-root; use [shell-conventions.sample.toml](shell-conventions.sample.toml) for supported
-fields. Discovery prefers explicit `[bash.gate]`, recognized check-only runner
-recipes, custom script candidates, then defaults. If `candidate:` and `ask:` leave
-the gate unresolved, obtain a selection. A recognized gate stays selected when its
-runner is missing; `--full` reports incomplete. Discovery never evaluates a candidate.
-Project EditorConfig and ShellCheck configuration take precedence over defaults.
+- `bash resolve_gate.sh <root>` prints the resolved project gate without running tools or code.
+- `bash resolve_gate.sh --classify <root> <file>` reports static ownership.
+- `bash resolve_gate.sh --run <root> [file ...]` runs the read-only backstop: `bash -n`, strict
+  headers, library option checks, shfmt formatting, AST safety checks, and ShellCheck (including
+  masked returns and `which`).
+- `bash resolve_gate.sh --full <root>` runs that backstop plus trusted project recipes (defaulting
+  to discovered Bats tests).
 
-Preserve existing failure semantics while changing an established script: test them
-before adding strict options. An intentional exception needs an exact-path
-`strict_overrides` entry with `required_options` and a nonempty `reason`; report the
-effective options and reason. An exception changes only header requirements.
-Sourced libraries are declared in `[bash] libraries` and must preserve caller options.
-Literal read-only `set` and `shopt` queries are allowed, including supported
-`command`/`builtin` wrappers. Option changes fail; dynamic arguments need review.
+Route POSIX scripts to writing-posix-shell; exclude zsh, fish, and interactive shell config. Bats
+files use Bats-aware parsing, not `bash -n` or strict headers.
 
-## Completion evidence
+Project conventions win: nearest `shell-conventions.toml` (see
+[shell-conventions.sample.toml](shell-conventions.sample.toml)), EditorConfig, and ShellCheck
+config. Resolve `candidate:`/`ask:` ambiguity before running a project gate.
 
-**DONE = the resolved project gate plus relevant scoped behavioral tests.**
-`bash resolve_gate.sh --run <root> [file ...]` is the read-only syntax, strict-header,
-format and lint backstop. It never executes target programs, recipes or tests.
-`bash resolve_gate.sh --full <root>` explicitly runs that backstop and the resolved
-trusted project recipes, with discovered Bats tests as the behavioral default.
-Preserve an existing Python or other test harness. Missing tests are incomplete.
-Exit 0 means requested checks passed, exit 1 means findings, and exit 2 means
-missing tools, unresolved inputs or incomplete checks. Report missing commands;
-do not install tools without existing task authorization. Hooks are advisory and
-never establish DONE; hook silence is unknown. Do not suppress findings to pass.
+## Judgment and completion evidence
 
-An older project floor needs syntax and behavioral tests on that actual Bash
-version, selected on PATH for the resolver. Current-Bash syntax checks alone do
-not establish compatibility; a missing required version leaves acceptance incomplete.
+**DONE = the resolved project gate plus relevant scoped behavioral tests.** Exit 0 passes, exit 1
+reports findings, and exit 2 means missing tools, unresolved inputs, or incomplete checks. Never
+suppress findings or install tools without task authorization. Hooks are advisory and never prove
+DONE; hook silence is unknown.
 
-Read only the reference relevant to the change:
+Static checks cannot judge domain semantics. Decide and test these explicitly:
 
-- [bash-errors.md](bash-errors.md): conditional errexit, substitutions and status handling.
-- [bash-quoting.md](bash-quoting.md): arguments, filenames and command construction.
-- [bash-processes.md](bash-processes.md): producers, pipelines, traps, publication and cleanup during active builds.
-- [bash-testing.md](bash-testing.md): child-shell behavioral evidence and tool limits.
-- [bash-portability.md](bash-portability.md): actual version and utility contracts.
+- Legacy semantics: test existing failure behavior before tightening options. Intentional
+  exceptions need an exact-path `strict_overrides` entry with `required_options` and a `reason`.
+- Input and status contracts: validate unset/empty inputs, distinguish expected nonzero statuses
+  (such as `grep` no-match) from errors, and test `TERM`/`INT` cleanup in child shells.
+- Older floors: test syntax and behavior on the actual required Bash on PATH; current-Bash checks
+  alone do not prove older-version compatibility.
 
-When agent dispatch is authorized by the session, use bash-implementer or
-bash-reviewer as appropriate. Installation does not grant dispatch authorization.
-Apply [../../review-policy.json](../../review-policy.json): one reviewer by default,
-at most two unasked under its stated conditions. Report unrun review as incomplete.
+Read only the reference needed:
+[bash-errors.md](bash-errors.md) (status propagation),
+[bash-quoting.md](bash-quoting.md) (arguments and paths),
+[bash-processes.md](bash-processes.md) (producers, traps, publication),
+[bash-testing.md](bash-testing.md) (child-shell tests),
+[bash-portability.md](bash-portability.md) (version and utility contracts).
+
+Use `bash-implementer` or `bash-reviewer` only with session dispatch authorization; follow
+[../../review-policy.json](../../review-policy.json) (one reviewer default, max two unasked).
+Report unrun review as incomplete.

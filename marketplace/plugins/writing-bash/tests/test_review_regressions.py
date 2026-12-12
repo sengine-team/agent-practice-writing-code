@@ -65,52 +65,13 @@ def _without_project_runners(tmp_path: Path) -> dict[str, str]:
     binary = tmp_path / "real-bin"
     binary.mkdir()
     (binary / ".nobackup").touch()
-    for name in (
-        "python3",
-        "git",
-        "bash",
-        "sh",
-        "shfmt",
-        "shellcheck",
-        "bats",
-        "dash",
-        "busybox",
-        "shellspec",
-        "env",
-        "dirname",
-        "readlink",
-        "cat",
-        "mkdir",
-        "mktemp",
-        "rm",
-        "head",
-        "sed",
-        "grep",
-        "sort",
-        "cut",
-        "tr",
-        "wc",
-        "uname",
-        "tput",
-        "date",
-        "sleep",
-        "find",
-        "basename",
-        "rmdir",
-        "cksum",
-        "ln",
-        "cp",
-        "mv",
-        "tail",
-        "nl",
-        "uniq",
-        "expr",
-        "ls",
-        "touch",
-        "chmod",
-        "awk",
-        "realpath",
-    ):
+    tools = (
+        "python3 git bash sh shfmt shellcheck bats dash busybox shellspec env dirname "
+        "readlink cat mkdir mktemp rm head sed grep sort cut tr wc uname tput date "
+        "sleep find basename rmdir cksum ln cp mv tail nl uniq expr ls touch chmod "
+        "awk realpath"
+    ).split()
+    for name in tools:
         executable = shutil.which(name, path=f"{TOOLS}:{os.environ['PATH']}")
         assert executable, f"INCOMPLETE: real {name} required"
         (binary / name).symlink_to(executable)

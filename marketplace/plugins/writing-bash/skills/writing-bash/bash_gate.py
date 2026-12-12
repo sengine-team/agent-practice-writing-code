@@ -15,35 +15,11 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-# Isolated Python launchers omit the script directory from sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gate_discovery as discovery
-from shell_gate_common import (
-    PolicyResult,
-    header_policy,
-)
-from shell_gate_common import (
-    checked_root as _root,
-)
-from shell_gate_common import (
-    command as _command,
-)
-from shell_gate_common import (
-    format_file as _format,
-)
-from shell_gate_common import (
-    function_names as _function_names,
-)
-from shell_gate_common import (
-    library_tree_policy as _library_tree_policy,
-)
-from shell_gate_common import (
-    parse_shell as _parse_shell,
-)
-from shell_gate_common import (
-    project_root as _project_root,
-)
+from bash_ast import _check_bash_ast
+from shell_gate_common import PolicyResult, checked_root as _root, command as _command, format_file as _format, function_names as _function_names, header_policy, library_tree_policy as _library_tree_policy, parse_shell as _parse_shell, project_root as _project_root
 from shell_support import ShellConfig, classify_file, discover_files, load_config
 
 if TYPE_CHECKING:
@@ -51,207 +27,140 @@ if TYPE_CHECKING:
 
 _ROLES = ("syntax", "format", "lint", "test")
 _DEFAULT_OPTIONS = frozenset({"e", "u", "pipefail"})
-_SHEBANG = re.compile(
-    r"^#!\s*(?:/[^\s]*/bash(?:\s|$)|/[^\s]*/env\s+(?:-S\s+)?bash(?:\s|$))"
-)
+_SHELLCHECK_OPTIONAL = "check-extra-masked-returns,deprecate-which"
+_SHEBANG = re.compile(r"^#!\s*(?:/[^\s]*/bash(?:\s|$)|/[^\s]*/env\s+(?:-S\s+)?bash(?:\s|$))")
 
 
 def strict_policy(text: str, path: str, config: ShellConfig) -> PolicyResult:
     """Apply Bash executable defaults and exact-path project deviations."""
-    override = next(
-        (entry for entry in config.strict_overrides if entry.path == path), None
-    )
-    return header_policy(
-        text,
-        path,
-        required=_DEFAULT_OPTIONS
-        if override is None
-        else frozenset(override.required_options),
-        reason=None if override is None else override.reason,
-        libraries=config.bash_libraries,
-        shebang=_SHEBANG,
-        label="Bash",
-    )
+    ov = next((e for e in config.strict_overrides if e.path == path), None)
+    return header_policy(text, path, required=_DEFAULT_OPTIONS if ov is None else frozenset(ov.required_options), reason=None if ov is None else ov.reason, libraries=config.bash_libraries, shebang=_SHEBANG, label="Bash")
 
 
 def _resolve(root: Path) -> discovery.Result:
     result = discovery.Result(notes=[])
-    if discovery.run_explicit(root, "bash", False, result):
-        return result
-    if discovery.run_runners(root, "bash", result):
-        return result
-    discovery.run_custom(root, "bash", result)
+    if not (discovery.run_explicit(root, "bash", False, result) or discovery.run_runners(root, "bash", result)):
+        discovery.run_custom(root, "bash", result)
     return result
 
 
 def _defaults() -> dict[str, str]:
     helper = shlex.quote(str(Path(__file__).resolve().with_name("resolve_gate.sh")))
-    return {
-        "syntax": f"{helper} --run .  # includes strict-header policy",
-        "format": "shfmt -d <owned Bash/Bats files>",
-        "lint": "shellcheck --shell=bash <Bash files>; shellcheck --shell=bats <Bats files>",
-        "test": "bats <discovered Bats tests>",
-    }
+    return {"syntax": f"{helper} --run .  # includes strict-header and AST policy", "format": "shfmt -d <owned Bash/Bats files>", "lint": f"shellcheck --shell=bash --enable={_SHELLCHECK_OPTIONAL} <Bash files>; shellcheck --shell=bats <Bats files>", "test": "bats <discovered Bats tests>"}
 
 
 def _print_gate(result: discovery.Result) -> None:
-    if result.ask:
-        print(discovery.render(result, "bash", "plain"))
-        return
-    commands = {**_defaults(), **(result.commands or {})}
-    print(
-        discovery.render(
-            discovery.Result(
-                source=result.source if result.source != "none" else "defaults",
-                commands=commands,
-                notes=result.notes,
-                candidates=result.candidates,
-            ),
-            "bash",
-            "plain",
-        )
-    )
-    if result.source == "none":
+    rendered = result if result.ask else discovery.Result(source=result.source if result.source != "none" else "defaults", commands={**_defaults(), **(result.commands or {})}, notes=result.notes, candidates=result.candidates)
+    print(discovery.render(rendered, "bash", "plain"))
+    if not result.ask and result.source == "none":
         print("note: no project gate found; using defaults")
 
 
 def _bats_capability(root: Path) -> int:
-    # An in-memory valid fixture verifies actual parser support without running
-    # Bats or relying on version strings or ShellCheck's help dialect list.
     fixture = '#!/usr/bin/env bats\n@test "static parser probe" {\n\ttrue\n}\n'
-    for argv in (["shfmt", "-ln", "bats"], ["shellcheck", "--shell=bats", "-"]):
-        status, _ = _command(argv, root, capture=True, data=fixture)
-        if status:
-            print("note: Bats-aware static tooling is unavailable")
-            return 2
+    if any(_command(argv, root, capture=True, data=fixture)[0] for argv in (["shfmt", "-ln", "bats"], ["shellcheck", "--shell=bats", "-"])):
+        print("note: Bats-aware static tooling is unavailable")
+        return 2
     return 0
 
 
-def _bash_version(root: Path, config: ShellConfig) -> int:
+def _min_version(config: ShellConfig) -> tuple[int, int, int] | None:
     minimum = config.bash_minimum_version or "5.2"
     if re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", minimum) is None:
-        print(f"note: unsupported Bash minimum_version: {minimum!r}")
-        return 2
+        return None
+    parts = [int(v) for v in minimum.split(".")]
+    return (parts[0], parts[1], parts[2] if len(parts) > 2 else 0)
+
+
+def _note_fail(message: str) -> int:
+    print(message)
+    return 2
+
+
+def _bash_version(root: Path, config: ShellConfig) -> int:
+    minimum, required = config.bash_minimum_version or "5.2", _min_version(config)
+    if required is None:
+        return _note_fail(f"note: unsupported Bash minimum_version: {minimum!r}")
     status, output = _command(["bash", "--version"], root, capture=True)
     if status:
         return status
     match = re.search(r"version\s+(\d+)\.(\d+)(?:\.(\d+))?", output)
     if match is None:
-        print("note: cannot determine the selected Bash version")
-        return 2
-    actual = tuple(int(value or "0") for value in match.groups())
-    required = tuple(int(value) for value in minimum.split("."))
-    required = (*required, *(0 for _ in range(3 - len(required))))
-    print(
-        f"note: selected Bash {'.'.join(str(value) for value in actual)} on PATH; required minimum {minimum}"
-    )
-    if actual < required:
-        print("note: selected Bash is below the required minimum")
-        return 2
-    return 0
+        return _note_fail("note: cannot determine the selected Bash version")
+    actual = tuple(int(v or "0") for v in match.groups())
+    print(f"note: selected Bash {'.'.join(map(str, actual))} on PATH; required minimum {minimum}")
+    return _note_fail("note: selected Bash is below the required minimum") if actual < required else 0
 
 
-def run_static(
-    root: Path, config: ShellConfig, files: Sequence[str]
-) -> tuple[int, list[Path]]:
+def _check_bash_tree(rel: str, tree: str, policy: PolicyResult, config: ShellConfig) -> tuple[int, PolicyResult]:
+    try:
+        raw_tree: object = json.loads(tree)
+    except ValueError:
+        return 0, PolicyResult(2, f"{rel!r}: invalid shell parser output")
+    if rel in config.bash_libraries:
+        lib = _library_tree_policy(raw_tree, _function_names(raw_tree))
+        return 0, PolicyResult(lib, f"{rel!r}: library caller-option check status {lib}")
+    findings = _check_bash_ast(raw_tree, _min_version(config) or (5, 2, 0))
+    for finding in findings:
+        print(f"ast: {rel!r}: {finding}")
+    return (1 if findings else 0), policy
+
+
+def _check_bash_body(root: Path, rel: str, text: str, parse: tuple[int, str], config: ShellConfig) -> tuple[int, int]:
+    parsed, tree = parse
+    syntax, _ = _command(["bash", "-n", "--", str(_project_root(root) / rel)], root)
+    policy = strict_policy(text, rel, config)
+    ast_status, policy = _check_bash_tree(rel, tree, policy, config) if parsed == 0 else (0, policy)
+    print(f"syntax: {policy.message}")
+    return syntax, max(policy.status, ast_status)
+
+
+def run_static(root: Path, config: ShellConfig, files: Sequence[str]) -> tuple[int, list[Path]]:
     """Inspect owned inputs using argument arrays; never run target bodies."""
     project_root = _project_root(root)
-    paths = (
-        [Path(path) if Path(path).is_absolute() else root / path for path in files]
-        if files
-        else discover_files(root)
-    )
-    status = 0
-    applicable = 0
-    bats: list[Path] = []
-    bats_support: int | None = None
-    bash_support: int | None = None
+    paths = [Path(p) if Path(p).is_absolute() else root / p for p in files] if files else discover_files(root)
+    status, applicable, bats, bats_support, bash_support = 0, 0, [], None, None
     for path in paths:
-        classified = classify_file(root, path, config)
-        if classified.dialect not in {"bash", "bats"}:
-            print(
-                f"note: {classified.path!r}: skipped {classified.dialect}: {classified.reason}"
-            )
-            if classified.dialect == "unknown" or (
-                files
-                and classified.reason
-                in {
-                    "path escapes root",
-                    "path does not exist",
-                    "candidate is unreadable",
-                }
-            ):
+        c = classify_file(root, path, config)
+        if c.dialect not in {"bash", "bats"}:
+            print(f"note: {c.path!r}: skipped {c.dialect}: {c.reason}")
+            if c.dialect == "unknown" or (files and c.reason in {"path escapes root", "path does not exist", "candidate is unreadable"}):
                 status = 2
             continue
         applicable += 1
-        if classified.dialect == "bash":
-            if bash_support is None:
-                bash_support = _bash_version(root, config)
+        if c.dialect == "bash":
+            bash_support = _bash_version(root, config) if bash_support is None else bash_support
             if bash_support:
                 status = max(status, bash_support)
                 continue
-        # Absolute lexical paths protect option-like names while retaining
-        # symlink spelling for EditorConfig and ShellCheck configuration.
-        absolute = str(project_root / classified.path)
+        absolute = str(project_root / c.path)
         try:
             text = Path(absolute).read_text(encoding="utf-8")
         except (OSError, UnicodeError) as error:
-            print(f"note: {classified.path!r}: cannot read candidate: {error}")
+            print(f"note: {c.path!r}: cannot read candidate: {error}")
             status = 2
             continue
-        parsed, tree = _parse_shell(root, absolute, classified.dialect, text)
-        if classified.dialect == "bats":
+        parsed, tree = _parse_shell(root, absolute, c.dialect, text)
+        if c.dialect == "bats":
             bats.append(Path(absolute))
-            if bats_support is None:
-                bats_support = _bats_capability(root)
+            bats_support = _bats_capability(root) if bats_support is None else bats_support
             if bats_support:
                 status = 2
                 continue
             syntax = parsed
         else:
-            syntax, _ = _command(["bash", "-n", "--", absolute], root)
-            policy = strict_policy(text, classified.path, config)
-            if classified.path in config.bash_libraries and parsed == 0:
-                try:
-                    raw_tree: object = json.loads(tree)
-                except ValueError:
-                    policy = PolicyResult(
-                        2, f"{classified.path!r}: invalid shell parser output"
-                    )
-                else:
-                    library_status = _library_tree_policy(
-                        raw_tree, _function_names(raw_tree)
-                    )
-                    policy = PolicyResult(
-                        library_status,
-                        f"{classified.path!r}: library caller-option check status {library_status}",
-                    )
-            print(f"syntax: {policy.message}")
-            status = max(status, policy.status)
-        print(f"syntax: {classified.path!r}: status {syntax}")
-        status = max(status, syntax, parsed)
-        fmt = (
-            _format(root, absolute, classified.dialect, text, tree, config)
-            if parsed == 0
-            else parsed
-        )
-        lint, _ = _command(
-            ["shellcheck", f"--shell={classified.dialect}", "--", absolute], root
-        )
-        print(f"format: {classified.path!r}: status {fmt}")
-        print(f"lint: {classified.path!r}: status {lint}")
-        status = max(status, fmt, lint)
+            syntax, body_status = _check_bash_body(root, c.path, text, (parsed, tree), config)
+            status = max(status, body_status)
+        print(f"syntax: {c.path!r}: status {syntax}")
+        fmt = _format(root, absolute, c.dialect, text, tree, config) if parsed == 0 else parsed
+        sc = ["shellcheck", f"--shell={c.dialect}", *([f"--enable={_SHELLCHECK_OPTIONAL}"] if c.dialect == "bash" else []), "--", absolute]
+        lint, _ = _command(sc, root)
+        print(f"format: {c.path!r}: status {fmt}\nlint: {c.path!r}: status {lint}")
+        status = max(status, syntax, parsed, fmt, lint)
     if not applicable:
         print("note: no applicable Bash or Bats inputs")
         status = 2
     return status, bats
-
-
-def _recipe(command: str, root: Path) -> int:
-    # Recipes alone are trusted shell input, and only the explicit --full route
-    # reaches this function. Never append input paths to shell source.
-    status, _ = _command(["bash", "-c", command], root)
-    return status
 
 
 def _full(root: Path, config: ShellConfig, result: discovery.Result) -> int:
@@ -263,36 +172,38 @@ def _full(root: Path, config: ShellConfig, result: discovery.Result) -> int:
         return status
     commands = result.commands or {}
     for role in _ROLES:
-        command = commands.get(role)
-        if command:
+        if command := commands.get(role):
             print(f"{role}: {command}", flush=True)
-            code = _recipe(command, root)
-            if code:
+            if code := _command(["bash", "-c", command], root)[0]:
                 return code
-    if "test" not in commands:
-        if not bats:
-            print("test: incomplete: no behavioral tests found")
-            return 2
-        arguments = [str(path) for path in bats]
-        counted, output = _command(["bats", "--count", *arguments], root, capture=True)
-        if counted:
-            return counted
-        if not output.strip().isdigit() or int(output.strip()) == 0:
-            print("test: incomplete: no behavioral cases found")
-            return 2
-        print(f"test: {shlex.join(['bats', *arguments])}", flush=True)
-        code, _ = _command(["bats", *arguments], root)
-        return code
-    return 0
+    if "test" in commands:
+        return 0
+    if not bats:
+        return _note_fail("test: incomplete: no behavioral tests found")
+    arguments = [str(p) for p in bats]
+    counted, output = _command(["bats", "--count", *arguments], root, capture=True)
+    if counted:
+        return counted
+    if not output.strip().isdigit() or int(output.strip()) == 0:
+        return _note_fail("test: incomplete: no behavioral cases found")
+    print(f"test: {shlex.join(['bats', *arguments])}", flush=True)
+    return _command(["bats", *arguments], root)[0]
+
+
+def _classify_cmd(root: Path, files: Sequence[str], config: ShellConfig) -> int:
+    if len(files) != 1:
+        raise ValueError("--classify requires exactly one file")
+    c = classify_file(root, Path(files[0]), config)
+    print(json.dumps({"path": c.path, "dialect": c.dialect, "reason": c.reason}))
+    return 2 if c.dialect == "unknown" or c.reason == "path escapes root" else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Resolve, classify, inspect, or explicitly execute a Bash project gate."""
     parser = argparse.ArgumentParser()
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--classify", action="store_true")
-    modes.add_argument("--run", action="store_true")
-    modes.add_argument("--full", action="store_true")
+    for flag in ("--classify", "--run", "--full"):
+        modes.add_argument(flag, action="store_true")
     parser.add_argument("root")
     parser.add_argument("files", nargs="*")
     arguments = list(sys.argv[1:] if argv is None else argv)
@@ -303,24 +214,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         root = _root(args.root)
         config = load_config(root)
         if args.classify:
-            if len(args.files) != 1:
-                raise ValueError("--classify requires exactly one file")
-            classified = classify_file(root, Path(args.files[0]), config)
-            print(
-                json.dumps(
-                    {
-                        "path": classified.path,
-                        "dialect": classified.dialect,
-                        "reason": classified.reason,
-                    }
-                )
-            )
-            return (
-                2
-                if classified.dialect == "unknown"
-                or classified.reason == "path escapes root"
-                else 0
-            )
+            return _classify_cmd(root, args.files, config)
         if args.run:
             return run_static(root, config, args.files)[0]
         if args.files:

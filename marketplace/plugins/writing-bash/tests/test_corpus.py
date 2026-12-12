@@ -284,3 +284,46 @@ def test_resolver_selects_actual_older_bash_from_path(tmp_path: Path) -> None:
     accepted = invoke(root, "--run", "ok.bash", env=env)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
     assert "required minimum 4.4.18" in accepted.stdout
+
+
+_STATIC_CATCH_CASES = (
+    "argument-array", "arithmetic", "cleanup-failure", "cleanup-status",
+    "command-construction", "conditional", "failed-cd", "filenames",
+    "local-status", "older-version", "option-argument", "posix-boundary",
+    "producer", "publication", "sigpipe", "substitution",
+    "unmatched-glob", "utility-portability",
+)
+
+
+@pytest.mark.parametrize("name", _STATIC_CATCH_CASES)
+def test_gate_catches_faulty_and_accepts_corrected_corpus(tmp_path: Path, name: str) -> None:
+    root = project(tmp_path)
+    case_dir = CORPUS / name
+    if (case_dir / "shell-conventions.toml").exists():
+        shutil.copyfile(case_dir / "shell-conventions.toml", root / "shell-conventions.toml")
+    env = {**os.environ, "PATH": f"{TOOLS}:{os.environ['PATH']}"}
+    shutil.copyfile(case_dir / "faulty.bash", root / "case.bash")
+    bad = invoke(root, "--run", "case.bash", env=env)
+    assert bad.returncode == 1, bad.stdout + bad.stderr
+    assert "ast:" in bad.stdout or "lint: 'case.bash': status 1" in bad.stdout, bad.stdout
+    shutil.copyfile(case_dir / "corrected.bash", root / "case.bash")
+    good = invoke(root, "--run", "case.bash", env=env)
+    assert good.returncode == 0, good.stdout + good.stderr
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ('#!/usr/bin/env bash\nset -euo pipefail\ntmp=x\ntrap "rm -f $tmp" EXIT\n', 1),
+        ('#!/usr/bin/env bash\nset -euo pipefail\nwhich bash >/dev/null\n', 1),
+        ('#!/usr/bin/env bash\nset -euo pipefail\ni=0\nif ((i++)); then :; fi\n', 0),
+        ('#!/usr/bin/env bash\nset -euo pipefail\nfor f in *.txt; do\n\t[[ -e $f ]] || continue\n\tprintf "%s\\n" "$f"\ndone\n', 0),
+        ('#!/usr/bin/env bash\nset -euo pipefail\nshopt -s inherit_errexit\nv=$(\n\tfalse\n\tprintf x\n)\nprintf "%s\\n" "$v"\n', 0),
+    ],
+)
+def test_ast_and_optional_shellcheck_edge_cases(tmp_path: Path, body: str, expected: int) -> None:
+    root = project(tmp_path)
+    (root / "case.bash").write_text(body)
+    env = {**os.environ, "PATH": f"{TOOLS}:{os.environ['PATH']}"}
+    result = invoke(root, "--run", "case.bash", env=env)
+    assert result.returncode == expected, result.stdout + result.stderr

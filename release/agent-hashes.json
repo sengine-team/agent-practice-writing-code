@@ -1,10 +1,12 @@
 {
   "agents": {
     "marketplace/plugins/writing-bash/agents/bash-implementer.toml": [
-      "b595d117672d2eaf0be096c599e0b5dcf5bb0d348cd4740b440c44fe6a215791"
+      "b595d117672d2eaf0be096c599e0b5dcf5bb0d348cd4740b440c44fe6a215791",
+      "c3a73242b8df55124a84307f051b2cbd6b7ab9c9adb47ebd49df00372a395f23"
     ],
     "marketplace/plugins/writing-bash/agents/bash-reviewer.toml": [
-      "5ef12695577a5228857e1184df05667e19e53161f2e56d5639aff1bcbdd96373"
+      "5ef12695577a5228857e1184df05667e19e53161f2e56d5639aff1bcbdd96373",
+      "ebd34049ff747ad6c04cefbfa4a9bfbf265e1390493a049892a8cc7509b36065"
     ],
     "marketplace/plugins/writing-cpp/agents/cpp-implementer.toml": [
       "78cc1aef3462d34996446a6c014350af3e6e9da754bbf8ca3ba12ff521c927f9"

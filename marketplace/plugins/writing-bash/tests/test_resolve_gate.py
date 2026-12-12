@@ -110,7 +110,16 @@ def test_run_uses_arrays_and_never_project_recipes(tmp_path: Path) -> None:
     absolute = str(root / name)
     assert ["bash", ["-n", "--", absolute], str(root)] in calls
     assert ["shfmt", ["-d", "--apply-ignore", "--", absolute], str(root)] in calls
-    assert ["shellcheck", ["--shell=bash", "--", absolute], str(root)] in calls
+    assert [
+        "shellcheck",
+        [
+            "--shell=bash",
+            "--enable=check-extra-masked-returns,deprecate-which",
+            "--",
+            absolute,
+        ],
+        str(root),
+    ] in calls
     assert not (root / "BAD").exists()
     assert all(call[0] != "bats" for call in calls)
 
