@@ -1,0 +1,7 @@
+{
+  "name": "writing-html",
+  "version": "0.1.0",
+  "description": "HTML5 and strict XHTML5/EPUB markup conventions, a fast advisory hook, and the mandatory gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "skills": "./skills/"
+}

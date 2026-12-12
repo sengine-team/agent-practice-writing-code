@@ -1,0 +1,20 @@
+{
+  "name": "writing-html",
+  "version": "0.1.0",
+  "description": "HTML5 and strict XHTML5/EPUB markup conventions, a fast advisory hook, and the mandatory gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["html", "html5", "xhtml", "epub", "markup", "accessibility"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing HTML",
+    "shortDescription": "HTML5 and XHTML5 skill with a fast advisory hook.",
+    "longDescription": "An HTML skill for HTML5 and strict XHTML5/EPUB markup. Follow the markup rules and run the project gate on changed documents.",
+    "developerName": "Agent Practice Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the HTML skill and rely on the project gate for completion evidence"],
+    "brandColor": "#E34F26"
+  }
+}

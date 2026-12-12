@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Advisory Stop: run the HTML gate backstop. Always exits 0.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+plugin_root="$(cd "$here/../.." && pwd)"
+gate="$plugin_root/skills/writing-html/resolve_gate.sh"
+cat >/dev/null || true
+repo="$(git rev-parse --show-toplevel 2>/dev/null || printf '%s' "$PWD")"
+opt="$(bash "$here/opt_in.sh" "$repo")" || exit 0
+if [[ "$opt" != "enabled" ]]; then
+	exit 0
+fi
+status=0
+out="$(bash "$gate" --run "$repo" 2>&1)" || status=$?
+if [[ "$status" -eq 0 ]]; then
+	exit 0
+fi
+python3 -I - "$out" "$status" <<'PY' || true
+import json
+import sys
+
+out, status = sys.argv[1], sys.argv[2]
+message = (
+    "writing-html Stop advisory (hooks never establish DONE):\n"
+    f"gate exit {status}\n{out}"
+)
+json.dump(
+    {
+        "hookSpecificOutput": {
+            "hookEventName": "Stop",
+            "additionalContext": message,
+        }
+    },
+    sys.stdout,
+)
+sys.stdout.write("\n")
+PY
+exit 0
