@@ -1,0 +1,9 @@
+@page {
+  margin: 1cm;
+}
+
+@media print {
+  .sheet {
+    height: 100vh;
+  }
+}
