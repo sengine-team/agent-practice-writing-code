@@ -19,6 +19,9 @@ def test_agent_formats_and_required_evidence() -> None:
             for term in (
                 "writing-html",
                 "XHTML",
+                "web-html5",
+                "epub-xhtml5-se",
+                "static-docs",
                 "resolve_gate.sh",
                 "DONE",
                 "Hooks",

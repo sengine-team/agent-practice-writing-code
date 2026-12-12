@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
 import time
+import tomllib
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -16,6 +18,33 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 OWNED_SUFFIXES: Final = frozenset({".html", ".htm", ".xhtml"})
+PROFILES: Final = frozenset({"web-html5", "epub-xhtml5-se", "static-docs"})
+PROFILE_ALIASES: Final = {
+    "web-html5": "web-html5",
+    "web": "web-html5",
+    "html5": "web-html5",
+    "epub-xhtml5-se": "epub-xhtml5-se",
+    "epub": "epub-xhtml5-se",
+    "se": "epub-xhtml5-se",
+    "xhtml": "epub-xhtml5-se",
+    "xhtml5": "epub-xhtml5-se",
+    "static-docs": "static-docs",
+    "static": "static-docs",
+    "docs": "static-docs",
+}
+EPUB_PATH_PARTS: Final = frozenset({"epub", "standard-ebooks", "standardebooks"})
+STATIC_PATH_PARTS: Final = frozenset({"static-docs", "documentation"})
+CONFIG_NAME: Final = "html-conventions.toml"
+MAX_CONFIG_WALK: Final = 32
+UTILITY_CLASS: Final = re.compile(
+    r"^(?:[a-z0-9-]+:)*(?:"
+    r"flex|inline-flex|grid|inline-grid|container-fluid|d-flex|d-none|"
+    r"(?:p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|"
+    r"gap|space-x|space-y|w|h|min-w|min-h|max-w|max-h|"
+    r"text|bg|font|leading|tracking|rounded|shadow|border|"
+    r"opacity|z|inset|top|right|bottom|left|items|justify|"
+    r"content|self|place|col|row)-[\w./\[\]%-]+)$"
+)
 VOID_TAGS: Final = frozenset(
     {
         "area",
@@ -177,6 +206,10 @@ FOREIGN_BREAKOUT: Final = frozenset(
 PATCH_KEYS: Final = ("patch", "input", "command", "diff", "content")
 
 
+class ProfileError(Exception):
+    """Raised when a profile name or html-conventions.toml cannot be used."""
+
+
 @dataclass(frozen=True, slots=True)
 class Finding:
     line: int
@@ -188,15 +221,18 @@ class Finding:
 
 
 class MarkupChecker(HTMLParser):
-    def __init__(self, *, xhtml: bool) -> None:
+    def __init__(self, *, profile: str) -> None:
         super().__init__(convert_charrefs=True)
-        self.xhtml: bool = xhtml
+        self.profile: str = profile
+        self.xhtml: bool = profile == "epub-xhtml5-se"
         self.findings: list[Finding] = []
         self.stack: list[tuple[str, int]] = []
         self.ids: dict[str, int] = {}
         self.saw_html: bool = False
         self.saw_lang: bool = False
         self.saw_title: bool = False
+        self.saw_xmlns_epub: bool = False
+        self.saw_epub_type: bool = False
         self.title_text: str = ""
         self.in_title: bool = False
         self.annotation_html: list[bool] = []
@@ -262,6 +298,10 @@ class MarkupChecker(HTMLParser):
             self.findings.append(Finding(1, "lang", "html element is missing lang"))
         if not self.saw_title or not self.title_text.strip():
             self.findings.append(Finding(1, "title", "missing or empty title"))
+        if self.xhtml and self.saw_epub_type and not self.saw_xmlns_epub:
+            self.findings.append(
+                Finding(1, "namespace", "epub:type requires xmlns:epub on html")
+            )
 
     def _open(
         self,
@@ -280,6 +320,7 @@ class MarkupChecker(HTMLParser):
         self._note_img_alt(name, attr_map, line)
         self._note_xss(attr_map, line)
         self._note_refresh(name, attr_map, line)
+        self._note_profile(name, attr_map, line, closed=closed)
         if name == "annotation-xml":
             encoding = attr_map.get("encoding", "").strip().lower()
             self.annotation_html.append(
@@ -321,9 +362,53 @@ class MarkupChecker(HTMLParser):
             if self.xhtml and not lang:
                 lang = attr_map.get("xml:lang", "").strip()
             self.saw_lang = bool(lang)
+            self.saw_xmlns_epub = "xmlns:epub" in attr_map
+        if "epub:type" in attr_map:
+            self.saw_epub_type = True
         if name == "title" and self._document_title():
             self.saw_title = True
             self.in_title = True
+
+    def _note_profile(
+        self,
+        name: str,
+        attr_map: dict[str, str],
+        line: int,
+        *,
+        closed: bool,
+    ) -> None:
+        if self.xhtml and name in VOID_TAGS and not closed:
+            self.findings.append(
+                Finding(
+                    line, "void-close", f"<{name}> must use XML self-closing syntax"
+                )
+            )
+        if self.profile == "web-html5":
+            return
+        if name == "script":
+            self.findings.append(
+                Finding(line, "script", f"{self.profile} forbids script")
+            )
+        if "-" in name and name != "annotation-xml" and not self._in_foreign():
+            self.findings.append(
+                Finding(
+                    line,
+                    "component",
+                    f"custom element <{name}> is outside {self.profile}",
+                )
+            )
+        token = _utility_token(attr_map.get("class", ""))
+        if token is not None:
+            self.findings.append(
+                Finding(
+                    line,
+                    "utility-class",
+                    f"utility class {token!r} fights {self.profile}",
+                )
+            )
+
+    def _in_foreign(self) -> bool:
+        return any(item[0] in {"svg", "math"} for item in self.stack)
 
     def _document_title(self) -> bool:
         names = {item[0] for item in self.stack}
@@ -404,14 +489,208 @@ def _javascript_attr(key: str, value: str) -> bool:
     return _is_javascript_url(value)
 
 
-def check_markup(text: str, *, xhtml: bool) -> list[Finding]:
-    checker = MarkupChecker(xhtml=xhtml)
+def check_markup(text: str, *, profile: str) -> list[Finding]:
+    checker = MarkupChecker(profile=profile)
     checker.feed(text)
     checker.close()
     findings = list(checker.findings)
-    if xhtml:
+    if profile == "epub-xhtml5-se":
         findings.extend(_xhtml_case_findings(text))
     return findings
+
+
+def normalize_profile(name: str) -> str:
+    profile = PROFILE_ALIASES.get(name.strip().lower())
+    if profile is None:
+        known = ", ".join(sorted(PROFILES))
+        raise ProfileError(f"unknown profile {name!r}; use {known}")
+    return profile
+
+
+def detect_profile(path: Path, text: str, explicit: str | None = None) -> str:
+    if explicit:
+        return normalize_profile(explicit)
+    configured = configured_profile(path)
+    if configured is not None:
+        return configured
+    if path.suffix.lower() == ".xhtml":
+        return "epub-xhtml5-se"
+    if markup_has_epub(text):
+        return "epub-xhtml5-se"
+    if nearby_se_css(path):
+        return "epub-xhtml5-se"
+    parts = {part.lower() for part in path.resolve().parts}
+    if parts & EPUB_PATH_PARTS:
+        return "epub-xhtml5-se"
+    if parts & STATIC_PATH_PARTS:
+        return "static-docs"
+    return "web-html5"
+
+
+def detect_root_profile(root: Path, explicit: str | None = None) -> str:
+    if explicit:
+        return normalize_profile(explicit)
+    configured = configured_profile(root)
+    if configured is not None:
+        return configured
+    if nearby_se_css(root / "index.xhtml") or (root / "se.css").is_file():
+        return "epub-xhtml5-se"
+    parts = {part.lower() for part in root.resolve().parts}
+    if parts & EPUB_PATH_PARTS:
+        return "epub-xhtml5-se"
+    if _root_has_epub_markup(root):
+        return "epub-xhtml5-se"
+    if parts & STATIC_PATH_PARTS:
+        return "static-docs"
+    return "web-html5"
+
+
+def _root_has_epub_markup(root: Path) -> bool:
+    skip = {".git", ".hg", ".svn", "node_modules", ".venv", "dist"}
+    try:
+        paths = root.rglob("*")
+    except OSError:
+        return False
+    for path in paths:
+        if any(part in skip for part in path.relative_to(root).parts):
+            continue
+        if path.name == "se.css" and path.is_file():
+            return True
+        if path.suffix.lower() == ".xhtml" and path.is_file():
+            return True
+        if path.suffix.lower() in {".html", ".htm"} and path.is_file():
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            if markup_has_epub(text):
+                return True
+    return False
+
+
+class _EpubProbe(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.found: bool = False
+
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._note(attrs)
+
+    @override
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._note(attrs)
+
+    def _note(self, attrs: list[tuple[str, str | None]]) -> None:
+        for key, value in attrs:
+            name = key.lower()
+            if name in {"xmlns:epub", "epub:type"}:
+                self.found = True
+                return
+            if (
+                value is not None
+                and (name == "xmlns" or name.startswith("xmlns:"))
+                and "idpf.org/2007/ops" in value.lower()
+            ):
+                self.found = True
+                return
+
+
+def markup_has_epub(text: str) -> bool:
+    probe = _EpubProbe()
+    probe.feed(text)
+    probe.close()
+    return probe.found
+
+
+def configured_profile(path: Path) -> str | None:
+    start = path if path.is_dir() else path.parent
+    git_root = _git_root(start)
+    for index, folder in enumerate([start, *start.parents]):
+        if index >= MAX_CONFIG_WALK:
+            break
+        candidate = folder / CONFIG_NAME
+        if candidate.is_file():
+            return _read_configured_profile(candidate)
+        if git_root is not None and folder == git_root:
+            break
+    return None
+
+
+def nearby_se_css(path: Path) -> bool:
+    folder = path if path.is_dir() else path.parent
+    candidates = (
+        folder / "se.css",
+        folder.parent / "se.css",
+        folder.parent / "css" / "se.css",
+        folder.parent.parent / "css" / "se.css",
+    )
+    return any(candidate.is_file() for candidate in candidates)
+
+
+class _XmlnsProbe(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.found: bool = False
+
+    @override
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._note(tag, attrs)
+
+    @override
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._note(tag, attrs)
+
+    def _note(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "html":
+            return
+        for key, value in attrs:
+            if (
+                key.lower() == "xmlns"
+                and value is not None
+                and value.strip() == "http://www.w3.org/1999/xhtml"
+            ):
+                self.found = True
+                return
+
+
+def xml_document(path: Path, text: str) -> bool:
+    if path.suffix.lower() == ".xhtml":
+        return True
+    if text.lstrip().startswith("<?xml"):
+        return True
+    probe = _XmlnsProbe()
+    probe.feed(text)
+    probe.close()
+    return probe.found
+
+
+def _utility_token(classes: str) -> str | None:
+    for token in classes.split():
+        if UTILITY_CLASS.fullmatch(token):
+            return token
+    return None
+
+
+def _git_root(start: Path) -> Path | None:
+    for folder in [start, *start.parents]:
+        if (folder / ".git").exists():
+            return folder
+    return None
+
+
+def _read_configured_profile(path: Path) -> str:
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ProfileError(f"{path}: {exc}") from exc
+    html = _object_dict(data.get("html"))
+    if html is None:
+        raise ProfileError(f"{path}: missing [html] table")
+    raw = html.get("profile")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ProfileError(f"{path}: [html] profile must be a non-empty string")
+    return normalize_profile(raw)
 
 
 def _skip_until(text: str, start: int, needle: str) -> int:
@@ -488,14 +767,14 @@ def _xhtml_case_findings(text: str) -> list[Finding]:
     return findings
 
 
-def check_path(path: Path) -> list[Finding]:
+def check_path(path: Path, *, profile: str | None = None) -> list[Finding]:
     try:
         text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
         return [Finding(1, "encoding", "file is not valid UTF-8")]
     except OSError as exc:
         return [Finding(1, "read", str(exc))]
-    return check_markup(text, xhtml=path.suffix.lower() == ".xhtml")
+    return check_markup(text, profile=detect_profile(path, text, profile))
 
 
 def _owned(path: Path) -> bool:
@@ -574,9 +853,22 @@ def run_hook() -> int:
     path = _event_path(payload)
     if path is None or not _owned(path) or not path.is_file():
         return 0
-    findings = check_path(path)
     extra = ""
-    if path.suffix.lower() == ".xhtml":
+    try:
+        text = path.read_text(encoding="utf-8")
+        profile = detect_profile(path, text)
+        findings = check_markup(text, profile=profile)
+    except UnicodeDecodeError:
+        findings = [Finding(1, "encoding", "file is not valid UTF-8")]
+        profile = "web-html5"
+        text = ""
+    except (OSError, ProfileError) as exc:
+        findings = [Finding(1, "profile", str(exc))]
+        profile = "web-html5"
+        text = ""
+    if path.suffix.lower() == ".xhtml" or (
+        profile == "epub-xhtml5-se" and xml_document(path, text)
+    ):
         extra = _xmllint(path)
     if findings or extra:
         _emit_advisory(path, findings, extra)
@@ -599,12 +891,16 @@ def _xmllint(path: Path) -> str:
     return f"xmllint: {detail}" if detail else "xmllint: XHTML is not well-formed"
 
 
-def _check_file(path: Path, *, measure: bool) -> int:
+def _check_file(path: Path, *, measure: bool, profile: str | None) -> int:
     if not path.is_file():
         sys.stderr.write(f"html_fast_check.py: missing file {path}\n")
         return 2
     started = time.perf_counter()
-    findings = check_path(path)
+    try:
+        findings = check_path(path, profile=profile)
+    except ProfileError as exc:
+        sys.stderr.write(f"html_fast_check.py: {exc}\n")
+        return 2
     elapsed_ms = (time.perf_counter() - started) * 1000
     for finding in findings:
         sys.stdout.write(f"{path}:{finding.render()}\n")
@@ -615,17 +911,71 @@ def _check_file(path: Path, *, measure: bool) -> int:
     return 1 if findings else 0
 
 
+def split_profile(args: Sequence[str]) -> tuple[str | None, list[str]]:
+    items = list(args)
+    if "--profile" not in items:
+        return None, items
+    index = items.index("--profile")
+    if index + 1 >= len(items):
+        raise ProfileError("missing --profile value")
+    value = items[index + 1]
+    return value, items[:index] + items[index + 2 :]
+
+
+def _print_file_profile(path: Path, profile: str | None) -> int:
+    if not path.is_file():
+        sys.stderr.write(f"html_fast_check.py: missing file {path}\n")
+        return 2
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        text = ""
+    except OSError as exc:
+        sys.stderr.write(f"html_fast_check.py: {exc}\n")
+        return 2
+    try:
+        chosen = detect_profile(path, text, profile)
+    except ProfileError as exc:
+        sys.stderr.write(f"html_fast_check.py: {exc}\n")
+        return 2
+    sys.stdout.write(f"{chosen}\n")
+    sys.stdout.write("xml\n" if xml_document(path, text) else "html\n")
+    return 0
+
+
+def _print_root_profile(root: Path, profile: str | None) -> int:
+    if not root.is_dir():
+        sys.stderr.write(f"html_fast_check.py: missing directory {root}\n")
+        return 2
+    try:
+        chosen = detect_root_profile(root, profile)
+    except ProfileError as exc:
+        sys.stderr.write(f"html_fast_check.py: {exc}\n")
+        return 2
+    sys.stdout.write(f"{chosen}\n")
+    return 0
+
+
 def main(argv: Sequence[str]) -> int:
-    if argv[1:] == ["--post-hook"]:
+    try:
+        profile, args = split_profile(argv[1:])
+    except ProfileError as exc:
+        sys.stderr.write(f"html_fast_check.py: {exc}\n")
+        return 2
+    if args == ["--post-hook"]:
         return run_hook()
-    if len(argv) == 3 and argv[1] == "--measure":
-        return _check_file(Path(argv[2]), measure=True)
-    if len(argv) != 2:
+    if len(args) == 2 and args[0] == "--measure":
+        return _check_file(Path(args[1]), measure=True, profile=profile)
+    if len(args) == 2 and args[0] == "--print-profile":
+        return _print_file_profile(Path(args[1]), profile)
+    if len(args) == 2 and args[0] == "--print-root-profile":
+        return _print_root_profile(Path(args[1]), profile)
+    if len(args) != 1:
         sys.stderr.write(
-            "usage: html_fast_check.py FILE | --measure FILE | --post-hook\n"
+            "usage: html_fast_check.py [--profile NAME] FILE | --measure FILE | --post-hook\n"
         )
         return 2
-    return _check_file(Path(argv[1]), measure=False)
+    return _check_file(Path(args[0]), measure=False, profile=profile)
 
 
 if __name__ == "__main__":

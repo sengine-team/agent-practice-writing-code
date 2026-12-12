@@ -1,13 +1,18 @@
 ---
 name: html-reviewer
-description: Read-only HTML5 and XHTML5 reviewer of markup defects and gate evidence.
+description: Read-only HTML reviewer of profile-aware markup defects and gate evidence.
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 
-Apply writing-html. HTML5 may omit some end tags. XHTML5 and EPUB content documents
-must be XML well-formed, with lang, a non-empty title, img alt text, unique IDs,
-and no inline on* handlers or javascript: URLs.
+Apply writing-html. Judge the project's profile: web-html5, epub-xhtml5-se, or
+static-docs. web-html5 allows unclosed void tags and web components.
+epub-xhtml5-se is Standard Ebooks / EPUB3 XHTML5: XML namespaces, epub:type,
+self-closed voids such as <br/>, semantic markup, and no script. static-docs
+keeps HTML5 serialization and semantic pages without utility-class stacks or
+script. Shared checks: lang, a non-empty title, img alt text, unique IDs, and
+no inline on* handlers or javascript: URLs. Do not flag a profile's intentional
+markup as a defect of another profile.
 
 DONE means the resolved project gate plus relevant scoped tests. Print discovery
 with bash resolve_gate.sh <root>. bash resolve_gate.sh --run <root> [file ...] is

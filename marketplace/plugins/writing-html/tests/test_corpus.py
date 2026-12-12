@@ -36,6 +36,8 @@ XHTML_DEFECTS = {
     "not-well-formed.xhtml": "unclosed",
     "uppercase.xhtml": "case",
     "self-closing-script.xhtml": "case",
+    "unclosed-br.xhtml": "void-close",
+    "script.xhtml": "script",
 }
 
 
@@ -57,6 +59,8 @@ def test_good_html5_and_xhtml_are_clean() -> None:
     assert _fast(CORPUS / "xhtml5/good.xhtml").returncode == 0
     assert _fast(CORPUS / "xhtml5/cdata.xhtml").returncode == 0
     assert _fast(CORPUS / "xhtml5/xml-lang-only.xhtml").returncode == 0
+    assert _fast(CORPUS / "xhtml5/se-chapter.xhtml").returncode == 0
+    assert _fast(CORPUS / "html5/web-app.html").returncode == 0
 
 
 @pytest.mark.parametrize(("name", "code"), sorted(HTML5_DEFECTS.items()))
@@ -204,9 +208,200 @@ def test_gate_scans_project_under_dist(tmp_path: Path) -> None:
     assert "xss" in result.stdout
 
 
+def test_web_html5_allows_unclosed_voids_and_components() -> None:
+    result = _fast(CORPUS / "html5/web-app.html")
+    assert result.returncode == 0, result.stdout + result.stderr
+    forced = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(FAST),
+            "--profile",
+            "epub-xhtml5-se",
+            str(CORPUS / "html5/web-app.html"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert forced.returncode == 1
+    assert "void-close" in forced.stdout
+    assert "component" in forced.stdout
+    assert "script" in forced.stdout
+    assert "utility-class" in forced.stdout
+
+
+def test_static_docs_profile_rejects_utility_classes_and_allows_html5_voids() -> None:
+    clean = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(FAST),
+            "--profile",
+            "static-docs",
+            str(CORPUS / "html5/static-docs.html"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    dirty = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(FAST),
+            "--profile",
+            "static-docs",
+            str(CORPUS / "html5/utility-classes.html"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert dirty.returncode == 1
+    assert "utility-class" in dirty.stdout
+    web = _fast(CORPUS / "html5/utility-classes.html")
+    assert web.returncode == 0, web.stdout + web.stderr
+
+
+def test_epub_namespace_selects_epub_profile(tmp_path: Path) -> None:
+    result = _fast(CORPUS / "html5/epub-namespace.html")
+    assert result.returncode == 0, result.stdout + result.stderr
+    comment = tmp_path / "notes.html"
+    comment.write_text(
+        (
+            '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
+            '  <meta charset="utf-8">\n  <title>Comment only</title>\n'
+            "</head>\n<body>\n  <!-- epub:type and xmlns:epub stay prose -->\n"
+            "  <p>Body<br>text.</p>\n</body>\n</html>\n"
+        ),
+        encoding="utf-8",
+    )
+    prose = _fast(comment)
+    assert prose.returncode == 0, prose.stdout + prose.stderr
+    linked = tmp_path / "ops-link.html"
+    linked.write_text(
+        (
+            '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
+            '  <meta charset="utf-8">\n  <title>OPS link</title>\n'
+            "</head>\n<body>\n"
+            '  <a href="http://www.idpf.org/2007/ops">OPS</a>\n'
+            "  <p>Body<br>text.</p>\n"
+            '  <!-- xmlns="http://www.w3.org/1999/xhtml" -->\n'
+            "</body>\n</html>\n"
+        ),
+        encoding="utf-8",
+    )
+    href = _fast(linked)
+    assert href.returncode == 0, href.stdout + href.stderr
+    gate = subprocess.run(
+        ["bash", str(GATE), "--run", str(tmp_path), str(linked)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert gate.returncode == 0, gate.stdout + gate.stderr
+    assert "profile: web-html5" in gate.stdout
+    broken = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(FAST),
+            str(CORPUS / "html5/web-app.html"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert broken.returncode == 0
+    forced_web = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(FAST),
+            "--profile",
+            "web-html5",
+            str(CORPUS / "xhtml5/unclosed-br.xhtml"),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert forced_web.returncode == 0, forced_web.stdout + forced_web.stderr
+
+
+def test_se_css_and_conventions_select_profile(tmp_path: Path) -> None:
+    book = tmp_path / "src" / "epub" / "text"
+    css = tmp_path / "src" / "epub" / "css"
+    book.mkdir(parents=True)
+    css.mkdir(parents=True)
+    (css / "se.css").write_text("body { margin: 0; }\n", encoding="utf-8")
+    page = book / "chapter.html"
+    page.write_text(
+        (CORPUS / "html5/web-app.html").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    detected = _fast(page)
+    assert detected.returncode == 1
+    assert "void-close" in detected.stdout
+    (tmp_path / "html-conventions.toml").write_text(
+        '[html]\nprofile = "web-html5"\n', encoding="utf-8"
+    )
+    configured = _fast(page)
+    assert configured.returncode == 0, configured.stdout + configured.stderr
+
+
+def test_gate_prints_detected_profile(tmp_path: Path) -> None:
+    page = tmp_path / "chapter.xhtml"
+    page.write_text(
+        (CORPUS / "xhtml5/se-chapter.xhtml").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    printed = subprocess.run(
+        ["bash", str(GATE), str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert printed.returncode == 0, printed.stdout + printed.stderr
+    assert "profile: epub-xhtml5-se" in printed.stdout
+    assert "html-validate skipped for epub-xhtml5-se" in printed.stdout
+    ran = subprocess.run(
+        ["bash", str(GATE), "--run", str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert "profile: epub-xhtml5-se" in ran.stdout
+
+
 def test_fast_check_reports_invalid_utf8(tmp_path: Path) -> None:
     path = tmp_path / "bad.html"
     path.write_bytes(b"\xff\xfe<html>")
     result = _fast(path)
     assert result.returncode == 1
     assert "encoding" in result.stdout
+    gate = subprocess.run(
+        ["bash", str(GATE), "--run", str(tmp_path), str(path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert gate.returncode == 1
+    assert "encoding" in gate.stdout
+
+
+def test_gate_accepts_profile_before_run(tmp_path: Path) -> None:
+    html = tmp_path / "page.html"
+    html.write_text(
+        (CORPUS / "html5/good.html").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    result = subprocess.run(
+        ["bash", str(GATE), "--profile", "web-html5", "--run", str(tmp_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "profile: web-html5" in result.stdout
