@@ -391,7 +391,8 @@ def test_agy_build_uses_a_noncolliding_reference_name(
     staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
     assert len((staged / "SKILL.md").read_bytes()) < 24_000
     assert (staged / "antigravity-skill-reference.md").read_text() == "keep"
-    assert (staged / "antigravity-skill-reference-2.md").read_text() == original
+    copied = staged / "antigravity-skill-reference-2.md"
+    assert copied.read_text(encoding="utf-8") == original
 
 
 def test_agy_generated_metadata_changes_the_version(
