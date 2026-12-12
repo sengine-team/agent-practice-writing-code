@@ -234,80 +234,34 @@ def test_codex_toml_pins_both_tier_and_reasoning_effort(name: str) -> None:
     )
 
 
-# ---------------------------------------------------------------------------
-# Convention-keyword coverage + cross-format (.md ↔ .toml) equivalence
-#
-# The agents inline the writing-python conventions (so they work even when the
-# skill is unreachable). These tests guard against (a) the inline copy drifting
-# back to a partial checklist and (b) the .md body and .toml instructions
-# diverging from each other.
-# ---------------------------------------------------------------------------
-
-# The strict-config rules each agent must name. Keep aligned with SKILL.md §3/§4.
-# NOTE: these keyword tests guard rule ABSENCE (a required convention silently dropped
-# from the inline copy), not polarity — they can't tell "use collections.abc" from "never
-# use collections.abc". The canonical agent text (see the brief) is the source of truth for
-# how each rule is phrased; these just ensure none of the rules disappears.
 _IMPLEMENTER_KEYWORDS = (
     "@override",
-    "dict[str, Any]",
     "collections.abc",
     "-> None",
     "cast",
     "Any",
     "TYPE_CHECKING",
-    "UP035",
+    "check_python_ast.py",
 )
-# Behavior (judgment) bullets — implementer only; keep in sync with SKILL.md body.
-_IMPLEMENTER_BEHAVIOR_KEYWORDS = (
-    "silent swallow",
-    "import-time",
-    "mutable default",
-    "Literal",
-    "keyword-only",
-    "O(1)",
-)
-_REVIEWER_KEYWORDS = (
-    "@override",
-    "dict[str, Any]",
-    "collections.abc",
-    "-> None",
-    "cast",
-    "type: ignore",
-    "TYPE_CHECKING",
-    "UP035",
-)
-# Behavior smells the reviewer must flag when visible (not the full implementer set).
-_REVIEWER_BEHAVIOR_KEYWORDS = (
-    "silent swallow",
-    "bare except",
-    "import-time",
-)
+_IMPLEMENTER_BEHAVIOR_KEYWORDS = ("Literal", "O(1)", "overmock")
+_REVIEWER_KEYWORDS = ("cast", "type: ignore", "Any", "check_python_ast.py")
+_REVIEWER_BEHAVIOR_KEYWORDS = ("Literal", "O(1)", "overmock")
 
 
 def _agent_md_body(name: str) -> str:
-    """Return the agent .md body (everything after the closing frontmatter ---)."""
-    text = (AGENTS_DIR / f"{name}.md").read_text()
-    lines = text.splitlines()
-    close_idx = next(
-        i for i, ln in enumerate(lines[1:], start=1) if ln.strip() == "---"
-    )
+    lines = (AGENTS_DIR / f"{name}.md").read_text().splitlines()
+    close_idx = next(i for i, ln in enumerate(lines[1:], start=1) if ln.strip() == "---")
     return "\n".join(lines[close_idx + 1 :])
 
 
 def _agent_toml_instructions(name: str) -> str:
-    """Return the agent .toml developer_instructions string."""
     return str(_load_agent_toml(name).get("developer_instructions", ""))
 
 
 def _present(text: str, keywords: tuple[str, ...]) -> set[str]:
-    """Subset of keywords that appear as substrings of text."""
     return {kw for kw in keywords if kw in text}
 
 
-# (label, agent name, source kind) — these tuples hold ONLY strings, so importing this module
-# never reads an agent file. The read happens inside the test body via _source_text(), so a
-# MISSING agent file surfaces as a named test FAILURE, not a collection-time FileNotFoundError.
 _IMPL_SOURCES = (
     ("python-implementer.md body", "python-implementer", "md"),
     ("python-implementer.toml developer_instructions", "python-implementer", "toml"),
@@ -319,109 +273,63 @@ _REV_SOURCES = (
 
 
 def _source_text(name: str, kind: str) -> str:
-    """Load an agent source on demand: 'md' body or 'toml' developer_instructions."""
-    if kind == "md":
-        return _agent_md_body(name)
-    return _agent_toml_instructions(name)
+    return _agent_md_body(name) if kind == "md" else _agent_toml_instructions(name)
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _IMPL_SOURCES)
 @pytest.mark.parametrize("keyword", _IMPLEMENTER_KEYWORDS)
-def test_implementer_keyword_coverage(
-    label: str, name: str, kind: str, keyword: str
-) -> None:
-    """Every implementer source must name each strict-config convention keyword."""
-    text = _source_text(name, kind)
-    assert keyword in text, f"{label}: missing required convention keyword {keyword!r}"
+def test_implementer_keyword_coverage(label: str, name: str, kind: str, keyword: str) -> None:
+    assert keyword in _source_text(name, kind), f"{label}: missing {keyword!r}"
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _IMPL_SOURCES)
 @pytest.mark.parametrize("keyword", _IMPLEMENTER_BEHAVIOR_KEYWORDS)
-def test_implementer_behavior_keyword_coverage(
-    label: str, name: str, kind: str, keyword: str
-) -> None:
-    """Every implementer source must name each capped behavior-bullet keyword."""
-    text = _source_text(name, kind)
-    assert keyword in text, f"{label}: missing required behavior keyword {keyword!r}"
+def test_implementer_behavior_keyword_coverage(label: str, name: str, kind: str, keyword: str) -> None:
+    assert keyword in _source_text(name, kind), f"{label}: missing {keyword!r}"
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _REV_SOURCES)
 @pytest.mark.parametrize("keyword", _REVIEWER_KEYWORDS)
-def test_reviewer_keyword_coverage(
-    label: str, name: str, kind: str, keyword: str
-) -> None:
-    """Every reviewer source must name each strict-config convention keyword."""
-    text = _source_text(name, kind)
-    assert keyword in text, f"{label}: missing required convention keyword {keyword!r}"
+def test_reviewer_keyword_coverage(label: str, name: str, kind: str, keyword: str) -> None:
+    assert keyword in _source_text(name, kind), f"{label}: missing {keyword!r}"
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _REV_SOURCES)
 @pytest.mark.parametrize("keyword", _REVIEWER_BEHAVIOR_KEYWORDS)
-def test_reviewer_behavior_keyword_coverage(
-    label: str, name: str, kind: str, keyword: str
-) -> None:
-    """Every reviewer source must name each visible behavior-smell keyword."""
+def test_reviewer_behavior_keyword_coverage(label: str, name: str, kind: str, keyword: str) -> None:
+    assert keyword in _source_text(name, kind), f"{label}: missing {keyword!r}"
+
+
+@pytest.mark.parametrize(("label", "name", "kind"), _REV_SOURCES)
+def test_reviewer_prunes_checker_enforced_mechanical_prose(label: str, name: str, kind: str) -> None:
     text = _source_text(name, kind)
-    assert keyword in text, f"{label}: missing required behavior keyword {keyword!r}"
+    for pruned in ("UP035", "bare except", "import-time"):
+        assert pruned not in text, f"{label}: checker-enforced prose {pruned!r} should stay pruned"
 
 
 def test_implementer_md_toml_keyword_equivalence() -> None:
-    """Implementer .md body and .toml instructions must cover the SAME rules."""
     keys = _IMPLEMENTER_KEYWORDS + _IMPLEMENTER_BEHAVIOR_KEYWORDS
-    md = _present(_agent_md_body("python-implementer"), keys)
-    toml = _present(_agent_toml_instructions("python-implementer"), keys)
-    assert md == toml, (
-        "python-implementer .md vs .toml keyword sets differ: "
-        f"md-only={sorted(md - toml)}, toml-only={sorted(toml - md)}"
-    )
+    assert _present(_agent_md_body("python-implementer"), keys) == _present(_agent_toml_instructions("python-implementer"), keys)
 
 
 def test_reviewer_md_toml_keyword_equivalence() -> None:
-    """Reviewer .md body and .toml instructions must cover the SAME rules."""
     keys = _REVIEWER_KEYWORDS + _REVIEWER_BEHAVIOR_KEYWORDS
-    md = _present(_agent_md_body("python-reviewer"), keys)
-    toml = _present(_agent_toml_instructions("python-reviewer"), keys)
-    assert md == toml, (
-        "python-reviewer .md vs .toml keyword sets differ: "
-        f"md-only={sorted(md - toml)}, toml-only={sorted(toml - md)}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# DONE / silence parity with SKILL.md oracle
-#
-# DONE = project gate + scoped tests. Hooks are advisory only; silence is not
-# green. Implementer must not treat hook silence as DONE; reviewer must not
-# treat missing gate evidence or silence as a pass.
-# ---------------------------------------------------------------------------
+    assert _present(_agent_md_body("python-reviewer"), keys) == _present(_agent_toml_instructions("python-reviewer"), keys)
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _IMPL_SOURCES)
 def test_implementer_done_silence_parity(label: str, name: str, kind: str) -> None:
-    """Implementer must name scoped gate work and treat hooks as advisory only."""
     text = _source_text(name, kind).lower()
-    assert "scoped" in text, f"{label}: must mention scoped tests for DONE"
-    assert "gate" in text, f"{label}: must mention the project gate"
-    assert "hook" in text or "advisory" in text, (
-        f"{label}: must say hooks are advisory / not DONE (got no 'hook' or 'advisory')"
-    )
-    assert "silence" in text or "done" in text, (
-        f"{label}: must warn that hook silence is not DONE"
-    )
+    assert "scoped" in text
+    assert "gate" in text
+    assert "hook" in text or "advisory" in text
+    assert "silence" in text or "done" in text
 
 
 @pytest.mark.parametrize(("label", "name", "kind"), _REV_SOURCES)
 def test_reviewer_done_silence_parity(label: str, name: str, kind: str) -> None:
-    """Reviewer must note missing gate evidence; silence/advisory absence ≠ pass."""
     text = _source_text(name, kind).lower()
-    assert "scoped" in text, f"{label}: must mention scoped-test evidence"
-    assert "gate" in text, f"{label}: must mention gate evidence"
-    assert "hook" in text or "advisory" in text, (
-        f"{label}: must mention hooks/advisory so silence is not treated as pass"
-    )
-    assert (
-        "missing" in text
-        or "silence" in text
-        or "not a pass" in text
-        or "not pass" in text
-    ), f"{label}: must say missing evidence / silence is not a pass"
+    assert "scoped" in text
+    assert "gate" in text
+    assert "hook" in text or "advisory" in text
+    assert any(w in text for w in ("missing", "silence", "not a pass", "not pass"))

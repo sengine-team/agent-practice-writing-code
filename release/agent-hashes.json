@@ -26,7 +26,8 @@
       "612f9283a227594c290b2555677cab838f0d4dd46889a5e7f0460c918342e0f5",
       "9846bdb02af235d6dae9ac9a502fea8a20feabfc437103f458672b2d58ec3462",
       "a0742ec34d83ae3d5d2f02df30b39f6e98efd4abac550697abf0dbd5fa702357",
-      "b4d4849263b8ca41cde5e91a617c6a4b4db302c32f8a708e79b5a5637fd68993"
+      "b4d4849263b8ca41cde5e91a617c6a4b4db302c32f8a708e79b5a5637fd68993",
+      "d6d5c7a36192920ae7cded41dd1461e7af48cc6c92c4e313945da99acc10629a"
     ],
     "marketplace/plugins/writing-python/agents/python-reviewer.toml": [
       "04d5efe74d6ba011643e2475bc7dc44b432339a61a649a6b835499c63315eb1f",
@@ -36,6 +37,7 @@
       "34f5de6454223a24bd68338e06c3b73a9ebec02963f035304aad347ee697b6d2",
       "5eefdbb1ebce38016135af5aadbaf2ec864b8885ade209658fc523fd4ff14f79",
       "6ac6034a6acdcde918589a7d3f6e434e707314add08e2fd45c30f0b5d57eae8b",
+      "ce16ed681669876007e8f56bd02cd707fa2725274c224c34fbc665f87ed50e0c",
       "d77c90c0200adc5f0cf186dbd29d6934221aa885d9b49692113345379b8e5a3b"
     ],
     "marketplace/plugins/writing-rust/agents/rust-implementer.toml": [

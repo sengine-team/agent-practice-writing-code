@@ -18,9 +18,9 @@ Project settings win (config-as-spec): run the project's gate; do not invent a s
 **Oracle / DONE (precedence):**
 - **DONE** = the project's print-mode gate (the runner or `uv run` ladder from §1) + scoped tests
   on what you touched. Lint + type + scoped tests; targeted pytest alone is not DONE.
-- **`resolve_gate.sh --run`** = uniform host-agnostic backstop (`ruff check` + `basedpyright`).
-  It may disagree with CI or the project Makefile or justfile; not sufficient alone for DONE when the
-  project gate differs.
+- **`resolve_gate.sh --run`** = uniform host-agnostic backstop (`ruff check` + `basedpyright` +
+  `check_python_ast.py`). It may disagree with CI or the project Makefile or justfile; not
+  sufficient alone for DONE when the project gate differs.
 - **Hooks** = advisory only; never satisfy DONE. Hook silence or exit-2 is unknown, not green.
 
 ## 1. Resolve the gate (first match wins)
@@ -115,45 +115,45 @@ Never run the full parallel suite (`pytest -n auto`) across multiple lanes at on
 (when writing/changing tests → `python-testing.md`.)
 
 ## 3. Type it right the first time (basedpyright strict)
-Ruff issues in the gate are `ruff --fix`-able — just run it. Strict TYPING is the rewrite cost.
-Start every module with `from __future__ import annotations` (drop it only on a 3.14-only floor:
-PEP 649 defers evaluation there, and the import costs the real annotation objects that
-dataclasses and validation libraries read), and put annotation-only imports
-(`collections.abc`, your own types) under `if TYPE_CHECKING:` — the `TC` rule enforces this and
-`ruff --fix` alone won't add the `__future__` import.
-These are the strict-specific traps a model won't avoid by default — get them right while writing:
-1. `@override` (`from typing import override`, py312) on every method that overrides a base — the
-   config requires it; nothing infers it.
-2. Narrow, don't `cast` — resolve None/unions with `if x is None: return` or `isinstance`, not
-   `cast()`. The config flags unnecessary casts, so a reflexive `cast()` becomes its own error.
-3. No `dict[str, Any]` — use `dataclass`/`TypedDict`/`NamedTuple`. A `dict[str, Any]` is a
-   rewrite waiting for whoever reads it next.
-4. No implicit `Any` from untyped deps — annotate or wrap the boundary; don't let `Any` spread.
-5. Typed boundaries — `collections.abc.Sequence`/`Mapping` params (NOT `typing.Sequence` — that's
-   `UP035`) read-only, concrete returns; never bare `list`/`dict` without type args (strict flags
-   missing type args).
-6. Fully annotate, including `-> None` on procedures — mandatory under strict, easy to forget.
+Ruff and `check_python_ast.py` catch mechanical rules; strict typing is the main rewrite cost.
+Start modules with `from __future__ import annotations` (omit only on a 3.14-only floor where PEP
+649 defers evaluation) and put annotation-only imports under `if TYPE_CHECKING:` — `ruff --fix`
+won't add the `__future__` import.
+First-pass habits that avoid rework:
+1. `@override` (`typing.override`, py312) on overriding methods.
+2. Narrow (`if x is None` / `isinstance`), don't `cast()`.
+3. Wrap untyped third-party boundaries once with a `Protocol`/typed adapter so `Any` never spreads;
+   use `dataclass`/`TypedDict`/`NamedTuple` instead of `dict[str, Any]` (enforced on signatures by
+   `check_python_ast.py`).
+4. Read-only `collections.abc.Sequence`/`Mapping` params, concrete returns, full annotations
+   including `-> None`.
 (Generics, variance, `Protocol`, `overload`, `Self`, TYPE_CHECKING/TC → `python-typing-advanced.md`.)
 
 ## 4. Suppression policy — rarely, ever
-- A type/lint error is a signal to FIX it, not silence it. Default: no suppression.
-- `# type: ignore`, `# pyright: ignore`, `cast()`, `Any`, `# noqa` are last resorts — rare.
-- When unavoidable (a truly untyped third-party boundary, a known checker bug): narrowest form
-  only — `# pyright: ignore[theSpecificRule]  # why`, smallest span. Prefer ONE typed
-  wrapper/Protocol at the boundary over scattered ignores.
-- Never bare `# type: ignore`; never a file-level blanket `# noqa`.
+- Fix the type or lint error instead of silencing it. Default: no suppression.
+- Blanket/unused/unjustified suppressions are enforced deterministically: `strict-config.toml`
+  enables `PGH003`, `PGH004`, `RUF100`, `reportIgnoreCommentWithoutRule`, and
+  `reportUnnecessaryTypeIgnoreComment`; `check_python_ast.py [--changed-since <rev>]` flags
+  `bare-suppression`, `file-blanket-suppression`, and `suppression-no-reason`.
+- When truly unavoidable (untyped third-party boundary or checker bug), isolate it in ONE typed
+  wrapper/Protocol with narrowest form and inline reason: `# pyright: ignore[specificRule]  # why`.
 
 ## Behavior (judgment)
-These are not ruff/basedpyright-enforced; apply them while writing:
-1. No silent swallow (`except: pass` / bare except without re-raise or deliberate log+decision).
-2. No import-time I/O or network.
-3. No mutable default args; use factories.
-4. Closed string sets → `Literal` / `Enum`.
-5. High-arity option APIs → keyword-only after `*`.
-6. Properties / dunders stay O(1); heavy work is a method.
-7. If the project uses backup exclusion markers, create the marker when you create a
-   directory of rebuildable outputs. Follow the project’s backup policy to decide which
-   directories qualify.
+Mechanical safety rules are now gate-enforced: `strict-config.toml` catches swallowed/blind
+exceptions (`S110`, `S112`, `BLE001`), mutable defaults (`B006`, `RUF012`), blocking stdlib/HTTP
+calls in async (`ASYNC210`–`ASYNC251`), and unsafe stdlib defaults (`S113`, `S202`, `S306`, `S506`,
+`S602`, `S605`, `DTZ003`–`DTZ005`, `G004`, `PLW1510`); `check_python_ast.py` catches
+`broad-contextlib-suppress`, `import-time-io`, `dict-str-any`, `high-arity-positional`,
+`property-io`, `open-missing-encoding`, `mutate-while-iterating`, `list-groupby`, and
+`live-setdefault`.
+
+Apply these remaining design and testing judgments while writing:
+1. Closed string sets → `Literal` / `Enum`.
+2. Keep `@property` / dunders algorithmically O(1) (no full scans); heavy work is a method.
+3. Keep boundary `Any` / `cast()` localized and narrowed immediately; never let `Any` spread.
+4. Test real logic across fakes/seams; do not overmock internals (`python-testing.md`).
+5. If the project uses backup exclusion markers, create the marker when you create a
+   directory of rebuildable outputs, following the project's backup policy.
 (depth → `python-behavior.md`.)
 
 ## 5. Discipline
@@ -219,8 +219,8 @@ Restricted agent types with no skill-invocation capability cannot invoke skills 
 the guarantee — the gate is:
 - **Always — host-agnostic backstop + authoritative DONE:** run the gate on the subagent's
   output before accepting it. `skills/writing-python/resolve_gate.sh --run <dir>` is the
-  uniform read-only backstop (`ruff check` + `basedpyright`, exits non-zero on a violation);
-  reject output that introduced a suppression. `--run` alone is not DONE when the project gate
+  uniform read-only backstop (`ruff check` + `basedpyright` + `check_python_ast.py`, exits non-zero
+  on a violation); `--run` alone is not DONE when the project gate
   differs — DONE still needs the project's print-mode gate (§1) plus scoped tests. Hooks and
   hook silence never satisfy DONE. Agent paths below are convenience once installed.
 - **Claude (plugin installed):** dispatch the `python-implementer` agent

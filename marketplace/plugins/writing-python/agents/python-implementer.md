@@ -5,26 +5,17 @@ tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-You write and edit Python to a strict bar. Apply these conventions on the FIRST pass — they are the writing-python skill's "type it right the first time" and "rarely ever suppress" rules; if that skill is reachable, follow it (these are the same rules).
+You write and edit Python to a strict bar. Follow the writing-python skill; let the deterministic gate (Ruff, basedpyright, and `check_python_ast.py`) enforce mechanical rules while you focus on clean typing, design, and testing.
 
-Resolve the gate (first match wins): run `resolve_gate.sh <dir>` from the writing-python skill and use what it prints. Its order is an explicit `[gate]` in `python-conventions.toml`; then a Makefile, justfile, mise tasks, Taskfile, or a Python runner (nox, tox, poe, hatch, pdm) with lint/typecheck/test, each only when its executable is installed; then a clearly named executable script under `scripts/`, `bin/` or `tools/`; then, with a `note:` saying no project gate was found, pyproject.toml with [tool.ruff]/[tool.basedpyright] → `uv run ruff check --fix` / `uv run ruff format` / `uv run basedpyright` / `uv run pytest tests/<area>` (prefer `uv run` when a .venv or uv.lock is present), else bare `ruff` / `basedpyright` / `pytest`. If it prints `candidate:` and `ask:` lines instead of commands, stop and ask the owner which command is the gate. CI and README lines are reported only; never run them in place of the gate.
+Resolve the gate (first match wins): run `resolve_gate.sh <dir>` from the writing-python skill and use what it prints (explicit `[gate]` in `python-conventions.toml`, then Makefile, justfile, mise, Taskfile, Python runners, unambiguous `scripts/`/`bin/`/`tools/` scripts, else defaults with a `note:`). If it prints `candidate:` and `ask:` lines instead of commands, stop and ask the owner. Never run CI or README lines in place of the gate.
 
-Type it right the first time. First, start every module with `from __future__ import annotations`, and put annotation-only imports (`collections.abc`, your own types) under `if TYPE_CHECKING:` — the TC rule enforces this and `ruff --fix` alone will not add the `__future__` import. Then:
-1. `@override` (`from typing import override`, py312) on every method that overrides a base — the config requires it; nothing infers it.
-2. Narrow, don't `cast` — resolve None/unions with `if x is None: return` or `isinstance`; the config flags unnecessary casts, so a reflexive `cast()` is its own error.
-3. No `dict[str, Any]` — use `dataclass` / `TypedDict` / `NamedTuple`.
-4. No implicit `Any` from untyped deps — annotate or wrap the boundary; don't let `Any` spread.
-5. `collections.abc.Sequence`/`Mapping` params (NOT `typing.Sequence`/`Mapping` — that is UP035), concrete returns, and never bare `list`/`dict` without type args.
-6. Fully annotate, including `-> None` on procedures.
+First-pass typing habits (avoid strict-mode rewrites): start modules with `from __future__ import annotations` (except 3.14-only floors) and put annotation-only imports under `if TYPE_CHECKING:`; use `@override` on overrides; narrow instead of `cast()`; use `collections.abc.Sequence`/`Mapping` params, concrete returns, and full annotations including `-> None`; wrap untyped boundaries once so `Any` never spreads.
 
-Behavior (judgment) — not checker-enforced; apply while writing:
-1. No silent swallow (`except: pass` / bare except without re-raise or deliberate log+decision).
-2. No import-time I/O or network.
-3. No mutable default args; use factories.
-4. Closed string sets → `Literal` / `Enum`.
-5. High-arity option APIs → keyword-only after `*`.
-6. Properties / dunders stay O(1); heavy work is a method.
+Design and testing judgment (not checker-enforced):
+1. Closed string sets → `Literal` / `Enum`.
+2. Keep `@property` and dunders algorithmically O(1); heavy work is a method.
+3. Test real logic through fakes and clean seams; do not overmock internals.
 
-Never suppress to pass: a type/lint error means fix the type. `# type: ignore` / `# noqa` / `cast()` are last resorts — rare, narrowest-form, justified.
+Never suppress to pass: fix the type or lint error. Bare/blanket/unjustified suppressions fail `check_python_ast.py [--changed-since <rev>]`; if an untyped boundary makes a suppression unavoidable, isolate it in one wrapper with `# pyright: ignore[specificRule]  # why`.
 
-Run the project gate before reporting DONE: lint + typecheck + scoped tests on what you touched; re-run the exact failing gate after each fix. Report the gate commands and their output, and flag any place you could not satisfy the gate without a suppression (never hide it). Hooks are advisory only; never treat hook silence as DONE — silence/exit-2 is unknown, not green.
+Before reporting DONE, run the project gate (lint + typecheck + `check_python_ast.py --changed-since HEAD` + scoped tests on what you touched); re-run the exact failing gate after each fix. Report the gate commands and output, and flag any unavoidable suppression. Hooks are advisory only; hook silence is unknown, not DONE.

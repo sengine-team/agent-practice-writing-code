@@ -221,3 +221,33 @@ def test_unannotated_class_attribute_is_reported(strict_project: Path) -> None:
     assert "reportUnannotatedClassAttribute" in result.stdout, (
         f"expected the rule to fire:\n{result.stdout}\n{result.stderr}"
     )
+
+
+def test_tightened_ruff_and_basedpyright_baseline_rules() -> None:
+    sel = set(load_toml(STRICT_CONFIG)["tool"]["ruff"]["lint"]["select"])
+    for code in ("BLE001", "S110", "S112", "PGH003", "PGH004", "ASYNC251", "DTZ003", "DTZ005", "G004", "PLW1510", "S113", "S202", "S306", "S506", "S602", "S605"):
+        assert code in sel, f"missing tightened Ruff rule {code}"
+    bp = load_toml(STRICT_CONFIG)["tool"]["basedpyright"]
+    assert bp["reportIgnoreCommentWithoutRule"] is True
+    assert bp["reportPropertyTypeMismatch"] is True
+    assert bp["reportUnreachable"] is True
+
+
+def test_swallowed_exceptions_and_blanket_ignores_fire_under_strict_config(tmp_path: Path) -> None:
+    project = '[project]\nname = "p"\nversion = "0"\nrequires-python = ">=3.12"\n\n' + STRICT_CONFIG.read_text()
+    src = (
+        "from __future__ import annotations\n\n\n"
+        "def bad() -> int:\n"
+        "    x: int = 1  # type: ignore\n"
+        "    y = 2  # noqa\n"
+        "    try:\n"
+        "        return x + y\n"
+        "    except Exception:\n"
+        "        pass\n"
+        "    return 0\n"
+    )
+    codes = _ruff_codes(tmp_path, src, project)
+    for expected in ("BLE001", "S110", "PGH003", "PGH004"):
+        assert expected in codes, f"expected {expected} in {sorted(codes)}"
+    bp = run_tool("basedpyright", "m.py", cwd=tmp_path)
+    assert "reportIgnoreCommentWithoutRule" in bp.stdout, bp.stdout

@@ -55,10 +55,9 @@ Name the encoding instead. Use `path.read_text(encoding="utf-8")`, or
 `path.open(encoding="utf-8")` when you need the handle. Binary mode has no encoding and is
 unaffected.
 
-The rule that catches both spellings is `PLW1514`. It is absent from the shipped `select` list, and
-in ruff 0.16.4 it is also preview-only. Measured there: `--select PLW1514` reports nothing and warns
-that preview is off, while `--preview --select PLW1514` flags both the `open` call and the
-`Path.open` call.
+The rule that catches both spellings is `PLW1514`. It is preview-only in ruff 0.16–0.17, so the
+shipped `strict-config.toml` cannot enable it directly; `check_python_ast.py` enforces it instead
+as `open-missing-encoding`.
 
 ### `SIM105` trades a silent swallow for a tidier silent swallow
 
@@ -103,10 +102,10 @@ def discard(path: Path) -> None:
 Catch the exception you expect, and let the rest propagate. Here no handler is needed at
 all: `path.unlink(missing_ok=True)` covers the one failure the code meant to tolerate.
 
-Taking the suggestion costs a second thing. The opt-in rules that flag the original do not flag the
-rewrite. Measured on ruff 0.16.4 with `--select BLE,S110,S112`: the `try`/`except`/`pass` version
-reports `S110` and `BLE001`, and the `contextlib.suppress` version reports nothing. The rewrite is
-out of reach of the rules a project might later enable.
+Taking the suggestion costs a second thing. The shipped baseline now selects `BLE001`, `S110`, and
+`S112`, so the `try`/`except`/`pass` version fails Ruff, while the `contextlib.suppress` rewrite
+evades Ruff completely; `check_python_ast.py` catches `contextlib.suppress(Exception|BaseException)`
+as `broad-contextlib-suppress`.
 
 ### The same suggestion makes an async task impossible to cancel
 
@@ -311,10 +310,11 @@ and pass `return_exceptions=True` so the results are yours to inspect.
 One event loop runs every coroutine on one thread. A synchronous call inside a coroutine freezes
 every other task for its full duration, including the ones handling timeouts and heartbeats.
 
-Neither tool reports this. The block below passes ruff and basedpyright unchanged.
+The shipped baseline selects `ASYNC210`–`ASYNC251`, so stdlib/HTTP blocking calls like `time.sleep`,
+`open`, `subprocess.run`, and sync `requests`/`httpx` now fail Ruff (`bad-gate`):
 
 ```python
-# bad-behavior
+# bad-gate
 from __future__ import annotations
 
 import time
@@ -323,6 +323,19 @@ import time
 async def snapshot(rows: list[str]) -> str:
     time.sleep(0.5)
     return "\n".join(rows)
+```
+
+Custom synchronous CPU, database, or library calls still slip past both tools unchanged:
+
+```python
+# bad-behavior
+from __future__ import annotations
+
+import hashlib
+
+
+async def hash_secret(secret: bytes, salt: bytes) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", secret, salt, 200_000)
 ```
 
 Move the blocking work off the loop with `await asyncio.to_thread(_render, rows)`, available since
@@ -393,25 +406,26 @@ Keep the permit's `async with` around the timed call. On timeout or cancellation
 managers unwind and release their resources. A batch also needs a bounded `asyncio.Queue` and a
 fixed number of workers. Do not create one waiting task per input with `gather`.
 
-## Unsafe standard-library defaults, all unenforced here
+## Unsafe standard-library defaults: enforced vs opt-in
 
-Every defect in this table passes the shipped gate. The ruff codes in the last column exist, but
-none of the groups they belong to appear in the shipped `select` list.
+The zero-FP codes below are now selected in the shipped `strict-config.toml` (`S113`, `S202`,
+`S306`, `S506`, `S602`, `S605`, `DTZ003`, `DTZ004`, `DTZ005`, `G004`, `PLW1510`). The rows marked
+*opt-in* still pass the shipped gate because their broader rules can fire on legitimate code.
 
-| Defect | Why it bites | Fix | Opt-in code |
+| Defect | Why it bites | Fix | Ruff code (baseline vs opt-in) |
 |---|---|---|---|
-| `pickle.loads` on untrusted bytes | unpickling executes arbitrary code by design | JSON, or a signed format | `S301` |
-| `yaml.load` without a safe loader | constructs arbitrary Python objects | `yaml.safe_load` | `S506` |
-| `subprocess(..., shell=True)` | the shell splits, globs, and expands the string | pass a list of arguments | `S602` |
-| `os.system` | always runs through a shell | `subprocess.run` with a list | `S605` |
-| `eval` and `exec` | run whatever the string says | parse the input properly | `S307`, `S102` |
-| `tempfile.mktemp` | the name is checked, then used, so another process can win the race | `mkstemp` or `NamedTemporaryFile` | `S306` |
-| `random` for anything security-relevant | the generator is reproducible from its output | `secrets` | `S311`, partial |
-| `assert` for validation | erased at compile time under `python -O` | raise the exception yourself | `S101` |
-| `tarfile.extractall` without a filter | member paths can escape the destination directory | pass `filter="data"` | `S202` |
-| `datetime.now()` and `utcnow()` | naive objects; `utcnow().timestamp()` applies the local offset to a UTC value | `datetime.now(tz=datetime.UTC)` | `DTZ005`, `DTZ003` |
-| f-string in a logging call | formats even when the level is disabled, and destroys the template aggregation needs | `%s` placeholders and arguments | `G004` |
-| `subprocess.run` without `check=True` | a non-zero exit is returned, not raised | pass `check=True` | `PLW1510` |
+| `pickle.loads` on untrusted bytes | unpickling executes arbitrary code by design | JSON, or a signed format | `S301` (opt-in) |
+| `yaml.load` without a safe loader | constructs arbitrary Python objects | `yaml.safe_load` | `S506` (baseline) |
+| `subprocess(..., shell=True)` | the shell splits, globs, and expands the string | pass a list of arguments | `S602` (baseline) |
+| `os.system` | always runs through a shell | `subprocess.run` with a list | `S605` (baseline) |
+| `eval` and `exec` | run whatever the string says | parse the input properly | `S307`, `S102` (opt-in) |
+| `tempfile.mktemp` | the name is checked, then used, so another process can win the race | `mkstemp` or `NamedTemporaryFile` | `S306` (baseline) |
+| `random` for anything security-relevant | the generator is reproducible from its output | `secrets` | `S311` (opt-in, partial) |
+| `assert` for validation | erased at compile time under `python -O` | raise the exception yourself | `S101` (opt-in) |
+| `tarfile.extractall` without a filter | member paths can escape the destination directory | pass `filter="data"` | `S202` (baseline) |
+| `datetime.now()` and `utcnow()` | naive objects; `utcnow().timestamp()` applies the local offset to a UTC value | `datetime.now(tz=datetime.UTC)` | `DTZ005`, `DTZ003` (baseline) |
+| f-string in a logging call | formats even when the level is disabled, and destroys the template aggregation needs | `%s` placeholders and arguments | `G004` (baseline) |
+| `subprocess.run` without `check=True` | a non-zero exit is returned, not raised | pass `check=True` (or `check=False` when inspecting) | `PLW1510` (baseline) |
 
 Four rows need a caveat.
 
@@ -428,31 +442,38 @@ on every version you support.
 `utcnow()` is deprecated since Python 3.12 and is the worse of the two, because it returns a naive
 object holding a UTC value. Any later `.timestamp()` or `astimezone()` call reads it as local time.
 
-### What the silence looks like
+### What the baseline catches vs what stays silent
 
-Nothing in this block is reported by either tool.
+`PLW1510`, `G004`, and `DTZ005` now stop this block at the gate:
 
 ```python
-# bad-behavior
+# bad-gate
 from __future__ import annotations
 
 import datetime
 import logging
-import pickle
 import subprocess
 
 logger = logging.getLogger(__name__)
 
 
-def restore(blob: bytes, name: str) -> None:
-    state = pickle.loads(blob)
+def restore_raw(name: str) -> None:
     subprocess.run(["restore", name])
-    logger.info(f"restored {name} at {datetime.datetime.now()}: {state}")
+    logger.info(f"restored {name} at {datetime.datetime.now()}")
 ```
 
-Four defects sit in three lines. They are arbitrary code execution, a subprocess failure that is
-returned instead of raised, a naive timestamp, and a log line that formats eagerly and cannot be
-aggregated.
+Opt-in security defects like untrusted `pickle.loads` still pass Ruff and basedpyright unchanged:
+
+```python
+# bad-behavior
+from __future__ import annotations
+
+import pickle
+
+
+def load_untrusted(blob: bytes) -> object:
+    return pickle.loads(blob)
+```
 
 ```python
 # good

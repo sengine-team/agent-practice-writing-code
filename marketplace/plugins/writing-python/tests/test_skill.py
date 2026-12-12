@@ -409,239 +409,120 @@ def test_architecture_keeps_detailed_codex_runbook_in_readme() -> None:
     assert "Not even a one-line pointer" not in runbook
 
 
-# ---------------------------------------------------------------------------
-# Behavior (judgment) — capped body bullets + lazy python-behavior.md
-# ---------------------------------------------------------------------------
-
-_BEHAVIOR_PHRASES = (
-    "silent swallow",
-    "import-time",
-    "mutable default",
-    "Literal",
-    "keyword-only",
-    "O(1)",
-)
+# Behavior (judgment) + deterministic AST enforcement in SKILL.md
+_JUDGMENT_PHRASES = ("Literal", "O(1)", "check_python_ast.py", "overmock")
 
 
-@pytest.mark.parametrize("phrase", _BEHAVIOR_PHRASES)
+@pytest.mark.parametrize("phrase", _JUDGMENT_PHRASES)
 def test_skill_behavior_bullet_phrase(phrase: str) -> None:
-    """SKILL.md body must name each capped behavior rule (short phrase)."""
-    assert phrase in _SKILL_TEXT, f"SKILL.md missing behavior bullet phrase {phrase!r}"
+    assert phrase in _SKILL_TEXT, f"SKILL.md missing judgment/AST phrase {phrase!r}"
+
+
+def test_skill_prunes_gate_enforced_behavior_claim() -> None:
+    assert "These are not ruff/basedpyright-enforced" not in _SKILL_TEXT
+    for code in ("S110", "BLE001", "PGH003"):
+        assert code in _SKILL_TEXT
 
 
 def test_skill_behavior_pointer() -> None:
-    """SKILL.md must point depth examples at the lazy python-behavior.md doc."""
-    assert "python-behavior.md" in _SKILL_TEXT, (
-        "SKILL.md must point to python-behavior.md for behavior depth"
-    )
+    assert "python-behavior.md" in _SKILL_TEXT
 
 
 def test_python_behavior_exists() -> None:
-    """Lazy depth doc must live next to SKILL.md."""
-    path = SKILL_DIR / "python-behavior.md"
-    assert path.is_file(), f"missing lazy behavior doc: {path}"
+    assert (SKILL_DIR / "python-behavior.md").is_file()
 
 
 def test_python_behavior_has_enough_python_blocks() -> None:
-    """python-behavior.md needs ≥6 ```python blocks (good/bad per capped bullet)."""
-    path = SKILL_DIR / "python-behavior.md"
-    text = path.read_text()
-    blocks = re.findall(r"```python\n", text)
-    assert len(blocks) >= 6, (
-        f"python-behavior.md must have ≥6 ```python blocks, found {len(blocks)}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# Testing craft — lazy python-testing.md
-# ---------------------------------------------------------------------------
+    blocks = re.findall(r"```python\n", (SKILL_DIR / "python-behavior.md").read_text())
+    assert len(blocks) >= 6
 
 
 def test_skill_testing_pointer() -> None:
-    """SKILL.md must point test craft at the lazy python-testing.md doc."""
-    assert "python-testing.md" in _SKILL_TEXT, (
-        "SKILL.md must point to python-testing.md when writing/changing tests"
-    )
+    assert "python-testing.md" in _SKILL_TEXT
 
 
 def test_python_testing_exists() -> None:
-    """Lazy testing doc must live next to SKILL.md."""
-    path = SKILL_DIR / "python-testing.md"
-    assert path.is_file(), f"missing lazy testing doc: {path}"
-
-
-# ---------------------------------------------------------------------------
-# Brownfield — lazy python-brownfield.md
-# ---------------------------------------------------------------------------
+    assert (SKILL_DIR / "python-testing.md").is_file()
 
 
 def test_skill_brownfield_pointer() -> None:
-    """SKILL.md must point gradual / legacy adoption at python-brownfield.md."""
-    assert "python-brownfield.md" in _SKILL_TEXT, (
-        "SKILL.md must point to python-brownfield.md for brownfield / partial-strict"
-    )
+    assert "python-brownfield.md" in _SKILL_TEXT
 
 
 def test_python_brownfield_exists() -> None:
-    """Lazy brownfield doc must live next to SKILL.md."""
-    path = SKILL_DIR / "python-brownfield.md"
-    assert path.is_file(), f"missing lazy brownfield doc: {path}"
+    assert (SKILL_DIR / "python-brownfield.md").is_file()
 
 
 @pytest.mark.parametrize(
     "topic",
-    [
-        "ANN",
-        "gradual",
-        "whole-tree",
-        "known-first-party",
-        "writing-python-gate.local",
-        "config-as-spec",
-    ],
+    ["ANN", "gradual", "whole-tree", "known-first-party", "writing-python-gate.local", "config-as-spec"],
 )
 def test_python_brownfield_covers_topic(topic: str) -> None:
-    """python-brownfield.md must name each Task 16 coverage topic."""
-    text = (SKILL_DIR / "python-brownfield.md").read_text()
-    assert topic in text, f"python-brownfield.md missing topic {topic!r}"
-
-
-# ---------------------------------------------------------------------------
-# FastAPI craft — lazy python-fastapi.md (Task 19)
-# ---------------------------------------------------------------------------
+    assert topic in (SKILL_DIR / "python-brownfield.md").read_text()
 
 
 def test_skill_fastapi_pointer() -> None:
-    """SKILL.md must point FastAPI work at the lazy python-fastapi.md doc only."""
-    assert "python-fastapi.md" in _SKILL_TEXT, (
-        "SKILL.md must point to python-fastapi.md when FastAPI is in play"
-    )
+    assert "python-fastapi.md" in _SKILL_TEXT
 
 
 def test_python_fastapi_exists() -> None:
-    """Lazy FastAPI craft doc must live next to SKILL.md."""
-    path = SKILL_DIR / "python-fastapi.md"
-    assert path.is_file(), f"missing lazy FastAPI doc: {path}"
+    assert (SKILL_DIR / "python-fastapi.md").is_file()
 
 
 @pytest.mark.parametrize(
     "phrase",
-    [
-        "Hard non-goals",
-        "scaffold",
-        "auth",
-        "ORM",
-        "Depends",
-        "B008",
-        "lifespan",
-        "response_model",
-        "async",
-    ],
+    ["Hard non-goals", "scaffold", "auth", "ORM", "Depends", "B008", "lifespan", "response_model", "async"],
 )
 def test_python_fastapi_covers_phrase(phrase: str) -> None:
-    """python-fastapi.md must state non-goals and core FastAPI craft topics."""
-    text = (SKILL_DIR / "python-fastapi.md").read_text()
-    assert phrase in text, f"python-fastapi.md missing phrase {phrase!r}"
+    assert phrase in (SKILL_DIR / "python-fastapi.md").read_text()
 
 
 def test_python_fastapi_hard_non_goals_section() -> None:
-    """Hard non-goals must explicitly rule out app scaffold, auth product, and ORM."""
     text = (SKILL_DIR / "python-fastapi.md").read_text()
-    # Section title + the three Task-19 non-goals (wording may vary slightly).
-    assert re.search(r"hard non-goals", text, re.I), (
-        "python-fastapi.md must have a Hard non-goals section"
-    )
-    assert re.search(r"scaffold", text, re.I), "non-goals must mention no app scaffold"
-    assert re.search(r"auth", text, re.I), "non-goals must mention no auth product"
-    assert re.search(r"\bORM\b", text), "non-goals must mention no ORM"
-
-
-# ---------------------------------------------------------------------------
-# CLI craft — lazy python-cli.md (Task 20)
-# ---------------------------------------------------------------------------
+    assert re.search(r"hard non-goals", text, re.I)
+    assert re.search(r"scaffold", text, re.I)
+    assert re.search(r"auth", text, re.I)
+    assert re.search(r"\bORM\b", text)
 
 
 def test_skill_cli_pointer() -> None:
-    """SKILL.md must point CLI work at the lazy python-cli.md doc only."""
-    assert "python-cli.md" in _SKILL_TEXT, (
-        "SKILL.md must point to python-cli.md when argparse/Click/Typer CLI is in play"
-    )
+    assert "python-cli.md" in _SKILL_TEXT
 
 
 def test_python_cli_exists() -> None:
-    """Lazy CLI craft doc must live next to SKILL.md."""
-    path = SKILL_DIR / "python-cli.md"
-    assert path.is_file(), f"missing lazy CLI doc: {path}"
+    assert (SKILL_DIR / "python-cli.md").is_file()
 
 
 @pytest.mark.parametrize(
     "phrase",
-    [
-        "Hard non-goals",
-        "exit",
-        "argparse",
-        "Click",
-        "Typer",
-        "import-time",
-        "stdout",
-        "logging",
-        "B008",
-    ],
+    ["Hard non-goals", "exit", "argparse", "Click", "Typer", "import-time", "stdout", "logging", "B008"],
 )
 def test_python_cli_covers_phrase(phrase: str) -> None:
-    """python-cli.md must state non-goals and core CLI craft topics."""
-    text = (SKILL_DIR / "python-cli.md").read_text()
-    assert phrase in text, f"python-cli.md missing phrase {phrase!r}"
+    assert phrase in (SKILL_DIR / "python-cli.md").read_text()
 
 
 def test_python_cli_hard_non_goals_section() -> None:
-    """Hard non-goals must rule out full app framework product and packaging product guide."""
     text = (SKILL_DIR / "python-cli.md").read_text()
-    assert re.search(r"hard non-goals", text, re.I), (
-        "python-cli.md must have a Hard non-goals section"
-    )
-    assert re.search(r"craft only", text, re.I), "non-goals must say craft only"
-    assert re.search(r"app framework|framework product", text, re.I), (
-        "non-goals must rule out a full app framework product"
-    )
-    assert re.search(r"packag", text, re.I), (
-        "non-goals must rule out a packaging product guide"
-    )
+    assert re.search(r"hard non-goals", text, re.I)
+    assert re.search(r"craft only", text, re.I)
+    assert re.search(r"app framework|framework product", text, re.I)
+    assert re.search(r"packag", text, re.I)
 
 
-# ---------------------------------------------------------------------------
-# Sibling lazy refs - contracts, pre-mortem, astral (Tasks 22-23)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "python-contracts.md",
-        "python-premortem.md",
-        "python-astral.md",
-    ],
-)
+@pytest.mark.parametrize("name", ["python-contracts.md", "python-premortem.md", "python-astral.md"])
 def test_skill_sibling_lazy_pointer(name: str) -> None:
-    assert name in _SKILL_TEXT, f"SKILL.md must point to {name}"
+    assert name in _SKILL_TEXT
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "python-contracts.md",
-        "python-premortem.md",
-        "python-astral.md",
-    ],
-)
+@pytest.mark.parametrize("name", ["python-contracts.md", "python-premortem.md", "python-astral.md"])
 def test_sibling_lazy_doc_exists(name: str) -> None:
-    path = SKILL_DIR / name
-    assert path.is_file(), f"missing {path}"
+    assert (SKILL_DIR / name).is_file()
 
 
 def test_python_contracts_non_goals() -> None:
     text = (SKILL_DIR / "python-contracts.md").read_text()
     assert re.search(r"hard non-goals", text, re.I)
-    assert "Precondition" in text or "precondition" in text
+    assert "precondition" in text.lower()
 
 
 def test_python_premortem_five_questions() -> None:
@@ -658,32 +539,16 @@ def test_python_astral_not_second_gate() -> None:
 
 @pytest.mark.parametrize(
     "name",
-    [
-        "python-versions.md",
-        "python-iteration.md",
-        "python-datastructures.md",
-        "python-idioms.md",
-    ],
+    ["python-versions.md", "python-iteration.md", "python-datastructures.md", "python-idioms.md"],
 )
 def test_skill_points_at_every_new_reference(name: str) -> None:
-    """Each new reference doc must be reachable, or it is never read."""
-    assert name in _SKILL_TEXT, f"SKILL.md must point to {name}"
+    assert name in _SKILL_TEXT
 
 
 def test_every_marked_doc_exists() -> None:
-    """A typo in a filename must fail, not silently ship an ungated document.
-
-    The harness filters MARKED_DOCS to files that exist, so a misnamed document
-    would be skipped forever rather than checked. This is the assertion that
-    makes the harness's coverage real.
-    """
     missing = [name for name in MARKED_DOCS if not (SKILL_DIR / name).is_file()]
     assert not missing, f"declared in MARKED_DOCS but absent from disk: {missing}"
 
 
 def test_skill_tells_the_reader_to_check_requires_python() -> None:
-    """Without this line the version table is never opened."""
-    assert "requires-python" in _SKILL_TEXT, (
-        "SKILL.md must tell the reader to check requires-python before writing "
-        "version-sensitive syntax"
-    )
+    assert "requires-python" in _SKILL_TEXT

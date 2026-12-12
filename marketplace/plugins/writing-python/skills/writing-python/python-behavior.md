@@ -1,8 +1,9 @@
 # Python behavior — judgment depth (lazy)
 
 Read only when SKILL.md **Behavior (judgment)** sends you here. Lazy by design — not loaded
-with the skill. The six capped bullets are the rule; this file is good/bad examples plus a few
-adjacent habits the body does not name.
+with the skill. Mechanical cases below (swallowed exceptions, mutable defaults, import-time I/O,
+high-arity positional knobs, I/O in properties) are now caught by `strict-config.toml` and
+`check_python_ast.py`; this file keeps the rationale, good/bad pairs, and pure judgment habits.
 
 ## 1. No silent swallow
 
