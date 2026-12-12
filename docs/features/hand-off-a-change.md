@@ -1,7 +1,7 @@
 ---
 kind: feature
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 actors: [human, llm]
 surfaces: [skill]
 ---
@@ -19,6 +19,7 @@ Use a session authorized to dispatch subagents. Each host loads roles from its s
 
 - **Claude Code:** loads `agents/*.md` directly from the installed plugin.
 - **Codex:** reads `agents/*.toml` copied into `~/.codex/agents/` by [installing the plugin](install-plugins.md).
+- **Grok:** loads installed `agents/*.md` after the Grok install path drops non-Grok `model:` front matter and omits Codex `.toml` files, so a spawned role inherits the session Grok model.
 - **Antigravity:** loads staged `agents/*.md` with normalized `tools: [...]` and `model: inherit` front matter (`.toml` files are omitted).
 
 Append `-implementer` or `-reviewer` to the role prefix for the language:

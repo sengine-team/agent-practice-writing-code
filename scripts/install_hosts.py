@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from build_marketplace import ROOT, write_agent_hash_manifest
+from build_marketplace import ROOT, content_token, write_agent_hash_manifest
 from install_host_cli import (
     MARKETPLACE,
     installed_names,
@@ -203,8 +203,74 @@ def _grok_uninstall(selector: str, plugin: str) -> None:
     run_command(("grok", "plugin", "uninstall", plugin, "--confirm", "--keep-data"))
 
 
-def _install_grok_plugin(plugin: str, stage: Path) -> None:
-    root = stage / "claude-local" / "plugins" / plugin
+def _is_nongrok_model_line(line: str) -> bool:
+    if not line.startswith("model:"):
+        return False
+    value = line.removeprefix("model:").strip().strip("\"'")
+    return not (value.startswith("grok-") and value != "grok-4.6")
+
+
+def _omit_nongrok_model_lines(path: Path) -> None:
+    source = path.read_text(encoding="utf-8")
+    if not source.startswith("---\n"):
+        return
+    front, closing, body = source[4:].partition("---\n")
+    if not closing:
+        return
+    kept = [line for line in front.splitlines() if not _is_nongrok_model_line(line)]
+    path.write_text(
+        "---\n" + "\n".join(kept) + "\n---\n" + body,
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
+def _adapt_grok_agents(agents_dir: Path) -> None:
+    if not agents_dir.is_dir():
+        return
+    for path in agents_dir.glob("*.toml"):
+        path.unlink()
+    for path in agents_dir.glob("*.md"):
+        _omit_nongrok_model_lines(path)
+
+
+def _stage_grok_plugin(plugin: str, stage: Path) -> Path:
+    source = stage / "claude-local" / "plugins" / plugin
+    dest = stage / "grok-local" / "plugins" / plugin
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    releases = stage / "releases"
+    releases.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=stage) as work:
+        temp = Path(work)
+        build = temp / plugin
+        shutil.copytree(source, build)
+        _adapt_grok_agents(build / "agents")
+        release = releases / f"grok-{plugin}-{content_token(build)}"
+        if not release.exists():
+            build.rename(release)
+        moved: Path | None = None
+        if dest.exists() and not dest.is_symlink():
+            leftover = releases / f"grok-{plugin}-prior-{content_token(dest)}"
+            suffix = 1
+            while leftover.exists():
+                leftover = (
+                    releases / f"grok-{plugin}-prior-{content_token(dest)}-{suffix}"
+                )
+                suffix += 1
+            dest.rename(leftover)
+            moved = leftover
+        pointer = temp / "pointer"
+        try:
+            pointer.symlink_to(os.path.relpath(release, dest.parent))
+            pointer.replace(dest)
+        except OSError:
+            if moved is not None and not dest.exists():
+                moved.rename(dest)
+            raise
+    return dest
+
+
+def _install_grok_plugin(root: Path) -> None:
     run_command(("grok", "plugin", "install", str(root), "--trust"))
     run_command(
         (
@@ -218,11 +284,13 @@ def _install_grok_plugin(plugin: str, stage: Path) -> None:
 
 def _register_grok(plugins: Sequence[str], stage: Path, *, uninstall: bool) -> None:
     for plugin in plugins:
-        _remove_grok_duplicates(plugin)
         if uninstall:
+            _remove_grok_duplicates(plugin)
             _remove_grok_hook(plugin)
-        else:
-            _install_grok_plugin(plugin, stage)
+            continue
+        root = _stage_grok_plugin(plugin, stage)
+        _remove_grok_duplicates(plugin)
+        _install_grok_plugin(root)
     if not uninstall:
         verify_installed(("grok", "plugin", "list", "--json"), plugins)
 

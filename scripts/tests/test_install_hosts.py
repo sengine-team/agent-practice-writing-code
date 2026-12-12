@@ -5,14 +5,13 @@ from __future__ import annotations
 import hashlib
 import shutil
 import subprocess
-from typing import TYPE_CHECKING
+from pathlib import Path
 
+import pytest
 from install_test_helpers import INSTALL, ROOT, make_environment, run_install
 
+import install_hosts
 from build_agent_hash_registry import load_registry, write_registry
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _write_grok_with_duplicates(path: Path, log: Path) -> None:
@@ -91,6 +90,182 @@ def test_posix_shell_is_selectable(tmp_path: Path) -> None:
     assert "writing-posix-shell@agent-practice-writing-code-local" in log.read_text(
         encoding="utf-8"
     )
+
+
+_FORBIDDEN_GROK_AGENT_PINS = ("model: sonnet", "claude-", "gpt-", "grok-4.6")
+
+
+def _agent_texts(agents: Path) -> str:
+    return "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(agents.iterdir())
+        if path.is_file()
+    )
+
+
+def test_grok_install_omits_non_grok_agent_model_pins(tmp_path: Path) -> None:
+    environment, log = make_environment(
+        tmp_path, ("claude", "codex", "grok"), ("writing-python",)
+    )
+
+    result = run_install(environment, "--host", "claude,codex,grok", "--lang", "python")
+
+    assert result.returncode == 0, result.stderr
+    install_line = next(
+        line
+        for line in log.read_text(encoding="utf-8").splitlines()
+        if line.startswith("grok plugin install ")
+    )
+    grok_agents = Path(install_line.split()[3]) / "agents"
+    grok_text = _agent_texts(grok_agents)
+    for pin in _FORBIDDEN_GROK_AGENT_PINS:
+        assert pin not in grok_text
+    assert not list(grok_agents.glob("*.toml"))
+    stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
+    claude_agents = stage / "claude-local/plugins/writing-python/agents"
+    codex_agents = stage / "codex-local/plugins/writing-python/agents"
+    assert "model: sonnet" in (claude_agents / "python-implementer.md").read_text(
+        encoding="utf-8"
+    )
+    assert (claude_agents / "python-implementer.toml").is_file()
+    assert 'model = "gpt-5.6-terra"' in (
+        codex_agents / "python-implementer.toml"
+    ).read_text(encoding="utf-8")
+
+
+def _write_grok_that_uninstalls(path: Path, log: Path) -> None:
+    state = log.with_name("grok-installed")
+    path.write_text(
+        "#!/bin/sh\n"
+        f"printf 'grok %s\\n' \"$*\" >> {str(log)!r}\n"
+        'if [ "$1 $2 $3" = "plugin list --json" ]; then\n'
+        f'  if [ -f {str(state)!r} ]; then printf "%s" \'[{{"name":"writing-python"}}]\'; else printf "%s" "[]"; fi\n'
+        'elif [ "$1 $2" = "plugin uninstall" ]; then\n'
+        f"  rm -f {str(state)!r}\n"
+        'elif [ "$1 $2" = "plugin install" ]; then\n'
+        f"  touch {str(state)!r}\n"
+        "fi\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+
+
+def test_grok_reinstall_keeps_prior_plugin_release(tmp_path: Path) -> None:
+    environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
+    first = run_install(environment, "--host", "grok", "--lang", "python")
+    assert first.returncode == 0, first.stderr
+    dest = (
+        tmp_path
+        / "data/agent-practices/agent-practice-writing-code/grok-local/plugins/writing-python"
+    )
+    published = dest.resolve(strict=True)
+    marker = published / "keep-live-hook-path"
+    marker.write_text("live\n", encoding="utf-8")
+    _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
+
+    second = run_install(environment, "--host", "grok", "--lang", "python")
+
+    assert second.returncode == 0, second.stderr
+    assert dest.is_symlink()
+    assert marker.read_text(encoding="utf-8") == "live\n"
+    hook = tmp_path / "home/.grok/hooks/writing-python-gate.json"
+    assert "grok-local/plugins/writing-python" in hook.read_text(encoding="utf-8")
+
+
+def test_failed_grok_restage_keeps_published_plugin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
+    first = run_install(environment, "--host", "grok", "--lang", "python")
+    assert first.returncode == 0, first.stderr
+    stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
+    dest = stage / "grok-local/plugins/writing-python"
+    published = dest.resolve(strict=True)
+    marker = published / "keep-live-hook-path"
+    marker.write_text("live\n", encoding="utf-8")
+    _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
+
+    def boom(*_args: object, **_kwargs: object) -> None:
+        raise OSError("interrupted grok stage")
+
+    monkeypatch.setattr(install_hosts.shutil, "copytree", boom)
+    monkeypatch.setenv("PATH", environment["PATH"])
+    monkeypatch.setenv("HOME", environment["HOME"])
+    with pytest.raises(OSError, match="interrupted grok stage"):
+        install_hosts.register("grok", ["writing-python"], stage, uninstall=False)
+
+    assert dest.is_symlink()
+    assert marker.read_text(encoding="utf-8") == "live\n"
+
+
+def test_grok_reinstall_migrates_a_copied_plugin_directory(tmp_path: Path) -> None:
+    environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
+    first = run_install(environment, "--host", "grok", "--lang", "python")
+    assert first.returncode == 0, first.stderr
+    dest = (
+        tmp_path
+        / "data/agent-practices/agent-practice-writing-code/grok-local/plugins/writing-python"
+    )
+    published = dest.resolve(strict=True)
+    dest.unlink()
+    shutil.copytree(published, dest)
+    marker = dest / "keep-live-hook-path"
+    marker.write_text("live\n", encoding="utf-8")
+    _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
+
+    second = run_install(environment, "--host", "grok", "--lang", "python")
+
+    assert second.returncode == 0, second.stderr
+    assert dest.is_symlink()
+    kept = list(
+        (tmp_path / "data/agent-practices/agent-practice-writing-code/releases").glob(
+            "grok-writing-python-*/keep-live-hook-path"
+        )
+    )
+    assert kept
+    assert kept[0].read_text(encoding="utf-8") == "live\n"
+
+
+@pytest.mark.parametrize("fail_on", ["replace", "symlink_to"])
+def test_failed_grok_retarget_restores_copied_plugin_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_on: str
+) -> None:
+    environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
+    first = run_install(environment, "--host", "grok", "--lang", "python")
+    assert first.returncode == 0, first.stderr
+    stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
+    dest = stage / "grok-local/plugins/writing-python"
+    published = dest.resolve(strict=True)
+    dest.unlink()
+    shutil.copytree(published, dest)
+    marker = dest / "keep-live-hook-path"
+    marker.write_text("live\n", encoding="utf-8")
+    _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
+    replace = Path.replace
+    symlink_to = Path.symlink_to
+
+    def boom_replace(self: Path, target: Path) -> Path:
+        if Path(target) == dest:
+            raise OSError("interrupted grok retarget")
+        return replace(self, target)
+
+    def boom_symlink(
+        self: Path, target: str | Path, target_is_directory: bool = False
+    ) -> None:
+        if self.name == "pointer":
+            raise OSError("interrupted grok retarget")
+        symlink_to(self, target, target_is_directory=target_is_directory)
+
+    monkeypatch.setattr(
+        Path, fail_on, boom_replace if fail_on == "replace" else boom_symlink
+    )
+    monkeypatch.setenv("PATH", environment["PATH"])
+    monkeypatch.setenv("HOME", environment["HOME"])
+    with pytest.raises(OSError, match="interrupted grok retarget"):
+        install_hosts.register("grok", ["writing-python"], stage, uninstall=False)
+
+    assert dest.is_dir()
+    assert marker.read_text(encoding="utf-8") == "live\n"
 
 
 def test_grok_removes_duplicate_repo_keys_before_each_reinstall(tmp_path: Path) -> None:

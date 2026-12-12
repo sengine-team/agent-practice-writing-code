@@ -159,6 +159,8 @@ def _preview_marketplace_host(
 
 
 def _preview_grok(plugin: str, root: Path, *, uninstall: bool) -> None:
+    if not uninstall:
+        print(f"Publish adapted Grok plugin at {root}")
     print(f"Remove existing Grok entries for {plugin} by repo_key")
     if not uninstall:
         print(shlex.join(["grok", "plugin", "install", str(root), "--trust"]))
@@ -174,7 +176,7 @@ def _preview_agy(plugin: str, root: Path, *, uninstall: bool) -> None:
 
 
 def preview_host(host: str, plugin: str, stage: Path, *, uninstall: bool) -> None:
-    market = "claude" if host == "grok" else host
+    market = host
     root = stage / f"{market}-local" / "plugins" / plugin
     if host in {"claude", "codex"}:
         _preview_marketplace_host(host, plugin, root, uninstall=uninstall)

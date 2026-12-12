@@ -1,7 +1,7 @@
 ---
 kind: feature
 status: active
-last_verified: 2026-12-11
+last_verified: 2026-12-12
 actors: [human]
 surfaces: [cli, tui]
 ---
@@ -31,7 +31,7 @@ Select hosts with `--host auto` (default: every supported CLI found on `PATH`), 
 4. Confirm registration on each host:
    - **Claude Code:** `claude plugin list` shows `writing-python@agent-practice-writing-code-local`. If the marketplace previously pointed at another path, the installer replaces it and re-registers already-installed plugins from this marketplace.
    - **Codex:** `codex plugin list` shows `writing-python@agent-practice-writing-code-local`, `~/.codex/agents/` holds `python-implementer.toml` and `python-reviewer.toml`, and `agent-ops trust-codex-hooks` runs when available.
-   - **Grok:** duplicate `repo_key` entries for the plugin are removed before `grok plugin install <staged> --trust`, and `~/.grok/hooks/writing-python-gate.json` is written.
+   - **Grok:** the installer first publishes an adapted copy under `releases/` and retargets the `grok-local/plugins/<plugin>` symlink, then removes duplicate `repo_key` entries before `grok plugin install <staged> --trust`. A leftover copied plugin directory is moved into `releases/` before that retarget. The staged Grok copy omits Codex `agents/*.toml` files and drops non-Grok `model:` front matter so subagents inherit the session Grok model. `~/.grok/hooks/writing-python-gate.json` is written from that copy, and a failed restage leaves the previous release in place.
    - **Antigravity:** `agy plugin validate <staged> --strict` runs before `agy plugin install <staged>`. Staged skills above Antigravity's 24 KiB loader limit are trimmed with full guidance preserved in `antigravity-skill-reference.md`.
 5. Start a fresh session. If Codex reports that hooks need review, open `/hooks`.
 6. Repeat the install command to update, or append `--uninstall` (for example `./install.sh --host codex --lang python --uninstall`) to remove the registration, unchanged Codex agent files, or managed Grok hook files. Uninstall works even if the staged marketplace folder was already deleted.
