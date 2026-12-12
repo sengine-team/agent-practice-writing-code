@@ -1,3 +1,6 @@
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/touch_ledger.py.tmpl
+# Regenerate with: just hooks
 """Record and atomically consume per-host JavaScript-edit session markers."""
 
 from __future__ import annotations

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/install_grok_hooks.sh.tmpl
+# Regenerate with: just hooks
 # install_grok_hooks.sh — install writing-js into ~/.grok/hooks/ (global, always trusted)
 #
 #   install_grok_hooks.sh [--plugin-root PATH] [--hooks-dir PATH] [--uninstall]
@@ -85,6 +88,6 @@ def replace_root(value: object, *, inside_command: bool = False) -> object:
 target.write_text(json.dumps(replace_root(template), indent=2) + "\n", encoding="utf-8")
 print(f"installed {target}")
 print("New Grok session or /hooks reload required. Global hooks need no folder trust.")
-print("Note: Grok PostToolUse is passive — style autofix is the reliable signal;")
-print("model additionalContext injection is not guaranteed (see Grok 10-hooks.md).")
+print("Note: Grok PostToolUse is passive; model additionalContext injection")
+print("is not guaranteed. The advisory hook never fixes files.")
 PY

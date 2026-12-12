@@ -17,7 +17,7 @@ Choose a task below. The [verification skill](../../.agents/skills/verify-app/SK
 
 ## Coverage
 
-All six plugins and all four installer hosts are mapped. The following results were observed on 2026-12-11.
+Nine plugins and all four installer hosts are mapped. The following results were observed on 2026-12-11 for the original six plugins.
 
 | IDs | Result |
 | --- | --- |

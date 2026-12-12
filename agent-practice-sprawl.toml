@@ -129,6 +129,17 @@ generated = [
     "marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py",
     "marketplace/plugins/writing-typescript/tests/test_gate_discovery.py",
     "marketplace/plugins/writing-typescript/tests/test_ts_touch_ledger.py",
+    "marketplace/plugins/writing-js/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-js/hooks/common/codex_coarse_typecheck.sh",
+    "marketplace/plugins/writing-js/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-js/hooks/common/grok_coarse_typecheck.sh",
+    "marketplace/plugins/writing-js/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-js/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-js/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-js/hooks/common/js_touch_ledger.py",
+    "marketplace/plugins/writing-js/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-js/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-css/hooks/codex/install_codex_hooks.sh",
 ]
 vendor = []
 
@@ -169,7 +180,7 @@ name = "shared-hooks"
 paths = ["marketplace/plugins/writing-python/hooks/codex/install_codex_hooks.sh", "marketplace/plugins/writing-python/hooks/grok/install_grok_hooks.sh", "marketplace/plugins/writing-python/hooks/common/codex_*.sh", "marketplace/plugins/writing-python/hooks/common/grok_*.sh", "marketplace/plugins/writing-python/hooks/common/hook_*.sh", "marketplace/plugins/writing-python/hooks/common/opt_in.sh", "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py"]
 budget_lines = 1797
 reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
-owns = "Shared hook library, debug switch, opt-in check, touch ledger and Codex/Grok hook adapters and installers rendered into all six plugins (measured once in writing-python)"
+owns = "Shared hook library, debug switch, opt-in check, touch ledger and Codex/Grok hook adapters and installers rendered into the shared-hook plugins (measured once in writing-python). writing-js receives those copies. writing-css receives only the shared Codex installer."
 capabilities = ["subprocess"]
 consumers = []
 
@@ -287,6 +298,84 @@ paths = ["marketplace/plugins/writing-typescript/skills/**"]
 budget_lines = 1813
 reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
 owns = "TypeScript gate resolver (resolve_gate.sh) and baseline ESLint configuration for the writing-typescript plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "tests-writing-js"
+paths = []
+tests = ["marketplace/plugins/writing-js/tests/**"]
+budget_lines = 600
+reason = "Chartered 2026-12-12 at the measured writing-js test size so the shared tests remainder stays under its budget."
+owns = "JavaScript plugin tests, including hook fixtures and gate corpus cases"
+
+[[module]]
+name = "tests-writing-css"
+paths = []
+tests = ["marketplace/plugins/writing-css/tests/**"]
+budget_lines = 484
+reason = "Chartered 2026-12-12 at the measured writing-css test size so the shared tests remainder stays under its budget."
+owns = "CSS plugin tests, including profile fixtures and gate corpus cases"
+
+[[module]]
+name = "tests-writing-html"
+paths = []
+tests = ["marketplace/plugins/writing-html/tests/**"]
+budget_lines = 654
+reason = "Chartered 2026-12-12 at the measured writing-html test size so the shared tests remainder stays under its budget."
+owns = "HTML plugin tests, including markup fixtures and gate corpus cases"
+
+[[module]]
+name = "writing-js-hooks"
+paths = ["marketplace/plugins/writing-js/hooks/**"]
+budget_lines = 64
+reason = "Chartered 2026-12-12 at the measured size of the hand-written writing-js hook bodies after listing the rendered shared copies as generated."
+owns = "JavaScript-specific post-edit and end-of-turn typecheck hook bodies for the writing-js plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-js-skills"
+paths = ["marketplace/plugins/writing-js/skills/**"]
+budget_lines = 462
+reason = "Chartered 2026-12-12 at the measured writing-js skill size."
+owns = "JavaScript gate resolver, oxlint runner and HTML script extractor for the writing-js plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-css-hooks"
+paths = ["marketplace/plugins/writing-css/hooks/**"]
+budget_lines = 301
+reason = "Chartered 2026-12-12 at the measured size of the hand-written writing-css hook bodies after listing the shared Codex installer as generated."
+owns = "CSS-specific post-edit, end-of-turn check, opt-in and Grok installer hook bodies for the writing-css plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-css-skills"
+paths = ["marketplace/plugins/writing-css/skills/**"]
+budget_lines = 432
+reason = "Chartered 2026-12-12 at the measured writing-css skill size."
+owns = "CSS gate resolver, profile-aware checker and stylelint configs for the writing-css plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-html-hooks"
+paths = ["marketplace/plugins/writing-html/hooks/**"]
+budget_lines = 857
+reason = "Chartered 2026-12-12 at the measured writing-html hook size."
+owns = "HTML-specific post-edit, end-of-turn check, fast markup checker and host installers for the writing-html plugin"
+capabilities = ["subprocess"]
+consumers = []
+
+[[module]]
+name = "writing-html-skills"
+paths = ["marketplace/plugins/writing-html/skills/**"]
+budget_lines = 216
+reason = "Chartered 2026-12-12 at the measured writing-html skill size."
+owns = "HTML gate resolver and markup gate runner for the writing-html plugin"
 capabilities = ["subprocess"]
 consumers = []
 

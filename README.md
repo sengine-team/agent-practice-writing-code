@@ -14,13 +14,13 @@ Give your coding agent language-specific rules and a concrete way to verify its 
 
 - **Keep your project's checks.** The plugins discover existing lint, type-check, build, and test commands. A project can also declare its commands explicitly.
 - **Get evidence you can follow.** The agent reports what it ran and what happened. Optional agent hooks can flag problems early. The required project checks supply the evidence for completion.
-- **Install the languages you use.** Pick Bash, POSIX shell, C++, Python, Rust, or TypeScript. The TypeScript plugin also includes React and application-state skills.
+- **Install the languages you use.** Pick Bash, POSIX shell, C++, CSS, HTML, JavaScript, Python, Rust, or TypeScript. The TypeScript plugin also includes React and application-state skills.
 
 For example, in a Python project with a `justfile`, the writing-python skill can resolve the project's Ruff, type-check, and test recipes. The agent can then run those commands and report the results for a change.
 
 ## Install a plugin
 
-Run the installer from this checkout. By default it registers all six language plugins with each
+Run the installer from this checkout. By default it registers all nine language plugins with each
 supported CLI it finds on your PATH. To preview a Python and Rust install for Codex and Grok,
 then apply it, run:
 
@@ -77,8 +77,9 @@ claude plugin marketplace add "$PWD/dist/claude-local"
 claude plugin install writing-python@agent-practice-writing-code-local
 ```
 
-Replace `writing-python` with any of `writing-bash`, `writing-cpp`, `writing-posix-shell`,
-`writing-rust` or `writing-typescript`. Repeat the install line for each language you want.
+Replace `writing-python` with any of `writing-bash`, `writing-cpp`, `writing-css`,
+`writing-html`, `writing-js`, `writing-posix-shell`, `writing-rust` or `writing-typescript`.
+Repeat the install line for each language you want.
 `claude plugin install` installs for your user by default. Add `--scope project` to install for
 one project only.
 
@@ -165,4 +166,4 @@ one, the skill marks the review incomplete. The companion projects cover other p
 - Edit shared hook templates in `marketplace/shared/hooks/` and run `just hooks` to regenerate the committed copies. Each plugin directory owns its manifests, skills, hooks, and tests. [Shared hook architecture](docs/architecture/shared-hook-layer.md)
 - Learn how the plugins, hooks, gate resolvers and build fit together, with diagrams. [Architecture overview](docs/architecture/overview.md)
 - Install mise and uv, then run `just setup` to install the pinned tools. Run `just check` to check script formatting, lint, and types, verify the generated hooks and agent hashes, build and validate the marketplaces, and check docs and code growth. The docs and growth checks need `agent-practice-docs` and `agent-practice-sprawl`. `just build` alone needs only Python and just.
-- Run `just test` for the six plugin suites and build script tests, or `just pytest <paths>` for a subset. `just ci` runs both `just check` and `just test`. To use a scratch disk for test files, set `BUILD_SCRATCH_ROOT=/absolute/path` in a `.env.just` file at the repo root. Git ignores this file. `just clean` removes finished runs from that disk.
+- Run `just test` for the nine plugin suites and build script tests, or `just pytest <paths>` for a subset. `just ci` runs both `just check` and `just test`. To use a scratch disk for test files, set `BUILD_SCRATCH_ROOT=/absolute/path` in a `.env.just` file at the repo root. Git ignores this file. `just clean` removes finished runs from that disk.

@@ -1,3 +1,6 @@
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/hook_debug.sh.tmpl
+# Regenerate with: just hooks
 # shellcheck shell=bash
 # hook_debug.sh: sourced helper for the writing-js hooks. It sets no shell options.
 # hook_debug MESSAGE...: when WRITING_JS_HOOK_DEBUG=1, write one line to stderr saying why a

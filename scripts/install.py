@@ -148,7 +148,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--lang",
         action="append",
         metavar="LANG[,LANG...]",
-        help="all (default), python, rust, typescript, cpp, bash, posix-shell, qml (requires a writing-qml plugin)",
+        help="all (default), python, rust, typescript, cpp, bash, posix-shell, js, css, html, qml (requires a writing-qml plugin)",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="print the install or removal plan"

@@ -6,9 +6,10 @@ last_verified: 2026-12-01
 
 # Agent Practice Writing Code
 
-This repo builds six language plugins for Claude Code and Codex: writing-bash, writing-cpp,
-writing-posix-shell, writing-python, writing-rust and writing-typescript. Read the
-[README](README.md) for installation and the [manual](docs/manual.md) for how a project uses them.
+This repo builds nine language plugins for Claude Code and Codex: writing-bash, writing-cpp,
+writing-css, writing-html, writing-js, writing-posix-shell, writing-python, writing-rust and
+writing-typescript. Read the [README](README.md) for installation and the [manual](docs/manual.md)
+for how a project uses them.
 
 ## Layout
 

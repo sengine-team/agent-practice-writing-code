@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/codex_coarse.sh.tmpl
+# Regenerate with: just hooks
 # Codex Stop adapter: translate the shared Claude-shaped advisory to Codex JSON.
 # Every adapter failure is advisory and therefore fails open without output.
 set -euo pipefail

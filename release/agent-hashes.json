@@ -16,6 +16,24 @@
       "b1e787f1f62fcf93702651659674e327f23aab2da6739b4fd0d8fdc7cbccf29c",
       "c6658d6f18b031298132494fdbfa9a2b151ac5d13c795a771d53a0d9642519a9"
     ],
+    "marketplace/plugins/writing-css/agents/css-implementer.toml": [
+      "f5056b5888ee4d6219c9f0abeb5e58ebd48ffab7fbbf14087da61d25dace1b56"
+    ],
+    "marketplace/plugins/writing-css/agents/css-reviewer.toml": [
+      "8722df14d627a9d7f223dc36d69df659f16541ad4c025765ee2c00b32b8be7f9"
+    ],
+    "marketplace/plugins/writing-html/agents/html-implementer.toml": [
+      "ac17029674b3454634ae99512260831b41f4d4567c4e566d26ebcb023b1409f5"
+    ],
+    "marketplace/plugins/writing-html/agents/html-reviewer.toml": [
+      "119786f23fe0543fd16a135ddc52165570132d15c02d1ff7f29dfcb413c85d76"
+    ],
+    "marketplace/plugins/writing-js/agents/js-implementer.toml": [
+      "7ef897ade03b1c5c6369051d1c6194f1534b7b633779a6fd0934870462adee79"
+    ],
+    "marketplace/plugins/writing-js/agents/js-reviewer.toml": [
+      "7c60410b43ba51272f0288145261be1976dcfd6b05081489935904035880199a"
+    ],
     "marketplace/plugins/writing-posix-shell/agents/posix-shell-implementer.toml": [
       "ebb13f88cdf24a0dc1d297aa61bf4d5f603b463407a582fe69034ac311324498",
       "faf23d9ca45d1060fe43165c91d6aba492258c3f952c9ec37bfb93eb04497977"

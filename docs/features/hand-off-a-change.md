@@ -23,9 +23,9 @@ Use a session authorized to dispatch subagents. Each host loads roles from its s
 
 Append `-implementer` or `-reviewer` to the role prefix for the language:
 
-| Language | Bash | POSIX shell | C++ | Python | Rust | TypeScript |
-| --- | --- | --- | --- | --- | --- | --- |
-| Role prefix | bash | posix-shell | cpp | python | rust | ts |
+| Language | Bash | POSIX shell | C++ | Python | Rust | TypeScript | JavaScript | CSS | HTML |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Role prefix | bash | posix-shell | cpp | python | rust | ts | js | css | html |
 
 ## Driving it
 

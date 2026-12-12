@@ -7,11 +7,11 @@ last_verified: 2026-12-06
 
 # How the Writing Code plugins fit together
 
-This repository builds six language plugins from one source tree. Each plugin gives a coding
+This repository builds nine language plugins from one source tree. Each plugin gives a coding
 agent four things: a skill with the language's rules, two helper agents, a resolver that finds the
 project's checks, and optional hooks that comment on each edit. Shared hook code is written once
-as templates and copied into every plugin. A build script then stages the plugins into four
-marketplaces that Claude Code and Codex install from.
+as templates and copied into the plugins that use that layer. A build script then stages the
+plugins into four marketplaces that Claude Code and Codex install from.
 
 ## Agent Index
 
@@ -81,8 +81,9 @@ Writing-typescript ships two more skills, for React and for application state.
 `resolve_gate.sh` prints the project's lint, typecheck and test commands as `key: value` lines.
 It reads files only. It never runs a project command while it looks.
 
-All six plugins get the same discovery module, rendered from the shared templates. The two shell
-plugins add their own shell logic on top of it. The module has these responsibilities:
+The original six plugins get the same discovery module, rendered from the shared templates. The
+two shell plugins add their own shell logic on top of it. writing-js, writing-css and writing-html
+ship their own resolvers. The shared module has these responsibilities:
 
 - Read a declared `[gate]` from the language's conventions file. Stop with exit code 2 if that
   file is broken.
@@ -110,7 +111,7 @@ The reviewer is read-only and returns a list of problems.
 
 `review-policy.json` sets how many reviewers to use and which review angles to cover. Every
 plugin's skill reads it. Only the writing-bash and writing-posix-shell agents also read it. The
-other four plugins' agents rely on the skill and do not open the file.
+other plugins' agents rely on the skill and do not open the file.
 
 This picture answers how one task moves through the main agent, the implementer and the reviewer,
 and where it loops back.
@@ -304,7 +305,7 @@ Agent Practice Sprawl measures this repository as named modules, listed in
 hand-written code. Code rendered from the shared templates is measured once, in its own module:
 `shared-gate` and `shared-hooks` hold writing-python's copies, and `shared-shell` holds
 writing-bash's copy of the shell code. Every other rendered copy is listed as generated and not
-measured, so a plugin module counts only its own code. The scripts split into `scripts-build`, `scripts-install`, `scripts-render` and `scripts-validate`, and test folders live in `tests` and `tests-writing-typescript`.
+measured, so a plugin module counts only its own code. The scripts split into `scripts-build`, `scripts-install`, `scripts-render` and `scripts-validate`, and test folders live in `tests`, `tests-writing-typescript`, `tests-writing-js`, `tests-writing-css` and `tests-writing-html`.
 
 This picture answers which module owns which code, and what depends on what. Sprawl's own import
 graph is empty here, because the hook and skill files run as loose scripts, so the arrows come
@@ -316,7 +317,7 @@ copy into the unmeasured generated files, and the test templates into tests. wri
 sources hook_lib.sh in shared-hooks and runs resolve_gate.sh in writing-python-skills, which runs
 gate_discovery.py in shared-gate. writing-bash-hooks and writing-bash-skills use shared-shell,
 which in turn runs writing-bash's generated opt-in and ledger copies and its resolve_gate.sh. The
-other eight plugin modules use their own generated copies. scripts-build reads components.toml
+the other plugin modules use their own generated or hand-written copies. scripts-build reads components.toml
 and release/agent-hashes.json, copies every plugin and stages dist/; scripts-validate imports
 from scripts-build and reads dist/; tests exercise the plugins and both script
 modules.](../diagrams/module-map.svg)

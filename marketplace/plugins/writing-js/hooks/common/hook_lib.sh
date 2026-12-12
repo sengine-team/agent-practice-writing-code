@@ -1,3 +1,6 @@
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/hook_lib.sh.tmpl
+# Regenerate with: just hooks
 # shellcheck shell=bash
 # hook_lib.sh: sourced steps shared by the writing-js post-edit, end-of-turn and adapter scripts.
 # It sets no shell options. A function that stops a hook calls `exit 0` itself: a skipped

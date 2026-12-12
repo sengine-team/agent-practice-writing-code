@@ -21,3 +21,15 @@ test = ["bash", "marketplace/plugins/writing-typescript/tests/run.bash"]
 [[plugin]]
 name = "writing-cpp"
 test = ["bash", "marketplace/plugins/writing-cpp/tests/run.bash"]
+
+[[plugin]]
+name = "writing-js"
+test = ["bash", "marketplace/plugins/writing-js/tests/run.bash"]
+
+[[plugin]]
+name = "writing-css"
+test = ["bash", "marketplace/plugins/writing-css/tests/run.bash"]
+
+[[plugin]]
+name = "writing-html"
+test = ["bash", "marketplace/plugins/writing-html/tests/run.bash"]

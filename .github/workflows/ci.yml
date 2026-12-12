@@ -1,4 +1,4 @@
-# Ubuntu runs the full Python gate and all six plugin suites.
+# Ubuntu runs the full Python gate and all nine plugin suites.
 # macOS and Windows run the cross-platform Python tests and CLI checks.
 # Windows leaves out the POSIX installer and the hook tests that need Unix modes.
 name: ci
@@ -172,7 +172,7 @@ jobs:
         if: matrix.suite == 'full'
         run: python3 scripts/validate_marketplace.py
 
-      - name: Test all six plugins and the build scripts
+      - name: Test all nine plugins and the build scripts
         if: matrix.suite == 'full'
         run: just test
 

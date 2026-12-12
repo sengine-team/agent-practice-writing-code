@@ -19,7 +19,7 @@ surfaces: [skill, cli]
 ## How to get to it
 
 In a fresh session, ask “Use writing-python and show me the checks for this project.”
-Substitute `writing-bash`, `writing-posix-shell`, `writing-cpp`, `writing-rust` or `writing-typescript` for other languages.
+Substitute `writing-bash`, `writing-posix-shell`, `writing-cpp`, `writing-rust`, `writing-typescript`, `writing-js`, `writing-css` or `writing-html` for other languages.
 For direct discovery, run the language's `resolve_gate.sh` from its skill folder with the project path.
 For TypeScript, pass the touched file so the resolver selects the owning package.
 

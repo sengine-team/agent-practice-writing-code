@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/install_codex_hooks.sh.tmpl
+# Regenerate with: just hooks
 # install_codex_hooks.sh — install the Codex agents and remove the legacy hook block
 #
 #   install_codex_hooks.sh [--plugin-root PATH] [--config PATH]

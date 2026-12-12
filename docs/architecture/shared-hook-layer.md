@@ -5,7 +5,7 @@ created: 2026-11-07
 last_verified: 2026-12-01
 ---
 
-# Twenty-eight hook templates render into the six language plugins
+# Twenty-eight hook templates render into the language plugins that use them
 
 Hook plumbing that every language plugin needs is written once, in
 `marketplace/shared/hooks/`, and rendered into each plugin by `just hooks`. The rendered files are
@@ -58,13 +58,15 @@ raise.
 
 | Template | Rendered into |
 | --- | --- |
-| `opt_in.sh`, `grok_coarse.sh`, `codex_coarse.sh`, `install_codex_hooks.sh`, `grok_post_edit.sh`, `codex_post_edit.sh`, `install_grok_hooks.sh` | all six: writing-python, writing-rust, writing-cpp, writing-typescript, writing-bash, writing-posix-shell |
-| `hook_debug.sh` | all six, mode `0644`. Sourced by the hook scripts; defines `hook_debug`, which prints a reason line only when `<ENV>_HOOK_DEBUG=1` |
-| `hook_lib.sh` | all six, mode `0644`. Sourced by the post-edit and end-of-turn bodies and by every Codex and Grok adapter. Holds the repeated steps: reading the edited path, finding the repository, recording and consuming the touch ledger, the opt-in test, running the print-mode lint or typecheck line, and the adapter start-up and temporary files |
-| `hook_debug_tests.py` | all six, mode `0644`, as `tests/test_hooks_debug.py` |
-| `touch_ledger.py`, `justfile_recipes.py`, `gate_discovery.py`, `gate_profiles.py`, `gate_runners.py`, `gate_explicit.py`, `gate_notes.py`, `gate_cmake.py`, `gate_runners_config.py`, `gate_runners_python.py`, `gate_cmake_presets.py` | all six, mode `0644` |
-| `touch_ledger_tests.py`, `gate_discovery_tests.py` | all six, mode `0644`. The shell plugins render them as `test_*_touch_ledger_shared.py` and `test_gate_discovery_shared.py` beside their own tests |
-| `hook_installer_tests.py` | all but writing-python, mode `0644`, as `tests/test_hooks_installers.py` |
+| `opt_in.sh`, `grok_coarse.sh`, `codex_coarse.sh`, `grok_post_edit.sh`, `codex_post_edit.sh`, `install_grok_hooks.sh` | writing-python, writing-rust, writing-cpp, writing-typescript, writing-bash, writing-posix-shell and writing-js |
+| `install_codex_hooks.sh` | those seven plugins, plus writing-css. writing-html ships its own Codex installer. |
+| `hook_debug.sh` | the seven shared-hook plugins, mode `0644`. Sourced by the hook scripts; defines `hook_debug`, which prints a reason line only when `<ENV>_HOOK_DEBUG=1` |
+| `hook_lib.sh` | the seven shared-hook plugins, mode `0644`. Sourced by the post-edit and end-of-turn bodies and by every Codex and Grok adapter. Holds the repeated steps: reading the edited path, finding the repository, recording and consuming the touch ledger, the opt-in test, running the print-mode lint or typecheck line, and the adapter start-up and temporary files |
+| `hook_debug_tests.py` | the original six, mode `0644`, as `tests/test_hooks_debug.py` |
+| `touch_ledger.py` | the seven shared-hook plugins, mode `0644` |
+| `justfile_recipes.py`, `gate_discovery.py`, `gate_profiles.py`, `gate_runners.py`, `gate_explicit.py`, `gate_notes.py`, `gate_cmake.py`, `gate_runners_config.py`, `gate_runners_python.py`, `gate_cmake_presets.py` | the original six, mode `0644` |
+| `touch_ledger_tests.py`, `gate_discovery_tests.py` | the original six, mode `0644`. The shell plugins render them as `test_*_touch_ledger_shared.py` and `test_gate_discovery_shared.py` beside their own tests |
+| `hook_installer_tests.py` | the original six except writing-python, mode `0644`, as `tests/test_hooks_installers.py` |
 | `shell_support.py`, `shell_gate_common.py`, `shell_hooks.py`, `shell_file_predicate.py` | writing-bash and writing-posix-shell, mode `0644` |
 
 Hook scripts default to `0755` because hosts run them directly. Python files that an interpreter
@@ -136,10 +138,14 @@ isolation checks in each plugin.
 Add a `[plugins.<name>]` table and the plugin's output paths to `manifest.toml`, then run
 `just hooks`. Templates that branch by language need a profile entry too. writing-cpp needed a
 per-language profile table in `gate_discovery.py.tmpl` and `gate_discovery_tests.py.tmpl` before
-it could be added. The shell plugins added the four `shell_*` templates.
+it could be added. The shell plugins added the four `shell_*` templates. writing-js uses the
+shared hook plumbing and keeps its own resolver. writing-css and writing-html ship custom hook
+bodies. writing-css still receives the shared Codex installer, because the unified installer
+runs that script.
 
 ## Evidence
 
 - Code: `scripts/render_hooks.py`, `marketplace/shared/hooks/manifest.toml`,
-  `marketplace/shared/hooks/*.tmpl`, the `hooks/common/` trees of the six writing-* plugins.
+  `marketplace/shared/hooks/*.tmpl`, the `hooks/common/` trees of the writing-* plugins that
+  receive rendered copies.
 - Verified: 2026-11-30, manifest and generated files checked against this doc.

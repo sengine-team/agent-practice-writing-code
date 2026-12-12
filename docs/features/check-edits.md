@@ -32,8 +32,11 @@ Edit a file with a format or lint issue. Compare its bytes and the reported find
 | Python | Ruff can format the file and sort imports. The hook reports remaining lint findings. |
 | Rust | Formatting can change the file. The hook reports format or Clippy findings. |
 | TypeScript | ESLint reports findings and leaves the file intact. |
+| JavaScript | oxlint reports findings and leaves the file intact. |
+| CSS | The fast CSS checker reports findings and leaves the file intact. |
+| HTML | The fast markup checker reports findings and leaves the file intact. |
 
-End the turn after the eligible edit. Bash and POSIX shell repeat static checks. Python and TypeScript run the resolved typecheck command. Rust and C++ run the resolved lint command. A failing check produces advisory feedback while the hook exits zero. A second stop with no new edit stays quiet because the touch ledger consumes the session record once. Remove the marker and repeat the edit to observe opt-out.
+End the turn after the eligible edit. Bash and POSIX shell repeat static checks. Python, TypeScript and JavaScript run the resolved typecheck command. Rust and C++ run the resolved lint command. CSS and HTML run their coarse gate. A failing check produces advisory feedback while the hook exits zero. A second stop with no new edit stays quiet because the touch ledger consumes the session record once. Remove the marker and repeat the edit to observe opt-out.
 
 Host wiring:
 

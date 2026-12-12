@@ -49,7 +49,7 @@ cx() { env CODEX_HOME="$work/codex" codex "$@"; }
 - For `feat.resolve`, write the `justfile` fixture below, run the built Python resolver, and compare its printed commands with [Choose project checks](../../../docs/features/choose-project-checks.md).
 - For `feat.contracts`, run the executable outbound-deadline and concurrency-limit tests in Python (`just pytest marketplace/plugins/writing-python/tests/test_client_contract.py -v`) and the Rust/TypeScript async reference suites.
 - For `feat.invoke`, `feat.react`, `feat.state`, `feat.delegate` and `feat.review`, use the prompts and expected results on the linked feature pages. A live model turn calls an external LLM service; record it as `Unrun (external side-effect)` when not running live turns.
-- For `feat.opt-in`, `feat.after-edit` and `feat.stop`, drive the shipped hook programs across all six plugins with the disposable event fixtures below.
+- For `feat.opt-in`, `feat.after-edit` and `feat.stop`, drive the shipped hook programs across all nine plugins with the disposable event fixtures below.
 
 ```bash
 XDG_DATA_HOME="$work/stage" ./install.sh --host none >"$proof/stage.log" 2>&1
@@ -89,7 +89,7 @@ ls "$proof"
 
 ## Helpers
 
-Use `just pytest` for the pinned test tools and private fixtures. Use `just check` for formatting, lint, strict types, hook drift, marketplace build/validation, docs and enforce-mode Sprawl. Use `just ci` for `just check` plus all six language suites and build script tests.
+Use `just pytest` for the pinned test tools and private fixtures. Use `just check` for formatting, lint, strict types, hook drift, marketplace build/validation, docs and enforce-mode Sprawl. Use `just ci` for `just check` plus all nine language suites and build script tests.
 
 ## Feature-to-Source Map
 

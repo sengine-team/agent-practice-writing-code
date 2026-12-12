@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/grok_post_edit.sh.tmpl
+# Regenerate with: just hooks
 # grok_post_edit.sh — Grok PostToolUse adapter → shared post_edit.sh
 #
 # The global ~/.grok/hooks/ gate is the installed route today (always trusted),
@@ -10,9 +13,9 @@
 # Grok.
 #
 # Stdin is camelCase (toolName, toolInput) with native tools write|search_replace.
-# PostToolUse is passive on Grok: stdout is ignored for model injection; on-disk
-# style autofix from post_edit still applies. We still emit Claude-shaped JSON
-# for scrollback / tests / future host support.
+# PostToolUse is passive on Grok: stdout may be ignored for model injection.
+# The shared body never fixes files. We still emit Claude-shaped JSON for
+# scrollback, tests, and future host support.
 set -euo pipefail
 trap 'exit 0' ERR
 here="$(cd "$(dirname "$0")" && pwd)"

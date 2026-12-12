@@ -25,6 +25,9 @@ configuration, and links to detailed references for that language.
 | [writing-python](../marketplace/plugins/writing-python/skills/writing-python/SKILL.md) | Ruff, strict type checking, and tests. |
 | [writing-rust](../marketplace/plugins/writing-rust/skills/writing-rust/SKILL.md) | Cargo format, Clippy with pedantic lints, and tests. |
 | [writing-typescript](../marketplace/plugins/writing-typescript/skills/writing-typescript/SKILL.md) | Lint, type checking, and tests in the package that owns the file. The plugin also ships the [React skill](../marketplace/plugins/writing-typescript/skills/writing-react/SKILL.md) and the [application-state skill](../marketplace/plugins/writing-typescript/skills/writing-app-state/SKILL.md). |
+| [writing-js](../marketplace/plugins/writing-js/skills/writing-js/SKILL.md) | oxlint, `node --check`, and optional JSDoc typing for standalone JavaScript and inline HTML scripts. |
+| [writing-css](../marketplace/plugins/writing-css/skills/writing-css/SKILL.md) | stylelint and biome for web-app, Standard Ebooks EPUB, and print CSS. |
+| [writing-html](../marketplace/plugins/writing-html/skills/writing-html/SKILL.md) | HTML5 and XHTML5 well-formedness, accessibility, and the project markup gate. |
 
 ## A change is done only when the gate passes
 
@@ -98,6 +101,10 @@ commands. Each plugin reads its own file:
 | writing-typescript | `typescript-conventions.toml`, in the package | `[gate]` | `typescript-conventions.sample.toml` |
 | writing-bash | `shell-conventions.toml` | `[bash.gate]` | `shell-conventions.sample.toml` |
 | writing-posix-shell | `shell-conventions.toml` | `[posix.gate]` | `shell-conventions.sample.toml` |
+| writing-css | `css-conventions.toml` | `profile` | `css-conventions.sample.toml` |
+
+writing-js and writing-html resolvers do not read a conventions file. writing-js looks at
+`package.json`, `jsconfig.json` and `tsconfig.json`. writing-html prints its markup backstop.
 
 For example, a Python project that keeps its checks in a `ci/` folder can declare them in
 `python-conventions.toml` at the project root:
@@ -175,6 +182,9 @@ A hook does nothing unless the edited file belongs to a project it recognizes:
 | writing-cpp | A `CMakeLists.txt`, `compile_commands.json`, `meson.build`, `.clang-tidy` or `.clang-format` is in the file's folder or a parent. A build file sets the project root when there is one. |
 | writing-typescript | The nearest `package.json` sits beside a `tsconfig.json` and an `eslint.config.*` file. |
 | writing-bash, writing-posix-shell | The file is a shell script of that dialect. No configuration file is needed. |
+| writing-js | The file is `.js`, `.mjs`, `.cjs` or `.html`. |
+| writing-css | The file is `.css`. |
+| writing-html | The file is `.html`, `.htm` or `.xhtml`. |
 
 ## What happens on each edit
 
@@ -213,6 +223,9 @@ The other plugins follow the same steps. Step 4 differs by language:
 | writing-cpp | Formats the file with clang-format, then reports clang-format and clang-tidy findings. |
 | writing-typescript | Reports ESLint findings. It never changes the file. |
 | writing-bash, writing-posix-shell | Runs the resolver's read-only static checks. It never runs the script. |
+| writing-js | Reports oxlint findings. It never changes the file. |
+| writing-css | Reports the fast CSS checker findings. It never changes the file. |
+| writing-html | Reports the fast markup checker findings. It never changes the file. |
 
 Codex shows hook warnings in its interface, not to the model, so the agent may not see them. Grok
 ignores what an after-edit hook prints, so there only the formatting on disk has an effect. On every
@@ -233,7 +246,7 @@ writing-rust and writing-cpp dispatch `adversarial-review-reviewer`, which comes
 adversarial-review plugin and is not installed with them. Without that plugin, the skill gives
 the same read-only review instructions to a fresh generic agent. If the host cannot start a fresh
 agent, the skill marks the review incomplete and does not claim it passed. Writing-bash,
-writing-posix-shell and writing-typescript do not use it.
+writing-posix-shell, writing-typescript, writing-js, writing-css and writing-html do not use it.
 
 This picture answers how one task moves from your request to a finished change, and where it
 loops back.

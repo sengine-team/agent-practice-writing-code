@@ -111,6 +111,47 @@ OWNED_DIALECTS = '{"posix"}'
 PASSIVITY_NOTE = "# PostToolUse is passive on Grok; static findings remain advisory."
 GROK_NOTE = 'print("Note: Grok model injection is not guaranteed; hooks never satisfy DONE.")'
 
+[plugins.writing-js]
+NAME = "writing-js"
+PROFILE = "js"
+DEBUG_FILE = "sample.js"
+ENV = "WRITING_JS"
+IP = "WJ"
+SUFFIX = '(".js", ".mjs", ".cjs", ".html")'
+COARSE = "coarse_typecheck.sh"
+LEDGER = "js_touch_ledger.py"
+TOUCHES = "js-touches"
+LANG = "JavaScript"
+SUFFIX_SET = '{".js", ".mjs", ".cjs", ".html"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout may be ignored for model injection.
+# The shared body never fixes files. We still emit Claude-shaped JSON for
+# scrollback, tests, and future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive; model additionalContext injection")
+print("is not guaranteed. The advisory hook never fixes files.")'''
+
+# writing-css ships custom hook bodies. The unified Codex installer still
+# requires hooks/codex/install_codex_hooks.sh, so that one shared installer
+# is rendered here. Other writing-css hooks stay hand-written.
+[plugins.writing-css]
+NAME = "writing-css"
+PROFILE = "css"
+DEBUG_FILE = "sample.css"
+ENV = "WRITING_CSS"
+IP = "WCSS"
+SUFFIX = '".css"'
+COARSE = "coarse_check.sh"
+LEDGER = "css_touch_ledger.py"
+TOUCHES = "css-touches"
+LANG = "CSS"
+SUFFIX_SET = '{".css"}'
+OWNED_DIALECTS = 'set()'
+PASSIVITY_NOTE = """# PostToolUse is passive on Grok: stdout may be ignored for model injection.
+# The shared body never fixes files. We still emit Claude-shaped JSON for
+# scrollback, tests, and future host support."""
+GROK_NOTE = '''print("Note: Grok PostToolUse is passive; model additionalContext injection")
+print("is not guaranteed. The advisory hook never fixes files.")'''
+
 [[files]]
 template = "opt_in.sh.tmpl"
 [files.outputs]
@@ -120,6 +161,7 @@ writing-cpp = "hooks/common/opt_in.sh"
 writing-typescript = "hooks/common/opt_in.sh"
 writing-bash = "hooks/common/opt_in.sh"
 writing-posix-shell = "hooks/common/opt_in.sh"
+writing-js = "hooks/common/opt_in.sh"
 
 [[files]]
 template = "hook_debug.sh.tmpl"
@@ -131,6 +173,7 @@ writing-cpp = "hooks/common/hook_debug.sh"
 writing-typescript = "hooks/common/hook_debug.sh"
 writing-bash = "hooks/common/hook_debug.sh"
 writing-posix-shell = "hooks/common/hook_debug.sh"
+writing-js = "hooks/common/hook_debug.sh"
 
 # Sourced by the post-edit and end-of-turn bodies and by every Codex and Grok adapter, never
 # executed, so 0644. It sources hook_debug.sh.
@@ -144,6 +187,7 @@ writing-cpp = "hooks/common/hook_lib.sh"
 writing-typescript = "hooks/common/hook_lib.sh"
 writing-bash = "hooks/common/hook_lib.sh"
 writing-posix-shell = "hooks/common/hook_lib.sh"
+writing-js = "hooks/common/hook_lib.sh"
 
 [[files]]
 template = "hook_debug_tests.py.tmpl"
@@ -165,6 +209,7 @@ writing-cpp = "hooks/common/grok_coarse_check.sh"
 writing-typescript = "hooks/common/grok_coarse_typecheck.sh"
 writing-bash = "hooks/common/grok_coarse_check.sh"
 writing-posix-shell = "hooks/common/grok_coarse_check.sh"
+writing-js = "hooks/common/grok_coarse_typecheck.sh"
 
 [[files]]
 template = "codex_coarse.sh.tmpl"
@@ -175,6 +220,7 @@ writing-cpp = "hooks/common/codex_coarse_check.sh"
 writing-typescript = "hooks/common/codex_coarse_typecheck.sh"
 writing-bash = "hooks/common/codex_coarse_check.sh"
 writing-posix-shell = "hooks/common/codex_coarse_check.sh"
+writing-js = "hooks/common/codex_coarse_typecheck.sh"
 
 [[files]]
 template = "install_codex_hooks.sh.tmpl"
@@ -185,6 +231,8 @@ writing-cpp = "hooks/codex/install_codex_hooks.sh"
 writing-typescript = "hooks/codex/install_codex_hooks.sh"
 writing-bash = "hooks/codex/install_codex_hooks.sh"
 writing-posix-shell = "hooks/codex/install_codex_hooks.sh"
+writing-js = "hooks/codex/install_codex_hooks.sh"
+writing-css = "hooks/codex/install_codex_hooks.sh"
 
 [[files]]
 template = "grok_post_edit.sh.tmpl"
@@ -195,6 +243,7 @@ writing-cpp = "hooks/common/grok_post_edit.sh"
 writing-typescript = "hooks/common/grok_post_edit.sh"
 writing-bash = "hooks/common/grok_post_edit.sh"
 writing-posix-shell = "hooks/common/grok_post_edit.sh"
+writing-js = "hooks/common/grok_post_edit.sh"
 
 [[files]]
 template = "codex_post_edit.sh.tmpl"
@@ -205,6 +254,7 @@ writing-cpp = "hooks/common/codex_post_edit.sh"
 writing-typescript = "hooks/common/codex_post_edit.sh"
 writing-bash = "hooks/common/codex_post_edit.sh"
 writing-posix-shell = "hooks/common/codex_post_edit.sh"
+writing-js = "hooks/common/codex_post_edit.sh"
 
 [[files]]
 template = "install_grok_hooks.sh.tmpl"
@@ -215,6 +265,7 @@ writing-cpp = "hooks/grok/install_grok_hooks.sh"
 writing-typescript = "hooks/grok/install_grok_hooks.sh"
 writing-bash = "hooks/grok/install_grok_hooks.sh"
 writing-posix-shell = "hooks/grok/install_grok_hooks.sh"
+writing-js = "hooks/grok/install_grok_hooks.sh"
 
 # The ledgers are read by `python3 "$ledger"`, never executed directly, so
 # `just hooks` writes them 0644 rather than the generator's 0755 default. 0644
@@ -232,6 +283,7 @@ writing-cpp = "hooks/common/cpp_touch_ledger.py"
 writing-typescript = "hooks/common/ts_touch_ledger.py"
 writing-bash = "hooks/common/bash_touch_ledger.py"
 writing-posix-shell = "hooks/common/posix_shell_touch_ledger.py"
+writing-js = "hooks/common/js_touch_ledger.py"
 
 # The ledger test suite follows its implementation into the template: one
 # ledger rendered six ways deserves one test suite rendered six ways. The shell

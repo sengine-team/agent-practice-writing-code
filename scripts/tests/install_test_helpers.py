@@ -17,6 +17,9 @@ PLUGINS = (
     "writing-python",
     "writing-rust",
     "writing-typescript",
+    "writing-js",
+    "writing-css",
+    "writing-html",
 )
 
 

@@ -17,7 +17,7 @@ surfaces: [cli, tui]
 ## How to get to it
 
 Run `./install.sh --help` from the checkout or from another working directory (or run `just install --help` from the checkout).
-Select languages with `--lang python` or `--lang python,rust` (`all` is the default and selects all six shipped plugins: `python`, `rust`, `typescript`, `cpp`, `bash`, `posix-shell`).
+Select languages with `--lang python` or `--lang python,rust` (`all` is the default and selects all nine shipped plugins: `python`, `rust`, `typescript`, `cpp`, `bash`, `posix-shell`, `js`, `css`, `html`).
 Select hosts with `--host auto` (default: every supported CLI found on `PATH`), `--host all` (require all four), `--host none` (stage local marketplaces only), or a comma-separated list from `claude`, `codex`, `grok`, `agy`.
 
 ## Driving it
