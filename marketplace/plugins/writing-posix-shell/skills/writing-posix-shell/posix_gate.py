@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gate_discovery as discovery
+from posix_ast_rules import check_ast
 from shell_gate_common import (
     PolicyResult,
     checked_root,
@@ -38,6 +39,16 @@ if TYPE_CHECKING:
 
 _ROLES = ("syntax", "format", "lint", "test")
 _SHEBANG = re.compile(r"^#!\s*/bin/sh\s*$")
+SHELLCHECK_OPTIONAL: tuple[str, ...] = (
+    "check-extra-masked-returns",
+    "deprecate-which",
+    "avoid-nullary-conditions",
+    "avoid-negated-conditions",
+    "quote-safe-variables",
+    "add-default-case",
+    "check-unassigned-uppercase",
+)
+_SHELLCHECK_ENABLE = "--enable=" + ",".join(SHELLCHECK_OPTIONAL)
 _TARGETS = {
     "dash": ("dash",),
     "busybox-ash": ("busybox", "ash"),
@@ -115,7 +126,7 @@ def _print_gate(result: discovery.Result) -> None:
     defaults = {
         "syntax": f"{helper} --run .  # includes strict-header policy and target -n checks",
         "format": "shfmt -d <owned POSIX files>",
-        "lint": "shellcheck --shell=sh <owned POSIX files>",
+        "lint": f"shellcheck --shell=sh {_SHELLCHECK_ENABLE} <owned POSIX files>",
         "test": "shellspec --shell <explicit target adapter> --fail-no-examples  # each required target",
     }
     print(
@@ -160,6 +171,32 @@ def _standard_capability(
     return status
 
 
+def _check_parsed_tree(
+    tree: str,
+    rel_path: str,
+    is_library: bool,
+    policy: PolicyResult,
+) -> tuple[PolicyResult, int]:
+    try:
+        raw_tree: object = json.loads(tree)
+    except ValueError:
+        if is_library:
+            policy = PolicyResult(2, f"{rel_path!r}: invalid shell parser output")
+        print(f"ast: {rel_path!r}: invalid shell parser output")
+        return policy, 2
+    if is_library:
+        code = library_tree_policy(raw_tree, function_names(raw_tree))
+        policy = PolicyResult(
+            code, f"{rel_path!r}: library caller-option check status {code}"
+        )
+    findings = check_ast(raw_tree)
+    for finding in findings:
+        print(f"ast: {rel_path}:{finding.line}: {finding.code}: {finding.message}")
+    ast_status = 1 if findings else 0
+    print(f"ast: {rel_path!r}: status {ast_status}")
+    return policy, ast_status
+
+
 def run_static(root: Path, config: ShellConfig, files: Sequence[str]) -> int:
     """Check static policy and syntax without running candidate bodies."""
     targets = resolve_shells(config)
@@ -201,21 +238,16 @@ def run_static(root: Path, config: ShellConfig, files: Sequence[str]) -> int:
             continue
         parsed, tree = parse_shell(root, absolute, "posix", text)
         policy = strict_policy(text, classified.path, config)
-        if classified.path in config.posix_libraries and parsed == 0:
-            try:
-                raw_tree: object = json.loads(tree)
-            except ValueError:
-                policy = PolicyResult(
-                    2, f"{classified.path!r}: invalid shell parser output"
-                )
-            else:
-                code = library_tree_policy(raw_tree, function_names(raw_tree))
-                policy = PolicyResult(
-                    code,
-                    f"{classified.path!r}: library caller-option check status {code}",
-                )
+        ast_status = parsed
+        if parsed == 0:
+            policy, ast_status = _check_parsed_tree(
+                tree,
+                classified.path,
+                classified.path in config.posix_libraries,
+                policy,
+            )
         print(f"syntax: {policy.message}")
-        status = max(status, parsed, policy.status)
+        status = max(status, parsed, policy.status, ast_status)
         for target in targets:
             code, _ = command([*target.argv, "-n", absolute], root)
             print(
@@ -227,7 +259,9 @@ def run_static(root: Path, config: ShellConfig, files: Sequence[str]) -> int:
             if parsed == 0
             else parsed
         )
-        lint, _ = command(["shellcheck", "--shell=sh", "--", absolute], root)
+        lint, _ = command(
+            ["shellcheck", "--shell=sh", _SHELLCHECK_ENABLE, "--", absolute], root
+        )
         print(f"format: {classified.path!r}: status {fmt}")
         print(f"lint: {classified.path!r}: status {lint}")
         status = max(status, fmt, lint)

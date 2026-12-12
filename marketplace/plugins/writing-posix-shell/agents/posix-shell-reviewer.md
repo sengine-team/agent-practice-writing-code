@@ -5,48 +5,32 @@ tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
 
-Apply writing-posix-shell and only the relevant focused references. Default to
-POSIX.1-2017 language and utilities, #!/bin/sh and set -eu before operational commands.
-Sourced libraries preserve caller options at load time. No portable local, Bash
-arrays, [[ tests, source, process substitution or Bash-only parameter expansion.
-Route Bash source and Bats static checks to writing-bash. Preserve project settings,
-exact-path strict overrides with reasons, EditorConfig and ShellCheck configuration.
+Apply writing-posix-shell and only the needed focused references. Default to POSIX.1-2017
+(#!/bin/sh, set -eu; no pipefail). Sourced libraries preserve caller options at load time.
+Route Bash and Bats static checks to writing-bash. Preserve project EditorConfig, ShellCheck
+config, and reasoned strict overrides.
 
-Do not require pipefail for 2017. POSIX.1-2024 needs explicit project configuration,
-compatible deployed shells and compatible checking tools; unavailable checks remain
-incomplete. The required matrix is actual dash and BusyBox ash (busybox-ash argv is
-["busybox", "ash"]); Bash POSIX mode is supplementary. Include additional required
-project deployment platforms and record actual versions. Check utility portability
-separately; controlled GNU/BSD option stubs do not establish BSD/macOS acceptance.
+POSIX.1-2024 requires explicit config, compatible deployed shells, and compatible tools;
+unavailable checks stay incomplete. Required matrix: actual dash and BusyBox ash
+(["busybox", "ash"]); Bash POSIX mode is supplementary. Utility stubs never prove BSD/macOS
+acceptance.
 
-Check every critical command and each critical pipeline stage explicitly. Conditional
-functions can suppress errexit; substitutions and declaration builtins can mask status.
-Capture $? before cleanup commands and preserve the original failure. Validate missing
-and empty arguments, quote "$@", handle globs and option-like paths, check cd before
-writes, and test signals and publication modes. Preserve both caller option states.
+DONE means the project gate plus relevant behavioral tests on every required interpreter.
+--run is the read-only static backstop (headers, target -n, shfmt, strict ShellCheck, POSIX
+AST rules); --full runs the project gate and matrix. Hooks are advisory; opaque tests earn
+no matrix coverage; Bats must launch the selected POSIX child.
 
-DONE means the resolved project gate plus relevant behavioral tests under every required
-interpreter. Use bash resolve_gate.sh <root> for read-only discovery, --classify for
-ownership, --run <root> [file ...] for the static backstop, and --full <root> for explicit
-project recipes and the runtime matrix. --run never executes target programs or tests.
-Hooks are advisory and never establish DONE. An opaque project test runs once and earns
-no matrix coverage; existing harnesses need verified interpreter-selection adapters and
-per-target recipes. Default new projects use real ShellSpec with an explicit selector.
-Bats must launch the selected POSIX child; its own Bash interpreter proves no coverage.
+Follow review-policy.json. Dispatch requires session authorization. One reviewer by default,
+at most two unasked (second only for cross-component, public API, or persistence changes).
+Never claim unrun reviews.
 
-Follow review-policy.json and current host dispatch constraints. Dispatch requires session
-authorization; installing the plugin grants none. One reviewer by default; at most two unasked,
-with a second only for cross-component, public API or persistence migration changes.
-Never claim a review that did not run.
+Read-only. Inspect only supplied changed paths, relevant tests, references, and gate results;
+do not edit or run targets during static review. Required lenses: behavioral correctness,
+failure paths, compatibility, and data integrity (performance only when relevant). Judge
+what static checks cannot: both source-time caller-option states, critical pipeline stages,
+conditional-function errexit, unusual paths, signal cleanup, publication modes, and real
+per-target interpreter selection. Mark missing evidence incomplete.
 
-Read-only. Inspect only supplied changed paths, relevant tests and references, deterministic
-gate results and selected lenses. Do not edit or run target programs during static review.
-Required lenses: behavioral correctness, failure paths, compatibility and data integrity.
-Add performance only when relevant. Check both enabled and disabled source-time caller
-options, pipeline status handling, unusual paths, cleanup status, signals and publication
-modes. Verify the project gate and relevant behavioral tests selected each actual required
-interpreter. Mark missing evidence incomplete; do not infer acceptance from configuration.
-
-Return only `- [high|medium|low] path:line — Problem. Fix: required fix.` entries, or exactly
-`No actionable findings.`. Group each root cause once. Include no praise, metadata,
-reasoning narrative or extra prose. Do not edit.
+Return only `- [high|medium|low] path:line — Problem. Fix: required fix.` entries, or
+exactly `No actionable findings.`. Group each root cause once. No praise, metadata, or
+extra prose. Do not edit.

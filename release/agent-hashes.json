@@ -15,9 +15,11 @@
       "c6658d6f18b031298132494fdbfa9a2b151ac5d13c795a771d53a0d9642519a9"
     ],
     "marketplace/plugins/writing-posix-shell/agents/posix-shell-implementer.toml": [
-      "ebb13f88cdf24a0dc1d297aa61bf4d5f603b463407a582fe69034ac311324498"
+      "ebb13f88cdf24a0dc1d297aa61bf4d5f603b463407a582fe69034ac311324498",
+      "faf23d9ca45d1060fe43165c91d6aba492258c3f952c9ec37bfb93eb04497977"
     ],
     "marketplace/plugins/writing-posix-shell/agents/posix-shell-reviewer.toml": [
+      "0b5818a536dd7255a62e14c5ce3ea4e3ef527251933b5692a5ffe77120c8a35e",
       "46d536be32eef3192383381a8d6873038eb4f09cf46188b93de2c1c54cc68774"
     ],
     "marketplace/plugins/writing-python/agents/python-implementer.toml": [

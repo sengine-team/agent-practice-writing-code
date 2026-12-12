@@ -23,27 +23,10 @@ def test_discovery_routes_the_language_and_excludes_other_work() -> None:
     for boundary in ("writing-bash", "zsh", "fish", "interactive"):
         assert boundary in text
     for contract in (
-        "POSIX.1-2017",
-        "POSIX.1-2024",
-        "#!/bin/sh",
-        "set -eu",
-        "caller options",
-        "dash",
-        "busybox-ash",
-        "supplementary",
-        "ShellSpec",
-        "EditorConfig",
-        "ShellCheck",
-        "--classify",
-        "--run",
-        "--full",
-        "read-only",
-        "exit 2",
-        "DONE",
-        "behavioral tests",
-        "Hooks",
-        "review-policy.json",
-        "authorization",
+        "POSIX.1-2017", "POSIX.1-2024", "#!/bin/sh", "set -eu", "caller options",
+        "dash", "busybox-ash", "supplementary", "ShellSpec", "EditorConfig",
+        "ShellCheck", "--classify", "--run", "--full", "read-only", "exit 2",
+        "DONE", "behavioral tests", "Hooks", "review-policy.json", "authorization",
         "shell-conventions.sample.toml",
     ):
         assert contract in text, contract
@@ -52,42 +35,11 @@ def test_discovery_routes_the_language_and_excludes_other_work() -> None:
 
 def test_focused_references_cover_the_runtime_failure_contract() -> None:
     contracts = {
-        "posix-errors.md": (
-            "conditional",
-            "substitution",
-            "local",
-            "expected",
-            "pipeline",
-            "$?",
-        ),
-        "posix-quoting.md": (
-            '"$@"',
-            "set --",
-            "IFS= read -r",
-            "case",
-            "eval",
-            "redirection",
-        ),
+        "posix-errors.md": ("conditional", "substitution", "local", "expected", "pipeline", "$?"),
+        "posix-quoting.md": ('"$@"', "set --", "IFS= read -r", "case", "eval", "redirection"),
         "posix-processes.md": ("SIGPIPE", "trap", "status", "chmod", "signal", "cd"),
-        "posix-portability.md": (
-            "2017",
-            "2024",
-            "pipefail",
-            "GNU",
-            "BSD",
-            "read -d",
-            "xargs -0",
-            "find",
-        ),
-        "posix-testing.md": (
-            "--shell",
-            "child",
-            "Bats",
-            "timeout",
-            "filesystem",
-            "incomplete",
-            "0.11",
-        ),
+        "posix-portability.md": ("2017", "2024", "pipefail", "GNU", "BSD", "read -d", "xargs -0", "find"),
+        "posix-testing.md": ("--shell", "child", "Bats", "timeout", "filesystem", "incomplete", "0.11"),
     }
     text = (SKILL / "SKILL.md").read_text()
     for filename, terms in contracts.items():

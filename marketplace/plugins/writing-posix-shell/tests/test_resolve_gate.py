@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from conftest import PLUGIN_DIR
+from posix_gate import SHELLCHECK_OPTIONAL
 
 GATE = PLUGIN_DIR / "skills/writing-posix-shell/resolve_gate.sh"
 TOOLS = Path(__file__).resolve().parents[4] / ".superpowers/shell-tools/bin"
@@ -108,7 +109,10 @@ def test_static_preserves_argv_and_does_not_run_recipes(tmp_path: Path) -> None:
     calls = records(log)
     assert ["dash", ["-n", absolute]] in calls
     assert ["busybox", ["ash", "-n", absolute]] in calls
-    assert ["shellcheck", ["--shell=sh", "--", absolute]] in calls
+    assert [
+        "shellcheck",
+        ["--shell=sh", "--enable=" + ",".join(SHELLCHECK_OPTIONAL), "--", absolute],
+    ] in calls
     assert ["shfmt", ["-ln", "posix", "--to-json", "--filename", absolute]] in calls
     assert not (root / "NEVER").exists()
     assert not any(call[0] == "shellspec" for call in calls)
@@ -185,6 +189,8 @@ def test_real_shellcheck_project_config_respected(tmp_path: Path) -> None:
     root = project(tmp_path)
     (root / "ok.sh").write_text('#!/bin/sh\nset -eu\nprintf "%s\\n" $UNQUOTED\n')
     (root / ".shellcheckrc").write_text("disable=SC2086\n")
+    assert invoke(root, "--run", "ok.sh", env=real_env()).returncode == 1
+    (root / ".shellcheckrc").write_text("disable=SC2086,SC2154\n")
     result = invoke(root, "--run", "ok.sh", env=real_env())
     assert result.returncode == 0, result.stdout + result.stderr
 

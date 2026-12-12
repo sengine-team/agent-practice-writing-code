@@ -20,24 +20,10 @@ def test_agent_formats_share_the_complete_contract() -> None:
         assert isinstance(prompt, str)
         assert markdown.split("---", 2)[2].strip() == prompt.strip()
         for term in (
-            "writing-posix-shell",
-            "2017",
-            "2024",
-            "#!/bin/sh",
-            "set -eu",
-            "caller options",
-            "dash",
-            "BusyBox ash",
-            "supplementary",
-            "--run",
-            "--full",
-            "DONE",
-            "behavioral tests",
-            "Hooks",
-            "incomplete",
-            "review-policy.json",
-            "authorization",
-            "project gate",
+            "writing-posix-shell", "2017", "2024", "#!/bin/sh", "set -eu",
+            "caller options", "dash", "BusyBox ash", "supplementary", "--run", "--full",
+            "DONE", "behavioral tests", "Hooks", "incomplete", "review-policy.json",
+            "authorization", "project gate",
         ):
             assert term in prompt, (role, term)
         if role == "reviewer":

@@ -41,93 +41,28 @@ class Case:
 CASES = (
     Case("conditional", Expected(0, "published\n", files=("published",)), Expected(47)),
     Case("substitution", Expected(0, "partial\n", files=("published",)), Expected(31)),
-    Case(
-        "assignment-status",
-        Expected(0, "published\n", files=("published",)),
-        Expected(32),
-    ),
+    Case("assignment-status", Expected(0, "published\n", files=("published",)), Expected(32)),
     Case("producer", Expected(0, "partial\n", files=("published",)), Expected(33)),
-    Case(
-        "pipeline-stage", Expected(0, "published\n", files=("published",)), Expected(34)
-    ),
-    Case(
-        "sigpipe", Expected(0, "first\n", files=("published",)), Expected(0, "first\n")
-    ),
-    Case(
-        "unset-input",
-        Expected(2, error="parameter"),
-        Expected(64, error="input required"),
-    ),
-    Case(
-        "empty-input",
-        Expected(0, files=("published",)),
-        Expected(64, error="input required"),
-        ("",),
-    ),
+    Case("pipeline-stage", Expected(0, "published\n", files=("published",)), Expected(34)),
+    Case("sigpipe", Expected(0, "first\n", files=("published",)), Expected(0, "first\n")),
+    Case("unset-input", Expected(2, error="parameter"), Expected(64, error="input required")),
+    Case("empty-input", Expected(0, files=("published",)), Expected(64, error="input required"), ("",)),
     Case("unmatched-glob", Expected(0, "./*.txt\n"), Expected(0)),
-    Case(
-        "filenames",
-        Expected(0, "<two>\n<words>\n<line>\n<break>\n<literal*>\n<literalX>\n"),
-        Expected(0, "<two words>\n<line\nbreak>\n<literal*>\n"),
-    ),
-    Case(
-        "option-argument",
-        Expected(1, error="option", files=("published",)),
-        Expected(0, "payload\n", files=("published",)),
-        ("-source",),
-    ),
-    Case(
-        "failed-cd",
-        Expected(0, error="cd:", files=("published",)),
-        Expected(37, error="cd:"),
-    ),
-    Case(
-        "signal-cleanup",
-        Expected(-15, "ready\n", files=("scratch",)),
-        Expected(143, "ready\n"),
-    ),
-    Case(
-        "signal-cleanup",
-        Expected(-2, "ready\n", files=("scratch",)),
-        Expected(130, "ready\n"),
-        ("INT",),
-    ),
+    Case("filenames", Expected(0, "<two>\n<words>\n<line>\n<break>\n<literal*>\n<literalX>\n"), Expected(0, "<two words>\n<line\nbreak>\n<literal*>\n")),
+    Case("option-argument", Expected(1, error="option", files=("published",)), Expected(0, "payload\n", files=("published",)), ("-source",)),
+    Case("failed-cd", Expected(0, error="cd:", files=("published",)), Expected(37, error="cd:")),
+    Case("signal-cleanup", Expected(-15, "ready\n", files=("scratch",)), Expected(143, "ready\n")),
+    Case("signal-cleanup", Expected(-2, "ready\n", files=("scratch",)), Expected(130, "ready\n"), ("INT",)),
     Case("cleanup-status", Expected(0), Expected(29)),
-    Case(
-        "cleanup-failure",
-        Expected(61, files=("scratch",)),
-        Expected(29, error="cleanup failed", files=("scratch",)),
-    ),
-    Case(
-        "publication",
-        Expected(0, files=("published",)),
-        Expected(0, files=("published",)),
-    ),
-    Case(
-        "utility-portability",
-        Expected(1, error="modeled BSD sed", files=("published",)),
-        Expected(0, "new\n", files=("published",)),
-    ),
+    Case("cleanup-failure", Expected(61, files=("scratch",)), Expected(29, error="cleanup failed", files=("scratch",))),
+    Case("publication", Expected(0, files=("published",)), Expected(0, files=("published",))),
+    Case("utility-portability", Expected(1, error="modeled BSD sed", files=("published",)), Expected(0, "new\n", files=("published",))),
     Case("bash-boundary", Expected(2, error="("), Expected(0, "one\ntwo words\n")),
     Case("expected-status", Expected(1), Expected(0, "no match\n")),
-    Case(
-        "argument-list",
-        Expected(0, "<two>\n<words>\n<star*>\n"),
-        Expected(0, "<two words>\n<star*>\n"),
-        ("two words", "star*"),
-    ),
-    Case(
-        "command-construction",
-        Expected(0, files=("INJECTED", "published")),
-        Expected(0, "$(touch INJECTED)\n", files=("published",)),
-        ("$(touch INJECTED)",),
-    ),
+    Case("argument-list", Expected(0, "<two>\n<words>\n<star*>\n"), Expected(0, "<two words>\n<star*>\n"), ("two words", "star*")),
+    Case("command-construction", Expected(0, files=("INJECTED", "published")), Expected(0, "$(touch INJECTED)\n", files=("published",)), ("$(touch INJECTED)",)),
     Case("sourced-options", Expected(96), Expected(0, "preserved\n")),
-    Case(
-        "enumeration",
-        Expected(0, "<two>\n<words>\n<line>\n<break>\n"),
-        Expected(0, "<line\nbreak>\n<two words>\n"),
-    ),
+    Case("enumeration", Expected(0, "<two>\n<words>\n<line>\n<break>\n"), Expected(0, "<line\nbreak>\n<two words>\n")),
 )
 
 
