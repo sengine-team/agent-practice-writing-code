@@ -16,9 +16,11 @@ pnpm = "12.25.1"
 # The writing-python gate tests run ruff. 0.16.4 is the version the skill's
 # tool claims were measured with; 0.17.6 is checked against them by the tests.
 ruff = "0.17.6"
-# The writing-rust tests run cargo through rustup, so each fixture's
-# rust-toolchain.toml (channel 1.100.1) and the MSRV test's +1.74.0 apply.
-rust = "1.100.1"
+# The writing-rust tests run cargo through rustup. Fixture
+# rust-toolchain.toml stays on 1.100.1, and the MSRV test still uses +1.74.0.
+# clippy and rustfmt are listed because a minimal rustup profile, which
+# mise-action uses on GitHub, does not install them.
+rust = { version = "1.100.1", components = ["clippy", "rustfmt"] }
 shellcheck = "0.11.0"
 shellspec = "0.28.1"
 shfmt = "3.14.1"

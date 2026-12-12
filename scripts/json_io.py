@@ -47,4 +47,6 @@ def dumps_json(data: object, *, sort_keys: bool = False) -> str:
 
 def write_json(path: Path, data: object, *, sort_keys: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(dumps_json(data, sort_keys=sort_keys), encoding="utf-8")
+    path.write_text(
+        dumps_json(data, sort_keys=sort_keys), encoding="utf-8", newline="\n"
+    )

@@ -69,17 +69,80 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
+          # clang 22 knows the tidy check the skill subtracts. g++ 16 and its
+          # libstdc++ provide nodiscard std::expected and std::start_lifetime_as.
+          # The unversioned clang package is 21 and is left uninstalled.
           sudo apt-get install -y --no-install-recommends \
             build-essential \
             busybox \
-            clang \
-            clang-format \
-            clang-tidy \
-            clang-tools \
+            clang-22 \
+            clang-format-22 \
+            clang-tidy-22 \
+            clang-tools-22 \
             cmake \
             dash \
+            g++-16 \
+            libstdc++-16-dev \
             ninja-build \
             ripgrep
+          bin="${RUNNER_TEMP}/toolchain/bin"
+          mkdir -p "$bin"
+          set -- /usr/lib/gcc/*-linux-gnu/16
+          if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+            echo "expected one gcc 16 install, found: $*" >&2
+            exit 1
+          fi
+          gcc_install=$1
+          link_tool() {
+            src=$(command -v "$1") || {
+              echo "missing $1" >&2
+              exit 1
+            }
+            ln -sfn "$src" "$bin/$2"
+          }
+          link_tool clang-format-22 clang-format
+          link_tool clang-tidy-22 clang-tidy
+          link_tool run-clang-tidy-22 run-clang-tidy
+          link_tool g++-16 g++
+          link_tool gcc-16 gcc
+          clangxx=$(command -v clang++-22) || {
+            echo "missing clang++-22" >&2
+            exit 1
+          }
+          clang=$(command -v clang-22) || {
+            echo "missing clang-22" >&2
+            exit 1
+          }
+          # Point clang at gcc 16's libstdc++. The newest-gcc search is not
+          # enough when the image also has the default gcc 15 headers.
+          printf '%s\n' '#!/bin/sh' \
+            "exec ${clangxx} --gcc-install-dir=${gcc_install} \"\$@\"" \
+            > "$bin/clang++"
+          printf '%s\n' '#!/bin/sh' \
+            "exec ${clang} --gcc-install-dir=${gcc_install} \"\$@\"" \
+            > "$bin/clang"
+          chmod 755 "$bin/clang++" "$bin/clang"
+          echo "$bin" >> "$GITHUB_PATH"
+          export PATH="$bin:${PATH}"
+          # A discarded constructor is silent on g++. A discarded call is not.
+          printf '%s\n' \
+            '#include <expected>' \
+            'auto parse(int value) -> std::expected<int, int> { return value; }' \
+            'void discarded() { parse(-1); }' \
+            > "${RUNNER_TEMP}/nodiscard.cpp"
+          printf '%s\n' \
+            '#include <memory>' \
+            'static_assert(requires(void* p) { std::start_lifetime_as<unsigned int>(p); });' \
+            > "${RUNNER_TEMP}/lifetime.cpp"
+          for compiler in clang++ g++; do
+            if "$compiler" -std=c++23 -Wall -Wextra -Werror -fsyntax-only "${RUNNER_TEMP}/nodiscard.cpp"; then
+              echo "${compiler} did not treat std::expected as nodiscard" >&2
+              exit 1
+            fi
+            "$compiler" -std=c++23 -fsyntax-only "${RUNNER_TEMP}/lifetime.cpp"
+          done
+          clang-tidy --verify-config \
+            --config-file=marketplace/plugins/writing-cpp/skills/writing-cpp/strict-tidy.yaml
 
       - name: Ruff format
         if: matrix.suite == 'full'

@@ -211,7 +211,9 @@ def test_runtime_pairs(
     else:
         assert result.stdout == expected.out
     if expected.error:
-        assert expected.error in result.stderr, result.stderr
+        folded = result.stderr.casefold()
+        loose = case.name == "option-argument" and ("option" in folded or "unexpected argument" in folded)
+        assert expected.error in result.stderr or loose, result.stderr  # uutils or GNU cat
     else:
         assert result.stderr == ""
     effects = tuple(

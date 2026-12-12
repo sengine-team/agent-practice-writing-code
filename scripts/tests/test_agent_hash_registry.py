@@ -35,10 +35,10 @@ def repo(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     (root / AGENT).parent.mkdir(parents=True)
     _git(tmp_path, "init", "-q", "repo")
-    (root / AGENT).write_text("v1\n")
+    (root / AGENT).write_text("v1\n", encoding="utf-8", newline="\n")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "one")
-    (root / AGENT).write_text("v2\n")
+    (root / AGENT).write_text("v2\n", encoding="utf-8", newline="\n")
     _git(root, "commit", "-qam", "two")
     return root
 
@@ -112,7 +112,7 @@ def test_merge_registries_is_a_union() -> None:
 
 def test_git_failure_is_fatal(tmp_path: Path) -> None:
     (tmp_path / AGENT).parent.mkdir(parents=True)
-    (tmp_path / AGENT).write_text("x\n")
+    (tmp_path / AGENT).write_text("x\n", encoding="utf-8", newline="\n")
     with pytest.raises(RuntimeError, match="git log failed"):
         reg.main(["--write"], source_root=tmp_path)
     assert not (tmp_path / reg.REGISTRY_RELPATH).exists()

@@ -370,7 +370,8 @@ def test_agy_build_preserves_long_skills_as_reference(
     source: Path, tmp_path: Path
 ) -> None:
     skill = source / "marketplace" / "plugins" / "demo" / "skills" / "demo" / "SKILL.md"
-    skill.write_text("# Demo\n\n" + ("content\n\n" * 4_000))
+    text = "# Demo\n\n" + ("content\n\n" * 4_000)
+    skill.write_text(text, encoding="utf-8", newline="\n")
     _build(source, tmp_path / "out", host="agy")
     staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
     assert len((staged / "SKILL.md").read_bytes()) < 24_000
@@ -383,8 +384,9 @@ def test_agy_build_uses_a_noncolliding_reference_name(
     skill_dir = source / "marketplace" / "plugins" / "demo" / "skills" / "demo"
     skill = skill_dir / "SKILL.md"
     original = "# Demo\n\n" + ("é\n\n" * 12_000)
-    skill.write_text(original)
-    (skill_dir / "antigravity-skill-reference.md").write_text("keep")
+    skill.write_text(original, encoding="utf-8", newline="\n")
+    kept = skill_dir / "antigravity-skill-reference.md"
+    kept.write_text("keep", encoding="utf-8", newline="\n")
     _build(source, tmp_path / "out", host="agy")
     staged = tmp_path / "out" / "plugins" / "demo" / "skills" / "demo"
     assert len((staged / "SKILL.md").read_bytes()) < 24_000

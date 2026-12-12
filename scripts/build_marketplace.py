@@ -165,7 +165,9 @@ def _stage_marketplace(
             _codex_marketplace(marketplace_name, codex_entries),
         )
     (target / BUILD_MARKER).write_text(
-        "Agent Practice Writing Code marketplace build artifact\n", encoding="utf-8"
+        "Agent Practice Writing Code marketplace build artifact\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -210,8 +212,8 @@ def _trim_agy_skills(skills_dir: Path) -> None:
             f"{prefix[:cut].rstrip()}\n\n"
             f"Read `{reference.name}` in this directory for the remaining guidance.\n"
         )
-        reference.write_text(source, encoding="utf-8")
-        path.write_text(retained, encoding="utf-8")
+        reference.write_text(source, encoding="utf-8", newline="\n")
+        path.write_text(retained, encoding="utf-8", newline="\n")
 
 
 def _agy_reference_path(skill: Path) -> Path:
@@ -236,7 +238,7 @@ def _write_agy_metadata(plugin_dir: Path, plugin_root: Path, version: str) -> No
     write_json(plugin_root / "hooks.json", _agy_hooks(name))
     logo = plugin_root / "assets" / "logo.svg"
     logo.parent.mkdir(exist_ok=True)
-    logo.write_text(_agy_logo(), encoding="utf-8")
+    logo.write_text(_agy_logo(), encoding="utf-8", newline="\n")
 
 
 def _adapt_agy_agents(agents_dir: Path) -> None:
@@ -262,7 +264,9 @@ def _adapt_agy_agents(agents_dir: Path) -> None:
         fields = [line for line in lines if not line.startswith(("tools:", "model:"))]
         fields.extend((f"tools: [{tools}]", "model: inherit"))
         path.write_text(
-            "---\n" + "\n".join(fields) + "\n---\n" + content, encoding="utf-8"
+            "---\n" + "\n".join(fields) + "\n---\n" + content,
+            encoding="utf-8",
+            newline="\n",
         )
 
 
@@ -313,7 +317,7 @@ def write_agent_hash_manifest(
         lines.extend(f"{digest}  {toml.name}" for digest in digests)
     if lines:
         manifest = plugin_root / "agents" / "agent-hashes.txt"
-        manifest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        manifest.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def _claude_entry(name: str, plugin_dir: Path) -> JsonObject:
@@ -531,11 +535,24 @@ def _swap_into_place(staging: Path, target: Path) -> None:
     shutil.rmtree(old)
 
 
+def _configured_homes() -> set[Path]:
+    """Home directories this process must refuse to replace.
+
+    ``Path.home`` follows ``USERPROFILE`` on Windows and ignores ``HOME``.
+    A caller can set either variable to a directory that must not be replaced.
+    """
+    homes = {Path.home().resolve(strict=False)}
+    for key in ("HOME", "USERPROFILE"):
+        raw = os.environ.get(key)
+        if raw:
+            homes.add(Path(raw).resolve(strict=False))
+    return homes
+
+
 def _is_dangerous_target(path: Path, *, source_root: Path = ROOT) -> bool:
-    home = Path.home().resolve()
     root = source_root.resolve()
     dist = (source_root / "dist").resolve()
-    return path in {Path(path.anchor), home, root, dist}
+    return path in {Path(path.anchor), root, dist, *_configured_homes()}
 
 
 def _is_under(child: Path, parent: Path) -> bool:
