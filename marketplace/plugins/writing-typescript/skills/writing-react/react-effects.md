@@ -26,7 +26,7 @@ Derive display data during render. Reset a subtree with an intentional key. Upda
 
 **Preferred pattern:** Name the external system first. Write one setup process. When setup establishes work that must be undone, return symmetric cleanup. Include every reactive dependency, then restructure code if the resulting lifecycle is wrong.
 
-**Gate coverage:** When the project configures `eslint-plugin-react-hooks`, `exhaustive-deps` detects missing reactive dependencies. The shared TypeScript baseline does not install that React-specific plugin. No gate can decide whether code belongs in an event handler, prove cleanup symmetry, or prevent a stale network response from winning. Review and tests cover those behaviors.
+**Gate coverage:** `eslint.baseline.mjs` (when `eslint-plugin-react-hooks` is installed) and the `oxlint` hook enforce `exhaustive-deps` and `react/no-deriving-state-in-effects`. Review and tests still prove event-handler placement, symmetric cleanup, and stale-response cancellation.
 
 **Version boundary:** This reference targets React 19. Effects run only on the client. Development Strict Mode performs an extra setup, cleanup, and setup cycle to expose incomplete cleanup.
 
@@ -87,7 +87,7 @@ export function useOnline(): boolean {
 
 ## Restructure dependencies instead of suppressing them
 
-Every prop, state value, and function declared in the component is reactive. If the Effect reads it, list it. To remove a dependency, change the code so the value is no longer reactive or no longer read. Split unrelated processes, move event work to events, and create Effect-only objects inside setup. Never disable the dependency rule. See [Removing Effect Dependencies](https://react.dev/learn/removing-effect-dependencies).
+List every reactive value the Effect reads; restructure code to move constants out, handle events in handlers, or split independent processes instead of disabling `exhaustive-deps` ([Removing Effect Dependencies](https://react.dev/learn/removing-effect-dependencies)).
 
 ## Prevent stale asynchronous results
 

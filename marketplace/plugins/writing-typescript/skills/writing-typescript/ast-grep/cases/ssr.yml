@@ -1,0 +1,40 @@
+id: ssr-no-module-level-query-client
+valid:
+  - |
+    export const createQueryClient = () => new QueryClient();
+  - |
+    export function App() {
+      const [client] = useState(() => new QueryClient());
+      return client;
+    }
+invalid:
+  - |
+    export const queryClient = new QueryClient();
+  - |
+    export const sharedClient = new QueryClient({ defaultOptions: {} });
+---
+id: ssr-no-module-level-zustand-store
+valid:
+  - |
+    export const createRequestStore = (viewerId: string) => createStore(() => ({ viewerId }));
+  - |
+    function buildStore() {
+      return createStore(() => ({ count: 0 }));
+    }
+invalid:
+  - |
+    export const sessionStore = createStore(() => ({ viewerId: "" }));
+  - |
+    export const userStore = createStore(initialState);
+---
+id: ssr-no-vite-public-secret-name
+valid:
+  - |
+    const apiBase = import.meta.env.VITE_API_URL;
+  - |
+    const dbPassword = process.env.DATABASE_PASSWORD;
+invalid:
+  - |
+    const secret = import.meta.env.VITE_API_SECRET;
+  - |
+    const token = import.meta.env.VITE_AUTH_TOKEN;

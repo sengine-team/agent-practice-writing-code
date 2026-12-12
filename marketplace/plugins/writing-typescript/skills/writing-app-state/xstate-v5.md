@@ -100,7 +100,7 @@ test("the guarded workflow reaches its final state", async () => {
 
 **Preferred pattern:** Define event and context types, pure named guards, actor logic, and typed parameters in `setup`. Create and start an actor at the ownership boundary. Send domain events instead of changing context from outside.
 
-**Gate coverage:** TypeScript proves event, input, output, and parameter shapes. Runtime tests traverse allowed and rejected paths and observe actor snapshots. Test guard boundaries as part of transitions, not by calling internal implementation details.
+**Gate coverage:** TypeScript proves event, input, output, and parameter shapes, and `ast-grep` flags legacy typegen, standalone `createMachine()`, and `fetch()` inside `guards`. Runtime tests traverse allowed and rejected paths through public events rather than calling internal helpers.
 
 **Version boundary:** This example targets stable XState v5.33.4 with TypeScript 6.0.3. XState v5.32.5 needed TypeScript 5.9.3 because its declarations did not pass this family's `exactOptionalPropertyTypes` gate under TypeScript 6.0.3; v5.33.4 passes it. Inspect installed package metadata and run the project gate before changing either version. Typegen is not supported in XState v5. Remove v4-generated type files and use `setup` inference instead.
 

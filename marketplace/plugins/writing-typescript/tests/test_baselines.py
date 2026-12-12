@@ -69,7 +69,11 @@ def test_strict_tsconfig_is_adopt_only_and_enables_safety_checks() -> None:
         "noUncheckedIndexedAccess": True,
         "exactOptionalPropertyTypes": True,
         "noImplicitOverride": True,
+        "noImplicitReturns": True,
+        "noFallthroughCasesInSwitch": True,
+        "noPropertyAccessFromIndexSignature": True,
         "noUncheckedSideEffectImports": True,
+        "forceConsistentCasingInFileNames": True,
         "isolatedModules": True,
         "verbatimModuleSyntax": True,
     }
@@ -87,14 +91,28 @@ def test_eslint_baseline_uses_typed_flat_configs_and_explicit_safety_rules() -> 
     assert "projectService: true" in config_text
     assert 'const typescriptFiles = ["**/*.{ts,tsx,mts,cts}"]' in config_text
     assert "files: typescriptFiles" in config_text
+    assert '"@typescript-eslint/no-floating-promises": [' in config_text
+    assert "ignoreVoid: false" in config_text
+    assert (
+        '"@typescript-eslint/method-signature-style": ["error", "property"]'
+        in config_text
+    )
     for rule in (
-        "@typescript-eslint/no-floating-promises",
+        "@typescript-eslint/explicit-module-boundary-types",
         "@typescript-eslint/no-misused-promises",
         "@typescript-eslint/no-unsafe-argument",
+        "@typescript-eslint/no-unsafe-type-assertion",
         "@typescript-eslint/no-unnecessary-type-assertion",
         "@typescript-eslint/switch-exhaustiveness-check",
+        "require-atomic-updates",
     ):
         assert f'"{rule}": "error"' in config_text
+    for optional_plugin in (
+        "eslint-plugin-react-hooks",
+        "eslint-plugin-jsx-a11y",
+        "@vitest/eslint-plugin",
+    ):
+        assert optional_plugin in config_text
 
 
 def test_fixture_tool_versions_are_exact_and_mutually_compatible() -> None:
@@ -229,5 +247,12 @@ def test_bad_fixture_fails_pinned_typescript_and_eslint(baseline_project: Path) 
     assert tsc.returncode != 0
     assert "possibly 'undefined'" in tsc.stdout
     assert eslint.returncode != 0
-    assert "no-floating-promises" in eslint.stdout
-    assert "switch-exhaustiveness-check" in eslint.stdout
+    for rule in (
+        "no-floating-promises",
+        "switch-exhaustiveness-check",
+        "no-unsafe-type-assertion",
+        "explicit-module-boundary-types",
+        "method-signature-style",
+        "require-atomic-updates",
+    ):
+        assert rule in eslint.stdout

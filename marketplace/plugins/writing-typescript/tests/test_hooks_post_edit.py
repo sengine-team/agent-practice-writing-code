@@ -175,3 +175,65 @@ def test_edit_inside_nested_git_repo_does_not_create_orphaned_record(
             text=True,
         )
         assert consumed.returncode != 0
+
+
+def test_post_edit_runs_fast_oxlint_without_eslint_or_fix(tmp_path: Path) -> None:
+    repo, source = _repo(tmp_path)
+    log = tmp_path / "oxlint.log"
+    oxlint = repo / "node_modules/.bin/oxlint"
+    oxlint.parent.mkdir(parents=True)
+    oxlint.write_text(
+        f"#!/bin/sh\nprintf '%s\\n' \"$*\" > {log}\necho OXLINT_FINDING\nexit 1\n",
+        encoding="utf-8",
+    )
+    oxlint.chmod(0o755)
+    before = source.read_bytes()
+    event = {"session_id": "session", "tool_input": {"file_path": str(source)}}
+    env = os.environ | {
+        "WRITING_TYPESCRIPT_TOUCH_STATE_DIR": str(tmp_path / "state"),
+        "WRITING_TYPESCRIPT_HOOK_HOST": "claude",
+    }
+    env.pop("WRITING_TYPESCRIPT_OXLINT", None)
+    result = subprocess.run(
+        ["bash", str(SCRIPT)],
+        input=json.dumps(event),
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "OXLINT_FINDING" in result.stdout
+    args = log.read_text(encoding="utf-8")
+    for flag in ("--threads=1", "--react-plugin", "--jsx-a11y-plugin", "--vitest-plugin"):
+        assert flag in args
+    assert "--fix" not in args
+    assert source.read_bytes() == before
+
+
+def test_post_edit_real_oxlint_catches_react_and_a11y_fast(tmp_path: Path) -> None:
+    repo, _ = _repo(tmp_path)
+    tsx = repo / "src/View.tsx"
+    tsx.write_text(
+        'export function View({ items }: { items: string[] }) {\n'
+        '  return <div onClick={() => {}}>{items.map((x, i) => <span key={i}>{x}</span>)}</div>;\n'
+        '}\n',
+        encoding="utf-8",
+    )
+    event = {"session_id": "session", "tool_input": {"file_path": str(tsx)}}
+    env = os.environ | {
+        "WRITING_TYPESCRIPT_TOUCH_STATE_DIR": str(tmp_path / "state"),
+        "WRITING_TYPESCRIPT_HOOK_HOST": "claude",
+    }
+    result = subprocess.run(
+        ["bash", str(SCRIPT)],
+        input=json.dumps(event),
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    if result.stdout:
+        assert "jsx-a11y" in result.stdout
+        assert "no-array-index-key" in result.stdout

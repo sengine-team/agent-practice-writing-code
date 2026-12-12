@@ -8,12 +8,12 @@ example_toolchain:
   dependencies:
     "@testing-library/react": "16.3.3"
 example_proofs:
-  asserted-user:
-    file: "asserted-user.test.ts"
-    test: "rejects an unchecked asserted user"
   structural-options:
     file: "structural-options.test.ts"
     test: "rejects extra properties hidden by a variable"
+  unchecked-predicate:
+    file: "unchecked-predicate.test.ts"
+    test: "rejects an unchecked type predicate"
 ---
 
 # Make type claims match runtime evidence
@@ -22,19 +22,20 @@ What evidence makes the narrower type true? TypeScript is structurally typed, an
 
 ## Assertions do not validate values
 
-An unsafe assertion silences uncertainty without inspecting the value. Type assertions have no runtime effect, as the [TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions) explains.
+An unsafe assertion silences uncertainty without runtime effect ([TypeScript handbook](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)).
 
 **Preferred pattern:** Accept untrusted data as `unknown`, check every required property, and return a narrowed value only after those checks.
 
-**Gate coverage:** Typed lint can reject unnecessary or unsafe assertions. `tsc` cannot prove that an allowed assertion matches runtime data, so behavior tests must cover the guard.
+**Gate coverage:** `eslint.baseline.mjs` enforces `@typescript-eslint/no-unsafe-type-assertion`, `@typescript-eslint/explicit-module-boundary-types`, and `@typescript-eslint/method-signature-style` (`property`). Behavior tests must still verify custom type guards and runtime schemas.
 
-**Version boundary:** This runtime limitation applies throughout the supported TypeScript 5.5+ range.
+**Version boundary:** Applies across TypeScript 5.5+.
 
 ```ts
-// example: bad-behavior
-// example-id: asserted-user
-// expect-proof: asserted-user
-export type User = { name: string };
+// example: bad-gate
+// expect-diagnostic: eslint:@typescript-eslint/no-unsafe-type-assertion
+export interface User {
+  readonly name: string;
+}
 export const readName = (value: unknown): string => (value as User).name;
 ```
 
@@ -52,20 +53,22 @@ Excess-property checks apply more strongly to fresh object literals than to valu
 // example: bad-behavior
 // example-id: structural-options
 // expect-proof: structural-options
-export type Options = { retries: number };
+export interface Options {
+  readonly retries: number;
+}
 const supplied = { retries: 2, retrise: 20 };
 export const options: Options = supplied;
 ```
 
 ## Variance changes which callbacks are safe
 
-With `strictFunctionTypes`, function-property parameters are checked contravariantly, but method parameters remain bivariant for compatibility. This exception is documented in the [TypeScript 2.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html#strict-function-types).
+Under `strictFunctionTypes`, function-property parameters are contravariant while method parameters remain bivariant ([TypeScript 2.6 release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-2-6.html#strict-function-types)).
 
-**Preferred pattern:** Use function properties for callbacks and enable `strict`. Test runtime dispatch when third-party method types expose the bivariance exception.
+**Preferred pattern:** Declare callbacks as function properties (`handle: (value: T) => void`). Test runtime dispatch when third-party method types expose bivariance.
 
-**Gate coverage:** `tsc` checks function properties under `strictFunctionTypes`; it deliberately permits some method assignments.
+**Gate coverage:** `@typescript-eslint/method-signature-style` (`property`) enforces function-property signatures in project code; tests cover external method types.
 
-**Version boundary:** The distinction exists from TypeScript 2.6 through the supported TypeScript 5.5+ range.
+**Version boundary:** Applies across TypeScript 5.5+.
 
 ```ts
 // example: illustrative
@@ -84,6 +87,17 @@ Narrowing must preserve valid falsy values and discriminants. The [narrowing han
 **Gate coverage:** `strictNullChecks` and typed lint catch many unsafe truthiness checks. Tests must establish that a custom guard accepts and rejects the right values.
 
 **Version boundary:** Inferred predicates begin in TypeScript 5.5; explicit guards work across the supported range.
+
+```ts
+// example: bad-behavior
+// example-id: unchecked-predicate
+// expect-proof: unchecked-predicate
+export interface Named {
+  readonly name: string;
+}
+export const isNamedWeak = (value: unknown): value is Named =>
+  typeof value === "object" && value !== null;
+```
 
 ```ts
 // example: illustrative

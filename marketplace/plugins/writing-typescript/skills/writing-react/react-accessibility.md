@@ -29,7 +29,7 @@ React renders standard [built-in browser components](https://react.dev/reference
 
 **Preferred pattern:** Write an interaction contract before implementing a composite widget. Name its role, accessible name, state, keyboard commands, initial focus, focus movement, dismissal behavior, and focus return target.
 
-**Gate coverage:** TypeScript cannot prove semantics. Accessible Testing Library queries expose many missing roles and names, and automated accessibility tools catch a useful subset. Keyboard walkthroughs and assistive-technology checks remain necessary for focus order, announcements, and complete interaction behavior.
+**Gate coverage:** `eslint.baseline.mjs` auto-enables `eslint-plugin-jsx-a11y` when installed, and the fast `oxlint` hook runs `jsx-a11y` rules (`click-events-have-key-events`, `no-static-element-interactions`, `tabindex-no-positive`, ARIA checks). Accessible Testing Library queries, keyboard walkthroughs, and assistive-technology checks still prove focus order, announcements, and complete interaction behavior.
 
 **Version boundary:** This reference targets WCAG 2.2 and the current WAI-ARIA Authoring Practices. Product conformance requirements may demand additional platform and assistive-technology coverage.
 

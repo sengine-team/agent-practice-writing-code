@@ -77,6 +77,6 @@ describe("delayed value", () => {
 
 **Preferred pattern:** Use `afterEach` for unconditional cleanup. Choose clear, reset, restore, or `vi.resetModules()` for the exact state that must change. Await asynchronous timer advancement, then return to real timers.
 
-**Gate coverage:** Only the Vitest run observes mock state, timer scheduling, teardown, and open handles. Type-check and lint remain separate required gates.
+**Gate coverage:** `eslint.baseline.mjs` auto-enables `@vitest/eslint-plugin` when installed and the fast `oxlint` hook runs `vitest` correctness rules (`no-focused-tests`, `no-disabled-tests`, `no-conditional-expect`, `hoisted-apis-on-top`). Only the Vitest run observes mock state, timer scheduling, teardown, and open handles; type-check and lint remain separate required gates.
 
 **Version boundary:** These reset and fake-timer semantics are from Vitest 5.1.2. Vitest 5 also fakes `Temporal` with `Date` when `Temporal` exists. Recheck the official API when upgrading the major.

@@ -22,13 +22,13 @@ Use a Hook only when it makes the logic's inputs and lifetime clearer than a pla
 
 ## Follow the Rules of Hooks
 
-Call Hooks only at the top level of a function component or custom Hook. Do not call them in conditions, loops, event handlers, nested functions, or ordinary functions. Stable call order lets React associate each Hook call with its state. Configure `eslint-plugin-react-hooks` to enforce the official [Rules of Hooks](https://react.dev/reference/rules/rules-of-hooks); the shared TypeScript baseline does not install that React-specific plugin.
+Call Hooks only at the top level of a function component or custom Hook ([Rules of Hooks](https://react.dev/reference/rules/rules-of-hooks)). `eslint.baseline.mjs` enables `eslint-plugin-react-hooks` automatically when installed, and the `oxlint` hook checks `react/rules-of-hooks` and `react/exhaustive-deps` on every edit.
 
-**Preferred pattern:** Use a plain function for a pure calculation. Extract a custom Hook when multiple components need the same stateful lifecycle. Name it with `use`, expose a small domain-shaped result, and keep the state owner visible.
+**Preferred pattern:** Use a plain function for a pure calculation. Extract a custom Hook when multiple components share stateful lifecycle logic; name it with `use` and keep the state owner visible.
 
-**Gate coverage:** When the project configures `eslint-plugin-react-hooks`, its rules catch conditional calls and many dependency errors. TypeScript checks the public return type. Neither gate proves that a custom Hook has a useful boundary or that shared state belongs there.
+**Gate coverage:** `eslint-plugin-react-hooks`, `oxlint`, and `ast-grep` (`react-no-use-in-try`) enforce call-order, dependency, and `use()`-in-`try` rules. TypeScript checks return types; review judges whether the custom Hook boundary is warranted.
 
-**Version boundary:** This reference targets React 19. The `use` API may be called conditionally, but only inside a component or Hook and never inside `try`/`catch`. Do not generalize that exception to other Hooks.
+**Version boundary:** Targets React 19. The `use` API may be called conditionally inside a component or Hook, never inside `try`/`catch`.
 
 ```ts
 // example: good

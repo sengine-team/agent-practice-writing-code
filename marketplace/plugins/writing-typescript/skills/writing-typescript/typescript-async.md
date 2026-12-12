@@ -8,9 +8,6 @@ example_toolchain:
   dependencies:
     "@testing-library/react": "16.3.3"
 example_proofs:
-  unowned-rejection:
-    file: "unowned-rejection.test.ts"
-    test: "observes the rejected background operation"
   ignored-cancellation:
     file: "ignored-cancellation.test.ts"
     test: "stops work after cancellation"
@@ -28,18 +25,17 @@ Who awaits completion, handles rejection, and stops the work when its result is 
 
 ## Promise ownership includes rejection and lifetime
 
-A floating promise can reject out of sequence or after its caller has finished. The [typescript-eslint `no-floating-promises` rule](https://typescript-eslint.io/rules/no-floating-promises/) detects many unhandled statements and warns that `void` does not change runtime behavior.
+A floating promise can reject out of sequence or after its caller finishes. The [typescript-eslint `no-floating-promises` rule](https://typescript-eslint.io/rules/no-floating-promises/) with `ignoreVoid: false` rejects both bare and `void`-prefixed promises.
 
 **Preferred pattern:** Return or await the promise. For deliberate background work, create a named owner that attaches rejection handling and controls shutdown.
 
-**Gate coverage:** Typed ESLint catches apparent floating promises. It cannot prove that a `.catch` policy is correct or that a long-lived owner shuts down, so tests cover those decisions.
+**Gate coverage:** `eslint.baseline.mjs` enforces `no-floating-promises` (`ignoreVoid: false`), `no-misused-promises`, and `require-atomic-updates`; `ast-grep` flags `Promise.all(items.map(...))` and inline `new AbortController().signal`. Tests still prove `.catch` policy, shutdown, and cancellation behavior.
 
-**Version boundary:** Promise behavior is stable throughout TypeScript 5.5+; lint behavior depends on the installed typescript-eslint configuration.
+**Version boundary:** Promise behavior is stable across TypeScript 5.5+; lint enforcement depends on the installed typescript-eslint configuration.
 
 ```ts
-// example: bad-behavior
-// example-id: unowned-rejection
-// expect-proof: unowned-rejection
+// example: bad-gate
+// expect-diagnostic: eslint:@typescript-eslint/no-floating-promises
 export const start = (work: () => Promise<void>): void => {
   void work();
 };
@@ -93,7 +89,7 @@ If two views share one read, decide who owns its lifetime before wiring either v
 
 ## Protect a check and its write across awaits
 
-Each `await` yields control, even for an already fulfilled promise. If two callers can both observe the last available slot before either reserves it, reserve it synchronously before awaiting. For shared storage, put the check and write in one conditional update at the store.
+Each `await` yields control. `require-atomic-updates` catches direct read-await-write races on locals; for shared slots or storage, reserve synchronously before awaiting or use a single conditional store update.
 
 ## Bound outbound calls and waiting work
 

@@ -10,7 +10,9 @@ import pytest
 from run_behavior_evals import (
     BASE_AGENT_COMMAND,
     DECISION_INSTRUCTIONS,
+    LEGACY_HOST_LOGIN_SUFFIXES,
     Answer,
+    canonical_digest,
     fixture_snapshot,
     load_scenarios,
     required_skills_for_suite,
@@ -225,17 +227,18 @@ def test_state_live_behavior_evidence_is_bound_when_available(mode: str) -> None
     assert all(row["mode"] == mode for row in rows)
     assert all(row["provenance"] == "authorized-host-login-landlock-v1" for row in rows)
     scenarios = {scenario["id"]: scenario for scenario in load_scenarios("state")}
-    command = [
-        *BASE_AGENT_COMMAND,
-        "--enable",
-        "use_legacy_landlock",
-        "--disable",
-        "plugins",
-        "--disable",
-        "skill_search",
-        "-",
+    allowed_commands = [
+        [*BASE_AGENT_COMMAND, *suffix] for suffix in LEGACY_HOST_LOGIN_SUFFIXES
     ]
     for row in rows:
+        command = next(
+            (
+                candidate
+                for candidate in allowed_commands
+                if canonical_digest(candidate) == row.get("command_digest")
+            ),
+            allowed_commands[0],
+        )
         validate_evidence_row_trace(row, "state", mode)
         scenario = scenarios[row["scenario_id"]]
         validate_outcome(scenario, mode, cast("Answer", row))

@@ -76,7 +76,7 @@ test("an immutable nested update preserves its sibling branch", () => {
 
 **Preferred pattern:** Keep actions beside client-owned state. Read with narrow selectors. Return stable primitives where possible. Copy every changed nested level during an immutable nested update.
 
-**Gate coverage:** TypeScript checks action inputs and selector results. Runtime tests prove nested sibling preservation, replacement behavior, selector notification boundaries, and request isolation.
+**Gate coverage:** TypeScript checks action inputs and selector results, and `ast-grep` flags whole-store subscriptions (`use*Store()`), un-memoized object-literal selectors, `replace=true` calls, and module-level `export const ... = createStore(...)`. Runtime tests prove nested sibling preservation, replacement behavior, selector notification boundaries, and request isolation.
 
 **Version boundary:** This example targets stable Zustand 5.1.0. Inspect the nearest installed package metadata before choosing APIs. The official [immutable update guide](https://zustand.docs.pmnd.rs/learn/guides/immutable-state-and-merging) defines the one-level merge behavior used here.
 

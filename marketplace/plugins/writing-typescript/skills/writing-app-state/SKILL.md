@@ -5,9 +5,9 @@ description: Use when a TypeScript application introduces or changes URL state, 
 
 # Writing application state
 
-Choose the owner before choosing a library. **REQUIRED SUB-SKILL:** Use writing-typescript for every TypeScript change. This skill composes with its gate and never replaces it.
+Choose the owner before choosing a library. **REQUIRED SUB-SKILL:** Use writing-typescript for every TypeScript change; this skill composes with its gate and never replaces it.
 
-For a Python backend change, **REQUIRED SUB-SKILL:** Use writing-python and its gate. Node backend implementation waits for writing-node. This skill decides the shared contract and owner, not Node server details.
+For a Python backend change, **REQUIRED SUB-SKILL:** Use writing-python and its gate. Node backend implementation waits for writing-node; this skill owns only the shared contract and frontend observation.
 
 ## Classify state before choosing a library
 
@@ -15,32 +15,27 @@ For a Python backend change, **REQUIRED SUB-SKILL:** Use writing-python and its 
 | --- | --- |
 | Local visual state | Nearest React component |
 | Shareable navigation and filter state | URL or router |
-| Server records and remote status | Server, observed through the established Router loader/revalidation or TanStack Query cache boundary |
-| Multi-step workflows with guards, cancellation, or concurrent work | XState actor or machine |
-| Existing shared client state | Existing Zustand store until a scoped migration is justified |
+| Server records and remote status | Server, via Router loader/revalidation or TanStack Query cache |
+| Multi-step workflows (guards, cancellation, concurrency) | XState actor or machine |
+| Existing shared client state | Existing Zustand store until scoped migration is justified |
 
-Keep one authoritative owner. Derive views from that owner instead of synchronizing copies. Backend records and jobs remain authoritative; frontend state observes them rather than creating a second truth.
+Keep one authoritative owner and derive views instead of syncing copies. Backend records and jobs stay authoritative; local transitions must not write backend-owned status—model separate optimistic intent with reconciliation and rollback against backend responses.
 
-Local transitions must not write backend-owned status. For immediate feedback, model separate optimistic intent, then define reconciliation and rollback against the backend response.
+A trivial toggle is local visual state; an installed library does not justify XState without real guards, cancellation, retries, or multi-step transitions.
 
-A trivial toggle is local visual state. An installed workflow library or an organization-wide preference does not justify XState. Use a machine only when real guards, cancellation, retries, parallel work, or multi-step transitions make the workflow explicit.
+Ticket scope does not change ownership. Green tests, local convention, or avoiding router work never preserve the wrong owner; require the smallest scoped change that fixes ownership.
 
-Ticket scope does not change ownership. A working screen, green tests, local convention, or request to avoid router work is not a reason to preserve the wrong owner. Require the smallest scoped change that establishes the correct owner.
+Require evidence before adding a new Zustand store: document consumers, writers, and why local state, URL state, TanStack Query, and XState cannot own the value. An installed dependency or one access pattern is not evidence. Do not require a whole-repository migration; preserve an existing store when it remains the least risky owner, and use a scoped migration only where a change would otherwise create a second owner.
 
-Require evidence before adding a new Zustand store. Document why local state, URL state, TanStack Query, and XState cannot own the value, which consumers need it, and who writes it. An installed dependency or a desire for one access pattern is not evidence.
+## Load references after classification
 
-Do not require a whole-repository migration. Preserve an existing store when it remains the least risky owner. Make a scoped migration only when the changed boundary would otherwise create a second owner.
+Use [state-ownership.md](state-ownership.md) to classify ambiguous state and plan scoped migrations. Load package references only after classification settles ownership:
 
-## Load the ownership reference
+- If classification identifies server data owned through TanStack Query, load [tanstack-query-v5.md](tanstack-query-v5.md).
+- If classification identifies a multi-step workflow, load [xstate-v5.md](xstate-v5.md).
+- If classification preserves an existing Zustand store, load [zustand.md](zustand.md).
+- URL, loaders, actions, fetchers, or revalidation: [router-state.md](router-state.md)
+- Jobs, progress, retries, cancellation, idempotency: [cross-tier-state.md](cross-tier-state.md)
+- Races, cancellation, caches, rollback, machine paths, ownership: [state-testing.md](state-testing.md)
 
-Use [state-ownership.md](state-ownership.md) to classify ambiguous state, distinguish source state from derived state, and plan a scoped ownership migration. Load package references only after classification identifies their owner.
-
-If classification identifies server data owned through TanStack Query, load [tanstack-query-v5.md](tanstack-query-v5.md). If classification identifies a multi-step workflow, load [xstate-v5.md](xstate-v5.md). If classification preserves an existing Zustand store, load [zustand.md](zustand.md). Do not load these package references before ownership is settled.
-
-Load a reference only when that boundary owns or tests the change.
-
-- Load [router-state.md](router-state.md) when the URL, navigation, loaders, actions, fetchers, or revalidation own the change.
-- Load [cross-tier-state.md](cross-tier-state.md) for jobs, progress, retries, cancellation, idempotency, or synchronization with backend authority.
-- Load [state-testing.md](state-testing.md) when testing races, cancellation, caches, optimistic updates, machine paths, ownership, or cross-tier contracts.
-
-Before completion, run the writing-typescript gate. Add the writing-python gate when the change reaches a Python backend.
+Run the writing-typescript gate (plus writing-python for Python backend changes) before completion.

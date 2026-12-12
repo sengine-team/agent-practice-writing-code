@@ -26,7 +26,7 @@ Browser globals, event handlers, state, and Effects belong on the client. Databa
 
 **Preferred pattern:** Render stable data and markup on the server. Pass serializable public data across the boundary. Add the smallest client component around interaction, and keep server-only capabilities out of its import graph.
 
-**Gate coverage:** TypeScript checks types within each configured project. Framework plugins may reject invalid server/client imports. A generic TypeScript gate cannot prove deployment environment, serializability, secret safety, or matching server and client output.
+**Gate coverage:** TypeScript checks per-project types, and `ast-grep` flags render-time `typeof window` branching (`react-no-typeof-window-in-render`) and legacy `ReactDOM.render`/`hydrate` (`react-no-legacy-reactdom-render`). Framework builds and hydration tests must still prove serializability, secret safety, and matching server/client output.
 
 **Version boundary:** This reference targets React 19. Server Components and the `"use client"` directive require a supporting framework or bundler; they are not a plain React DOM mode switch.
 

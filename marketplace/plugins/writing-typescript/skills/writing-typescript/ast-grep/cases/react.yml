@@ -1,0 +1,81 @@
+id: react-no-typeof-window-in-render
+valid:
+  - |
+    export function Banner({ isBrowser }: { isBrowser: boolean }) {
+      return <div>{isBrowser ? "client" : "server"}</div>;
+    }
+  - |
+    useEffect(() => {
+      if (typeof window !== "undefined") window.scrollTo(0, 0);
+    }, []);
+invalid:
+  - |
+    export function Banner() {
+      return <div>{typeof window !== "undefined" ? "client" : "server"}</div>;
+    }
+  - |
+    export function Host() {
+      return <span>{typeof window === "undefined" ? "ssr" : window.location.host}</span>;
+    }
+---
+id: react-no-unstable-random-key
+valid:
+  - |
+    export function List({ rows }: { rows: { id: string }[] }) {
+      return <ul>{rows.map((row) => <li key={row.id}>{row.id}</li>)}</ul>;
+    }
+  - |
+    export function Item({ slug }: { slug: string }) {
+      return <li key={`item-${slug}`}>{slug}</li>;
+    }
+invalid:
+  - |
+    export function List({ rows }: { rows: string[] }) {
+      return <ul>{rows.map((row) => <li key={Math.random()}>{row}</li>)}</ul>;
+    }
+  - |
+    export function List({ rows }: { rows: string[] }) {
+      return <ul>{rows.map((row) => <li key={crypto.randomUUID()}>{row}</li>)}</ul>;
+    }
+---
+id: react-no-use-in-try
+valid:
+  - |
+    export function Profile({ promise }: { promise: Promise<string> }) {
+      const name = use(promise);
+      return <p>{name}</p>;
+    }
+  - |
+    export function Conditional({ ok, promise }: { ok: boolean; promise: Promise<string> }) {
+      return <p>{ok ? use(promise) : "none"}</p>;
+    }
+invalid:
+  - |
+    export function Profile({ promise }: { promise: Promise<string> }) {
+      try {
+        return <p>{use(promise)}</p>;
+      } catch {
+        return <p>failed</p>;
+      }
+    }
+  - |
+    export function Reader({ ctx }: { ctx: unknown }) {
+      try {
+        const value = use(ctx);
+        return <span>{String(value)}</span>;
+      } catch {
+        return null;
+      }
+    }
+---
+id: react-no-legacy-reactdom-render
+valid:
+  - |
+    createRoot(container).render(<App />);
+  - |
+    hydrateRoot(container, <App />);
+invalid:
+  - |
+    ReactDOM.render(<App />, container);
+  - |
+    ReactDOM.hydrate(<App />, container);

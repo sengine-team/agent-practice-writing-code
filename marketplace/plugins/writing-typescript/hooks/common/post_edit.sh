@@ -91,25 +91,83 @@ while [[ ! -f "$package_root/package.json" ]]; do
   fi
   package_root="$parent"
 done
+resolve_oxlint() {
+  if [[ -n "${WRITING_TYPESCRIPT_OXLINT+x}" ]]; then
+    if [[ -n "$WRITING_TYPESCRIPT_OXLINT" && -x "$WRITING_TYPESCRIPT_OXLINT" && -f "$WRITING_TYPESCRIPT_OXLINT" ]]; then
+      printf '%s' "$WRITING_TYPESCRIPT_OXLINT"
+    fi
+    return 0
+  fi
+  if [[ -x "$package_root/node_modules/.bin/oxlint" && -f "$package_root/node_modules/.bin/oxlint" ]]; then
+    printf '%s' "$package_root/node_modules/.bin/oxlint"
+    return 0
+  fi
+  local found=""
+  if found="$(command -v oxlint 2>/dev/null)"; then
+    if [[ "$found" == */mise/shims/oxlint ]]; then
+      local mise_bin="${MISE_DATA_DIR:-$HOME/.local/share/mise}/installs/npm-oxlint/latest/node_modules/.bin/oxlint"
+      if [[ -x "$mise_bin" && -f "$mise_bin" ]]; then
+        printf '%s' "$mise_bin"
+      fi
+      return 0
+    fi
+    printf '%s' "$found"
+  fi
+}
+
+advisories=""
+
+oxlint="$(resolve_oxlint)"
+if [[ -n "$oxlint" ]]; then
+  ox_args=(
+    --threads=1
+    --no-error-on-unmatched-pattern
+    --react-plugin
+    --jsx-a11y-plugin
+    --vitest-plugin
+    -D correctness
+    -D react/rules-of-hooks
+    -D react/no-unstable-nested-components
+    -D react/no-array-index-key
+    -D react/no-deriving-state-in-effects
+    -D react/jsx-no-constructed-context-values
+    -f unix
+  )
+  ox_rc=0
+  ox_out="$(cd "$package_root" && "$oxlint" "${ox_args[@]}" "$abs" 2>&1)" || ox_rc=$?
+  if [[ "$ox_rc" -eq 1 && "$ox_out" != *"mise ERROR"* ]]; then
+    hook_debug "ran: oxlint exit=1; recording fast advisory"
+    advisories+="writing-typescript oxlint fast advisory (no fixes):"$'\n'"${ox_out%$'\n'}"$'\n'
+  else
+    hook_debug "skip: oxlint reported no lint findings (exit $ox_rc)"
+  fi
+else
+  hook_debug "skip: oxlint is not installed"
+fi
+
 eslint="$package_root/node_modules/.bin/eslint"
-if [[ ! -x "$eslint" || ! -f "$eslint" ]]; then
+if [[ -x "$eslint" && -f "$eslint" ]]; then
+  rc=0
+  out="$(cd "$package_root" && "$eslint" --no-error-on-unmatched-pattern "$abs" 2>&1)" || rc=$?
+  if [[ "$rc" -eq 1 ]]; then
+    hook_debug "ran: eslint exit=1; recording advisory"
+    advisories+="writing-typescript ESLint advisory (no fixes):"$'\n'"${out%$'\n'}"$'\n'
+  else
+    hook_debug "skip: eslint reported no lint findings (exit $rc)"
+  fi
+else
   hook_debug "skip: $eslint is not installed"
+fi
+
+if [[ -z "$advisories" ]]; then
   exit 0
 fi
-rc=0
-out="$(cd "$package_root" && "$eslint" --no-error-on-unmatched-pattern "$abs" 2>&1)" || rc=$?
-if [[ "$rc" -ne 1 ]]; then
-  hook_debug "skip: eslint reported no lint findings (exit $rc)"
-  exit 0
-fi
-hook_debug "ran: eslint exit=1; emitting advisory"
-python3 - "$out" <<'PY'
+python3 - "$advisories" <<'PY'
 import json
 import sys
 
 context = (
-    "writing-typescript ESLint advisory (no fixes):\n"
-    + sys.argv[1].rstrip()
+    sys.argv[1].rstrip()
     + "\nHooks never satisfy DONE. Run lint + type-check + scoped tests. "
     "Hook silence is unknown, not green."
 )

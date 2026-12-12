@@ -74,7 +74,7 @@ test("an option factory keeps the cache read typed", async () => {
 
 **Preferred pattern:** Define a small hierarchy of readonly key factories. Build `queryOptions` and `mutationOptions` factories from it. Pass complete option objects to hooks and filter-bearing `QueryClient` methods. Pass the factory's key to positional cache accessors and writers.
 
-**Gate coverage:** TypeScript checks factory inputs and inferred cache data. The Query ESLint plugin checks key dependencies and option construction. Runtime tests must prove cache separation for inputs that change results.
+**Gate coverage:** TypeScript checks factory inputs and inferred cache data. The Query ESLint plugin checks key dependencies and option construction, and `ast-grep` flags unfiltered `invalidateQueries()`, v3/v4 positional `useQuery(key, fn)`, `useEffect` copies of `query.data`, and exported module-level `new QueryClient()`. Runtime tests prove cache separation, rollback, and race safety.
 
 **Version boundary:** `queryOptions`, `mutationOptions`, `queryClient.query`, and the hook object syntax shown here target v5.108.4. From v5.108, `fetchQuery`, `prefetchQuery`, and `ensureQueryData` are deprecated in favor of `queryClient.query(options)`, and `@typescript-eslint/no-deprecated` reports them. Older positional hook and filter overloads are not valid v5 examples. Cache accessors and writers retain their documented positional key argument.
 

@@ -1,0 +1,44 @@
+id: zustand-no-whole-store-subscription
+language: tsx
+severity: warning
+message: Pass a narrow selector to the Zustand store hook instead of subscribing to the entire store.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: identifier
+        regex: ^use[A-Z][A-Za-z0-9]*Store$
+    - has:
+        field: arguments
+        regex: ^\(\s*\)$
+---
+id: zustand-no-object-literal-selector
+language: tsx
+severity: warning
+message: Returning a new object literal from a Zustand selector triggers rerenders on every update under Object.is; select primitives or wrap with useShallow.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: identifier
+        regex: ^use[A-Z][A-Za-z0-9]*Store$
+    - has:
+        field: arguments
+        has:
+          kind: arrow_function
+          has:
+            kind: parenthesized_expression
+            has:
+              kind: object
+---
+id: zustand-no-replace-true
+language: typescript
+severity: warning
+message: Passing replace=true to Zustand set/setState replaces the entire store and can strip action methods.
+note: Merge changed branches immutably unless full store replacement is intentional and tested.
+rule:
+  any:
+    - pattern: set($STATE, true)
+    - pattern: $STORE.setState($STATE, true)

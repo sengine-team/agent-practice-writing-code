@@ -1,0 +1,17 @@
+id: zod-no-discarded-parse
+language: typescript
+severity: error
+message: Do not discard the return value of .parse(); pass the parsed output inward instead of continuing with the unparsed input.
+rule:
+  kind: expression_statement
+  has:
+    pattern: $SCHEMA.parse($INPUT)
+---
+id: zod-no-sync-parse-async-transform
+language: typescript
+severity: error
+message: Schemas with async transforms or refinements require .parseAsync() or .safeParseAsync(); synchronous .parse() throws.
+rule:
+  any:
+    - pattern: $SCHEMA.transform(async $$$ARGS).parse($$$CALL)
+    - pattern: $SCHEMA.refine(async $$$ARGS).parse($$$CALL)

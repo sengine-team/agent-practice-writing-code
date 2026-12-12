@@ -39,7 +39,7 @@ it("returns the parsed numeric output", () => {
 
 **Preferred pattern:** Accept `unknown` or the schema's `z.input` type at a boundary. Return and use the value from `.parse()` or the `data` branch from `.safeParse()`. Do not validate one object and then continue with the unparsed original.
 
-**Gate coverage:** `tsc` proves the declared `z.input` and `z.output` types. Tests must prove accepted inputs, rejected inputs, defaults, coercions, and transforms at runtime.
+**Gate coverage:** `tsc` proves `z.input` and `z.output` types, and `ast-grep` flags discarded `.parse()` calls (`zod-no-discarded-parse`) and sync `.parse()` on async transforms (`zod-no-sync-parse-async-transform`). Tests prove accepted inputs, rejected inputs, defaults, coercions, and transforms at runtime.
 
 **Version boundary:** The package-root import shown here is Zod 4. Zod's official [versioning guide](https://zod.dev/v4/versioning) records that `zod@4.0.0` moved Zod 4 to the package root. This reference was tested with Zod 4.6.7.
 

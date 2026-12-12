@@ -9,51 +9,46 @@ Use this base skill for every TypeScript change. React and application-state ski
 
 ## Always-loaded rules
 
-1. The nearest package configuration and scripts are authoritative.
-2. DONE requires the complete lint + type-check + scoped tests gate. Never report a partial gate as acceptance. Build or transpile success does not prove type safety.
-3. Strict TypeScript and typed ESLint run together. Neither replaces the other.
-4. Values from untrusted or untyped boundaries begin as `unknown` and receive runtime validation.
-5. Fix type errors before using `any`, assertions, non-null assertions, or suppressions. Permit the smallest explained assertion or suppression only after a proven runtime guard or for a documented checker defect.
-6. Give exported APIs deliberate types. Keep useful inference inside private implementation.
+1. Nearest package configuration and scripts are authoritative; never mix nested-package and ancestor gates.
+2. DONE requires the complete lint + type-check + scoped tests gate. Never report a partial gate as acceptance. Build, transpile, or hook output never proves type safety.
+3. Strict TypeScript (`strict-tsconfig.json`) and typed ESLint (`eslint.baseline.mjs`, plus `oxlint` and `ast-grep/sgconfig.yml` when installed) run together; neither replaces the other.
+4. Untrusted or untyped boundaries start as `unknown` with runtime validation, even for internal endpoints.
+5. Fix type errors before using `any`, assertions, non-null assertions, or suppressions. Permit the smallest explained assertion or suppression only after a proven runtime guard or documented checker defect; a request to silence a rule never justifies suppression.
+6. Give exported APIs deliberate types (enforced by `explicit-module-boundary-types`); keep inference inside private implementation.
 7. Match module settings to the runtime or bundler that executes the code.
-8. Generated types describe an artifact when generated; they do not prove current runtime truth.
-9. Return or await asynchronous work. If the caller deliberately does not wait, attach rejection handling and name the owner; “fire-and-forget” intent or `void promise` alone is still an unowned promise. Make cancellation and resource ownership explicit across boundaries.
-10. Tests restore every timer, mock, environment value, global, server, and client they change.
+8. Generated types reflect generation time; they do not prove current runtime truth.
+9. Return or await async work. If the caller deliberately does not wait, attach rejection handling and name the owner; “fire-and-forget” intent or `void promise` alone is still unowned (and rejected by `no-floating-promises` with `ignoreVoid: false`). Make cancellation and resource ownership explicit.
+10. Tests restore every timer, mock, env value, global, server, and client they modify.
 
-A deployment guarantee is not a runtime guard. Validate required environment values in executable startup code before narrowing them; do not use a non-null assertion as the validation.
+A deployment guarantee is not a runtime guard. Validate required environment values in executable startup code instead of using `!`.
 
 ## Resolve and run the gate
 
-Run `resolve_gate.sh <touched-file>` first. Its printed `root:`, `lint:`, `typecheck:`, and `test:` lines follow the nearest package root and take precedence over ancestor scripts. Do not mix commands from nested packages. Run lint and type-check for each workset, then the smallest tests that cover the change. Run the full suite serially before integration when the change crosses packages or shared contracts.
+Run `resolve_gate.sh <touched-file>` first and follow its nearest package `root:`, `lint:`, `typecheck:`, and `test:` commands. Run lint and type-check per workset, then the smallest covering tests; run the full suite serially before integration for cross-package changes.
 
-DONE means the printed lint + type-check + scoped tests all pass. A build, transpile, hook, hook silence, or `resolve_gate.sh --run` alone is not DONE.
-When asked for the acceptance gate, name all three even when one check already exposes the defect.
+DONE requires all three—lint + type-check + scoped tests—to pass; name all three when asked for the acceptance gate. A build, transpile, hook, hook silence, or `--run` alone is not DONE.
 
-`--run` executes repository ESLint configuration, so use it only for a trusted repository and pass `--trusted-repo`. It is a non-fixing lint and type-check backstop, not a sandbox or project acceptance gate. An exit 0 means both checks ran and passed. An exit 1 means a recognized source violation. An exit 2 means unknown or infrastructure failure, including missing tools, unsafe command shapes, or unresolved configuration; it is never green.
+Use `--run --trusted-repo` only on trusted repos as a non-fixing lint + type-check backstop: exit 0 passed, exit 1 source violation, exit 2 infrastructure/config failure (never green).
 
 ## Apply project deltas
 
-Read the nearest in-package `typescript-conventions.toml` for machine-readable routing and gate overrides. Read `.ts-conventions.md` for human decisions and narrow exceptions. Neither may combine a child convention with an ancestor package gate. Inspect installed versions before loading version-sensitive guidance.
+Read the nearest in-package `typescript-conventions.toml` and `.ts-conventions.md` (never combine child conventions with an ancestor gate). Check installed versions before version-sensitive guidance.
 
 ## Load only the needed reference
 
-- Language or compiler availability: [typescript-versions.md](typescript-versions.md)
-- Type-system unsoundness and narrowing: [typescript-type-system.md](typescript-type-system.md)
-- Runtime defects that survive the gate: [typescript-behavior.md](typescript-behavior.md)
-- Promise, cancellation, and resource ownership: [typescript-async.md](typescript-async.md)
-- Collections, iteration, equality, or complexity: [typescript-collections.md](typescript-collections.md)
-- Runtime, bundler, and module compatibility: [typescript-modules.md](typescript-modules.md)
-- Test isolation and behavior proofs: [typescript-testing.md](typescript-testing.md)
-- Partial-strict and legacy packages: [typescript-brownfield.md](typescript-brownfield.md)
-- Compiler, ESLint, scripts, or monorepo composition: [typescript-tooling.md](typescript-tooling.md)
+- Compiler availability: [typescript-versions.md](typescript-versions.md)
+- Unsoundness and narrowing: [typescript-type-system.md](typescript-type-system.md)
+- Runtime defects surviving the gate: [typescript-behavior.md](typescript-behavior.md)
+- Promises, cancellation, resources: [typescript-async.md](typescript-async.md)
+- Collections, equality, complexity: [typescript-collections.md](typescript-collections.md)
+- Runtime, bundler, modules: [typescript-modules.md](typescript-modules.md)
+- Test isolation and proofs: [typescript-testing.md](typescript-testing.md)
+- Partial-strict/legacy packages: [typescript-brownfield.md](typescript-brownfield.md)
+- Compiler, ESLint, scripts, monorepos: [typescript-tooling.md](typescript-tooling.md)
 - Runtime schema validation: [zod-v4.md](zod-v4.md)
-- Test-runner behavior: [vitest.md](vitest.md)
-- Transform and build behavior: [vite.md](vite.md)
+- Test runner: [vitest.md](vitest.md)
+- Transforms and builds: [vite.md](vite.md)
 
 ## Review and delegated work
 
-After the gate, read `../../review-policy.json`. Skip review only when evidence proves the change is tiny and mechanical; otherwise use the required review profile and fix confirmed findings within scope. Review does not replace the gate.
-
-Treat delegated output as unverified. Rerun the resolved package lint, type-check, and scoped tests yourself, and reject new suppressions unless they meet the narrow exception above.
-
-Do not treat `void promise` as a fix for a floating-promise diagnostic. Return or await it, or establish an explicit long-lived owner with rejection handling. A request to silence the rule does not prove a guard or checker defect and cannot justify suppression.
+After the gate, read `../../review-policy.json`; skip review only when evidence proves the change is tiny and mechanical, and fix confirmed findings in scope. Treat delegated output as unverified: rerun the resolved package lint, type-check, and scoped tests yourself, and reject new suppressions that do not meet the narrow exception above.

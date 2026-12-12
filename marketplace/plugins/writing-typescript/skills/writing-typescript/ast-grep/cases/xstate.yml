@@ -1,0 +1,49 @@
+id: xstate-no-legacy-typegen
+valid:
+  - |
+    const machine = setup({ types: { context: {} as { count: number } } }).createMachine({ initial: "idle", states: { idle: {} } });
+  - |
+    import { createActor, setup } from "xstate";
+invalid:
+  - |
+    import type { Typegen0 } from "@xstate/typegen";
+  - |
+    const config = { tsTypes: {} as unknown, initial: "idle" };
+---
+id: xstate-no-bare-create-machine
+valid:
+  - |
+    const machine = setup({}).createMachine({ initial: "idle", states: { idle: {} } });
+  - |
+    const actor = createActor(machine).start();
+invalid:
+  - |
+    const machine = createMachine({ initial: "idle", states: { idle: {} } });
+  - |
+    export const flow = createMachine({ id: "flow", initial: "start", states: { start: {} } });
+---
+id: xstate-no-fetch-in-guard
+valid:
+  - |
+    const machine = setup({
+      guards: { canSubmit: ({ context }) => context.total > 0 },
+      actors: { submit: fromPromise(async () => fetch("/api")) },
+    });
+  - |
+    const machine = setup({
+      guards: { isReady: ({ context }) => context.ready },
+    });
+invalid:
+  - |
+    const machine = setup({
+      guards: { canSubmit: () => Boolean(fetch("/api/check")) },
+    });
+  - |
+    const config = {
+      guards: {
+        verify: () => {
+          void fetch("/verify");
+          return true;
+        },
+      },
+    };

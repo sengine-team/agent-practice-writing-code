@@ -1,0 +1,36 @@
+id: xstate-no-legacy-typegen
+language: typescript
+severity: error
+message: XState v4 typegen (@xstate/typegen and tsTypes) is unsupported in XState v5; use setup({ ... }).createMachine({ ... }).
+rule:
+  any:
+    - pattern: import $$$IMPORTS from "@xstate/typegen"
+    - kind: pair
+      has:
+        field: key
+        regex: ^tsTypes$
+---
+id: xstate-no-bare-create-machine
+language: typescript
+severity: warning
+message: Use setup({ ... }).createMachine({ ... }) in XState v5 so context, events, guards, and actors are strongly typed.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: identifier
+        regex: ^createMachine$
+---
+id: xstate-no-fetch-in-guard
+language: typescript
+severity: error
+message: XState guards must be pure; move fetch() or other side effects into invoked actors or actions.
+rule:
+  pattern: fetch($$$ARGS)
+  inside:
+    kind: pair
+    has:
+      field: key
+      regex: ^guards$
+    stopBy: end

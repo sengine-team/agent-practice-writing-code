@@ -31,7 +31,7 @@ Choose the query by timing and cardinality. `getBy*` asserts that one element ex
 
 **Preferred pattern:** Call `userEvent.setup()` inside each test, render the component, await every interaction, and assert accessible output rather than component state or implementation calls.
 
-**Gate coverage:** TypeScript catches invalid interaction and query calls. Vitest runs the behavior. Neither proves that a jsdom result works with every browser or assistive technology, so keep focused browser and manual accessibility coverage for critical paths.
+**Gate coverage:** TypeScript checks query/interaction types, `oxlint` runs `vitest` rules, and `ast-grep` flags `*ByTestId` (`rtl-no-testid-query`), `fireEvent` (`rtl-no-fire-event`), and unawaited `user.*` calls (`rtl-no-unawaited-user-event`). Vitest runs behavior; keep focused browser and manual accessibility checks for critical paths.
 
 **Version boundary:** This reference targets React Testing Library 16.3.3, user-event 14.6.13, and Vitest 5.1.2. user-event methods are asynchronous in this supported setup.
 

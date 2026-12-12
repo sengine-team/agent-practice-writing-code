@@ -4,6 +4,10 @@ interface RequestOptions {
   label?: string;
 }
 
+interface Listener<T> {
+  handle(value: T): void;
+}
+
 async function loadName(): Promise<string> {
   return "Ada";
 }
@@ -16,10 +20,20 @@ function describeOperation(operation: Operation): string {
   return "unknown";
 }
 
+export function missingReturn(value: unknown) {
+  return (value as { name: string }).name;
+}
+
+let cached = "";
+export async function raceUpdate(): Promise<void> {
+  cached += await loadName();
+}
+
 const names: string[] = [];
 names[0].toUpperCase();
 
 const options: RequestOptions = {label: undefined};
-loadName();
+void loadName();
 describeOperation("write");
 void options;
+export type BadListener = Listener<string>;

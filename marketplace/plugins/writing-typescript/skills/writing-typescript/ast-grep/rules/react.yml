@@ -1,0 +1,50 @@
+id: react-no-typeof-window-in-render
+language: tsx
+severity: warning
+message: Avoid typeof window branching inside JSX render; it causes SSR hydration mismatches.
+note: Pass a server snapshot as props or defer browser-only synchronization until after hydration.
+rule:
+  any:
+    - pattern: typeof window !== "undefined"
+    - pattern: typeof window === "undefined"
+  inside:
+    kind: jsx_expression
+    stopBy: end
+---
+id: react-no-unstable-random-key
+language: tsx
+severity: error
+message: Never generate random or timestamp React keys during render.
+note: Use stable domain identifiers so React preserves component state and DOM identity.
+rule:
+  kind: jsx_attribute
+  all:
+    - has:
+        kind: property_identifier
+        regex: ^key$
+    - has:
+        any:
+          - pattern: Math.random()
+          - pattern: crypto.randomUUID()
+          - pattern: Date.now()
+        stopBy: end
+---
+id: react-no-use-in-try
+language: tsx
+severity: error
+message: Do not call React 19 use() inside a try/catch block.
+note: React suspends by throwing internally; wrap with an ErrorBoundary and Suspense instead.
+rule:
+  pattern: use($RESOURCE)
+  inside:
+    kind: try_statement
+    stopBy: end
+---
+id: react-no-legacy-reactdom-render
+language: tsx
+severity: error
+message: ReactDOM.render and ReactDOM.hydrate were removed in React 19; use createRoot or hydrateRoot from react-dom/client.
+rule:
+  any:
+    - pattern: ReactDOM.render($$$ARGS)
+    - pattern: ReactDOM.hydrate($$$ARGS)

@@ -108,6 +108,6 @@ export const serverDatabasePassword = process.env.DATABASE_PASSWORD;
 
 **Preferred pattern:** Give client and server entry points separate tsconfigs, globals, and validation boundaries. Pass only intentional public configuration into the browser bundle.
 
-**Gate coverage:** Separate client and server builds catch target-specific globals. A bundle inspection or integration test proves a secret was not emitted; TypeScript alone cannot prove secrecy.
+**Gate coverage:** Separate client and server builds catch target-specific globals, and `ast-grep` flags secret-named `import.meta.env.VITE_*` accesses (`ssr-no-vite-public-secret-name`) and env non-null assertions (`ts-no-env-nonnull`). A bundle inspection or integration test proves a secret was not emitted.
 
 **Version boundary:** The `VITE_` exposure rule applies to Vite 8.4.0. Custom `envPrefix` values are equally public and need the same review.

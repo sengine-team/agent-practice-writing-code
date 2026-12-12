@@ -1,0 +1,36 @@
+id: rtl-no-testid-query
+language: tsx
+severity: warning
+message: Prefer accessible Testing Library queries (getByRole, getByLabelText) over *ByTestId.
+note: Use *ByTestId only when no semantic role, label, or visible text exists.
+rule:
+  any:
+    - pattern: screen.getByTestId($$$ARGS)
+    - pattern: screen.queryByTestId($$$ARGS)
+    - pattern: screen.findByTestId($$$ARGS)
+---
+id: rtl-no-fire-event
+language: tsx
+severity: warning
+message: Prefer await userEvent.setup() interactions over raw fireEvent for user behavior tests.
+rule:
+  pattern: fireEvent.$EVENT($$$ARGS)
+---
+id: rtl-no-unawaited-user-event
+language: tsx
+severity: error
+message: Always await asynchronous user-event v14 interactions (click, type, keyboard, tab, upload, selectOptions).
+rule:
+  kind: expression_statement
+  has:
+    kind: call_expression
+    has:
+      field: function
+      kind: member_expression
+      all:
+        - has:
+            field: object
+            regex: ^user$
+        - has:
+            field: property
+            regex: ^(click|dblClick|type|keyboard|tab|upload|selectOptions|deselectOptions|clear|hover|unhover)$

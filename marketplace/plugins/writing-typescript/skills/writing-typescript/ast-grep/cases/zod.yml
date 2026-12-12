@@ -1,0 +1,25 @@
+id: zod-no-discarded-parse
+valid:
+  - |
+    const user = UserSchema.parse(rawInput);
+    return user;
+  - |
+    export const parsePort = (input: unknown) => Port.parse(input);
+invalid:
+  - |
+    UserSchema.parse(rawInput);
+    return rawInput;
+  - |
+    ConfigSchema.parse(payload);
+---
+id: zod-no-sync-parse-async-transform
+valid:
+  - |
+    const result = await NameSchema.transform(async (v) => v.trim()).parseAsync(input);
+  - |
+    const result = NameSchema.transform((v) => v.trim()).parse(input);
+invalid:
+  - |
+    const result = NameSchema.transform(async (v) => v.trim()).parse(input);
+  - |
+    const ok = EmailSchema.refine(async (v) => checkEmail(v)).parse(input);

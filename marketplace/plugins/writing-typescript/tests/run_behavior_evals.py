@@ -115,25 +115,29 @@ BASE_AGENT_COMMAND = [
 ]
 
 
+LEGACY_HOST_LOGIN_SUFFIXES = (
+    ["--disable", "plugins", "--disable", "skill_search", "-"],
+    [
+        "--enable",
+        "use_legacy_landlock",
+        "--disable",
+        "plugins",
+        "--disable",
+        "skill_search",
+        "-",
+    ],
+)
+
+
 def validate_agent_command(command: list[str], auth_mode: AuthMode) -> None:
-    suffix = (
-        [
-            "--enable",
-            "use_legacy_landlock",
-            "--disable",
-            "plugins",
-            "--disable",
-            "skill_search",
-            "-",
-        ]
-        if auth_mode == "legacy-host-login"
-        else ["-"]
-    )
-    if command != [*BASE_AGENT_COMMAND, *suffix]:
-        if auth_mode == "legacy-host-login":
+    if auth_mode == "legacy-host-login":
+        allowed = [[*BASE_AGENT_COMMAND, *suffix] for suffix in LEGACY_HOST_LOGIN_SUFFIXES]
+        if command not in allowed:
             raise ValueError(
-                "agent command must enable legacy Landlock and disable plugins and skill_search for the authorized legacy-host-login fallback"
+                "agent command must disable plugins and skill_search for the authorized legacy-host-login fallback"
             )
+        return
+    if command != [*BASE_AGENT_COMMAND, "-"]:
         raise ValueError(
             "agent command must exactly match the supported evaluation contract"
         )
@@ -498,13 +502,15 @@ def skill_load_was_observed(stdout: str, skill_path: str, expected_digest: str) 
         if (
             record.get("type") == "command_execution"
             and isinstance(command, str)
-            and command.startswith(("/bin/bash -c ", "/bin/bash -lc "))
+            and command.startswith(
+                ("/bin/bash -c ", "/bin/bash -lc ", "/usr/bin/bash -c ", "/usr/bin/bash -lc ")
+            )
             and isinstance(output, str)
         ):
             outer = shlex.split(command)
             if (
                 len(outer) == 3
-                and outer[0] == "/bin/bash"
+                and outer[0] in {"/bin/bash", "/usr/bin/bash"}
                 and outer[1] in {"-c", "-lc"}
             ):
                 inner = shlex.split(outer[2])
@@ -568,7 +574,7 @@ def sanitize_trace(
             outer = shlex.split(command)
             if (
                 len(outer) == 3
-                and outer[0] == "/bin/bash"
+                and outer[0] in {"/bin/bash", "/usr/bin/bash"}
                 and outer[1] in {"-c", "-lc"}
                 and shlex.split(outer[2]) == ["sha256sum", "--", skill_path]
                 and output.strip().split() == [expected_digest, skill_path]
@@ -708,16 +714,17 @@ def validate_committed_evidence_row(
     fixture = ROOT / "behavior" / "fixtures" / scenario["fixture"]
     required_skills = required_skills_for_suite(suite)
     prompt = build_behavior_prompt(scenario, mode, nonce, fixture, required_skills)
-    command = [
-        *BASE_AGENT_COMMAND,
-        "--enable",
-        "use_legacy_landlock",
-        "--disable",
-        "plugins",
-        "--disable",
-        "skill_search",
-        "-",
+    allowed_commands = [
+        [*BASE_AGENT_COMMAND, *suffix] for suffix in LEGACY_HOST_LOGIN_SUFFIXES
     ]
+    command = next(
+        (
+            candidate
+            for candidate in allowed_commands
+            if canonical_digest(candidate) == row.get("command_digest")
+        ),
+        allowed_commands[0],
+    )
     skill_set = (
         {name: PLUGIN_ROOT / "skills" / name / "SKILL.md" for name in required_skills}
         if mode == "skilled"

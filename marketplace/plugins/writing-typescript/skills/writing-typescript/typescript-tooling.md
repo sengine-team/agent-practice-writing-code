@@ -50,9 +50,9 @@ export const typedLintSettings = {
 };
 ```
 
-**Preferred pattern:** Use flat config and the type-checked presets for the installed typescript-eslint major. Let project service map each source file to its nearest tsconfig. Keep `allowDefaultProject` narrow because every matched file adds cost.
+**Preferred pattern:** Use flat config and the type-checked presets in `eslint.baseline.mjs` (which auto-enables `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, and `@vitest/eslint-plugin` when installed). Let `projectService` map each file to its nearest tsconfig, keep `allowDefaultProject` narrow, and pair with `oxlint` (fast PostToolUse advisory) and `ast-grep/sgconfig.yml` for structural checks.
 
-**Gate coverage:** Typed ESLint does not replace `tsc`. `tsc` does not replace typed ESLint. They are separate required checks. Lint catches configured semantic patterns, while type-check validates the compiler program.
+**Gate coverage:** Typed ESLint does not replace `tsc`. `tsc` does not replace typed ESLint. They are separate required checks. Lint and `ast-grep` catch configured semantic and structural patterns, while type-check validates the compiler program.
 
 **Version boundary:** `projectService` stabilized in typescript-eslint 8. ESLint flat config became the default in ESLint 9.
 

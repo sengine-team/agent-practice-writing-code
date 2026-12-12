@@ -26,7 +26,7 @@ A component calculates JSX from props, state, and context. It must not mutate va
 
 **Preferred pattern:** Calculate derived values during render. Copy caller-owned collections before changing them. Put user-triggered work in event handlers and external synchronization in Effects.
 
-**Gate coverage:** TypeScript and the shared ESLint baseline catch some mutations. A project that configures `eslint-plugin-react-hooks` gains React-specific hook and purity checks. No gate can prove that an apparently pure function changes a module variable or browser API. Review and behavior tests must cover those effects.
+**Gate coverage:** `eslint.baseline.mjs` auto-enables `eslint-plugin-react-hooks` when installed; the fast `oxlint` hook flags `react/purity`, `react/no-unstable-nested-components`, and `react/no-array-index-key`; `ast-grep` flags random/timestamp keys (`react-no-unstable-random-key`). Review and tests cover hidden module or browser side effects.
 
 **Version boundary:** This reference targets React 19. Purity is a React programming rule, not a new React 19 API.
 
@@ -59,9 +59,9 @@ test("stable keys preserve rendered identity when rows reorder", () => {
 
 ## Define component types outside other components
 
-React matches state to a component's type and position. A nested component declaration creates a new function on every parent render. React sees a different type, so it resets state below that point. Define component types at module scope to give them a stable identity. See [Preserving and Resetting State](https://react.dev/learn/preserving-and-resetting-state).
+Define component types at module scope so they keep a stable identity (`react/no-unstable-nested-components` enforces this; see [Preserving and Resetting State](https://react.dev/learn/preserving-and-resetting-state)).
 
-Keys distinguish siblings of the same type. Use stable domain identifiers. Identifiers derived during render from stable item data are also allowed. Do not use an array index when items may be inserted, removed, or reordered. Never create random or otherwise unstable keys during render. Change a key deliberately when the product requirement is to reset a subtree.
+Keys distinguish siblings of the same type. Use stable domain identifiers. Identifiers derived during render from stable item data are also allowed. Avoid array indices for reorderable lists and never create random or otherwise unstable keys during render (enforced by `oxlint` and `ast-grep`). Change a key deliberately only when the product requirement is to reset a subtree.
 
 ## Give each state value one closest owner
 

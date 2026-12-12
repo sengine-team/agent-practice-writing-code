@@ -1,0 +1,44 @@
+id: query-no-unfiltered-invalidate
+valid:
+  - |
+    await queryClient.invalidateQueries({ queryKey: ["projects"] });
+  - |
+    await queryClient.invalidateQueries({ queryKey: ["projects", id], exact: true });
+invalid:
+  - |
+    await queryClient.invalidateQueries();
+  - |
+    return client.invalidateQueries();
+---
+id: query-no-v4-positional-use-query
+valid:
+  - |
+    const result = useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
+  - |
+    const result = useQuery(projectOptions(id));
+invalid:
+  - |
+    const result = useQuery(["projects"], fetchProjects);
+  - |
+    const result = useQuery(projectKey, () => fetchProject(id));
+---
+id: query-no-sync-query-data-in-effect
+valid:
+  - |
+    const projects = query.data ?? [];
+    return <ul>{projects.map((p) => <li key={p.id}>{p.name}</li>)}</ul>;
+  - |
+    useEffect(() => {
+      document.title = title;
+    }, [title]);
+invalid:
+  - |
+    useEffect(() => {
+      setProjects(query.data);
+    }, [query.data]);
+  - |
+    useEffect(() => {
+      if (accountsQuery.data) {
+        setAccounts(accountsQuery.data);
+      }
+    }, [accountsQuery.data]);
