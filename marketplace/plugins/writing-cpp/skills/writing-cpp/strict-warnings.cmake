@@ -26,6 +26,7 @@ if(NOT TARGET proj_warnings)
     proj_warnings
     INTERFACE "$<$<CXX_COMPILER_ID:GNU>:${_proj_common};${_proj_gnu_only}>"
               "$<$<CXX_COMPILER_ID:Clang,AppleClang>:${_proj_common};-Wimplicit-fallthrough>"
+              "$<$<AND:$<CXX_COMPILER_ID:Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-Wlifetime-safety-all>"
               "$<$<CXX_COMPILER_ID:MSVC>:${_proj_msvc}>")
 
   unset(_proj_common)

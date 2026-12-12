@@ -340,8 +340,13 @@ def test_skill_names_the_shipped_files() -> None:
         "strict-tidy.yaml",
         "strict-warnings.cmake",
         "strict-presets.json",
+        "strict-ast.query",
+        "cpp_ast.py",
         "example.clang-format",
         "check_suppressions.sh",
+        "-Wlifetime-safety-all",
+        "openmp-exception-escape",
+        "bugprone-unsafe-functions",
     ):
         assert name in _SKILL_TEXT, f"SKILL.md must name {name}"
 

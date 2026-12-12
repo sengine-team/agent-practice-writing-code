@@ -587,10 +587,10 @@ All of these compile clean on both compilers at `-std=c++23 -Wall -Wextra -Wpeda
 5. A `shared_ptr` control block is atomic and the pointee is not. Copying a `shared_ptr` between threads is safe. Mutating the pointee, or reassigning the same `shared_ptr` object, is a race. Use `atomic<shared_ptr<T>>` or a mutex for the latter.
 6. A `std::thread` member without a join in the destructor ends in `std::terminate`. Use `std::jthread`.
 
-The detached `this` case below passes the whole gate. It is a `bad-behavior` block with no sanitizer, which the harness checks and never runs.
+The detached `this` case below fails clang-tidy (`bugprone-unsafe-functions` flags `std::thread::detach`).
 
 ```cpp
-// bad-behavior slug=detach_this_bad
+// bad-gate gate=tidy slug=detach_this_bad
 #include <thread>
 
 namespace {

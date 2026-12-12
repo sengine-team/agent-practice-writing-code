@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import re
 import shlex
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from cpp_project import FORCED_ERRORS, SHIPPED_TIDY, regex_escape
+from cpp_project import FORCED_ERRORS, GENERIC_BUILD, SHIPPED_TIDY, regex_escape
 from cpp_tidy_config import read_tidy_config
 
 if TYPE_CHECKING:
@@ -68,6 +71,43 @@ def format_groups(report: Report, files: Sequence[str]) -> list[tuple[str, list[
 def format_argv(style: str, files: Sequence[str]) -> list[str]:
     flag = [f"--style=file:{style}"] if style else []
     return ["clang-format", "--dry-run", "-Werror", *flag, *files]
+
+
+def clang_supports_lifetime_safety() -> bool:
+    """True when clang++ on PATH is Clang 23 or newer (supports -Wlifetime-safety-all)."""
+    if shutil.which("clang++") is None:
+        return False
+    try:
+        done = subprocess.run(
+            ["clang++", "--version"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10.0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if done.returncode != 0:
+        return False
+    match = re.search(r"clang version (\d+)\.", done.stdout)
+    return match is not None and int(match.group(1)) >= 23
+
+
+def generic_configure() -> str:
+    """Generic CMake configure command, adding -Wlifetime-safety-all on Clang 23+."""
+    flags = "-Wall -Wextra -Wpedantic"
+    if clang_supports_lifetime_safety():
+        flags += " -Wlifetime-safety-all"
+    return (
+        f"cmake -S . -B {GENERIC_BUILD} -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON "
+        "-DCMAKE_CXX_COMPILER=clang++ -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "
+        f"'-DCMAKE_CXX_FLAGS={flags}'"
+    )
+
+
+def suppressions_command(skill_dir: Path) -> str:
+    script = shlex.quote(str(skill_dir / "check_suppressions.sh"))
+    return f"bash {script} --changed-since HEAD ."
 
 
 def format_command(report: Report) -> str | None:

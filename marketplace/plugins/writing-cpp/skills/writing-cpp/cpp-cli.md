@@ -141,10 +141,10 @@ The mistakes are `std::cout` for diagnostics, `std::cerr` for normal output, and
 
 `std::exit` ends the process without running the destructors of automatic objects. The research measured it with g++ 16.2.1 `-std=c++23`: a program with a local guard whose destructor prints `dtor` printed it on a normal run, and printed nothing and exited 1 when it called `std::exit(1)` on the same path. Buffers owned by those objects are not flushed, and locks and files are not released the way the code expects. `std::quick_exit` and `_Exit` skip even more.
 
-The block below compiles clean, and the harness never runs it, because `bad-behavior` without a sanitizer is checked only by format, compile and tidy. Its defect is the skipped destructor.
+The block below compiles clean and fails clang-tidy (`bugprone-unsafe-functions` flags `std::exit`). Its defect is the skipped destructor.
 
 ```cpp
-// bad-behavior slug=exit_skips_destructors_bad
+// bad-gate gate=tidy slug=exit_skips_destructors_bad
 #include <cstdio>
 #include <cstdlib>
 
@@ -267,10 +267,10 @@ auto main() -> int {
 }
 ```
 
-Never log, allocate, lock a mutex, throw or call `std::exit` inside a handler. None of those is async-signal-safe. The research's example of the mistake is a handler that calls `spdlog::info("bye")` and `std::exit(0)`. Here is the same mistake with `std::println`. On 2026-10-19 clang-tidy 22.1.8 with the shipped `strict-tidy.yaml` did not flag this block (observation, not a research measurement), so it is `bad-behavior`: it passes the gate and is wrong. The harness never runs it.
+Never log, allocate, lock a mutex, throw or call `std::exit` inside a handler. None of those is async-signal-safe. The research's example of the mistake is a handler that calls `spdlog::info("bye")` and `std::exit(0)`. Here is the same mistake with `std::println`; the shipped `strict-tidy.yaml` flags `std::exit` via `bugprone-unsafe-functions` (`std::println` itself is still unchecked).
 
 ```cpp
-// bad-behavior slug=signal_println_bad std=23
+// bad-gate gate=tidy slug=signal_println_bad std=23
 #include <csignal>
 #include <cstdlib>
 #include <print>

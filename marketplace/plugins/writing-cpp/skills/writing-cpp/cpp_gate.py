@@ -29,34 +29,37 @@ from typing import TYPE_CHECKING, Final
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_discovery as gd
+from cpp_ast import AstTarget, run_ast_checks
 from cpp_commands import (
     file_regex,
     format_argv,
     format_command,
     format_groups,
+    generic_configure,
     runnable,
+    suppressions_command,
     tidy_argv,
     tidy_steps,
 )
 from cpp_database_search import find_database
 from cpp_files import HEADER_SUFFIXES, SOURCE_SUFFIXES, is_cpp_header
-from cpp_model import Report
 from cpp_notes import gcc_note
 from cpp_project import (
     CI_NOTE,
     DEFAULTS_NOTE,
     GENERIC_BUILD,
     GENERIC_BUILD_STEP,
-    GENERIC_CONFIGURE,
     GENERIC_TEST,
     GateError,
     regex_escape,
 )
-from cpp_report import build_report, config_line
+from cpp_report import build_report, config_line, exception_policy
 from cpp_tidy_config import read_tidy_config
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from cpp_model import Report
 _VERSION_TIMEOUT: Final = 20.0
 # The tools the gate lines run, with the flag that proves each one can start. A mise shim can
 # sit on PATH and still fail, so being on PATH is not enough. run-clang-tidy has no --version.
@@ -142,7 +145,11 @@ def resolve(report: Report, discovery: str, status: int) -> Resolved:
         if fmt is not None:
             commands["format"] = fmt
         commands["lint"] = " && ".join(
-            [GENERIC_CONFIGURE, GENERIC_BUILD_STEP, *tidy_steps(report, GENERIC_BUILD)]
+            [
+                generic_configure(),
+                GENERIC_BUILD_STEP,
+                *tidy_steps(report, GENERIC_BUILD),
+            ]
         )
         commands["test"] = GENERIC_TEST
         if not (root / "CMakeLists.txt").is_file():
@@ -170,6 +177,8 @@ def render(report: Report, resolved: Resolved) -> str:
         for role in ("format", "lint", "test")
         if role in resolved.commands
     ]
+    if not resolved.ask and "lint" in resolved.commands:
+        out.append(f"suppressions: {suppressions_command(report.skill_dir)}")
     out.append(config_line(report, resolved.source))
     seen: set[str] = set()
     for note in resolved.notes:
@@ -214,8 +223,27 @@ def _say(*lines: str) -> None:
         print(line, flush=True)
 
 
+def _check_format(report: Report, targets: Sequence[str]) -> int:
+    if not report.format_file or not targets:
+        return 0
+    status = 0
+    for style, group in format_groups(report, targets):
+        done = subprocess.run(format_argv(style, group), cwd=report.root, check=False)
+        if done.returncode != 0:
+            status = 1
+    return status
+
+
+def _run_post_lint_checks(report: Report) -> int:
+    if _run_suppressions(report.root, report.skill_dir, only_files=None) != 0:
+        return 1
+    if report.database is None:
+        report.database = find_database(report.root)
+    return _run_ast(report, only_files=None)
+
+
 def run_checks(root: Path, skill_dir: Path, names: Sequence[str]) -> int:
-    """Format and tidy only: never configure, build or run tests."""
+    """Format, suppressions, tidy, and AST checks: never configure, build or run tests."""
     files = [_relative(root, name) for name in names] if names else None
     report = build_report(root, skill_dir, files)
     if report.not_cpp:
@@ -238,19 +266,96 @@ def run_checks(root: Path, skill_dir: Path, names: Sequence[str]) -> int:
     if problems:
         raise GateError("; ".join(problems))
     _say(config_line(report, "run"), *(f"note: {note}" for note in report.notes))
-    status = 0
     targets = list(dict.fromkeys([*report.units, *report.headers]))
-    if report.format_file and targets:
-        for style, group in format_groups(report, targets):
-            done = subprocess.run(format_argv(style, group), cwd=root, check=False)
-            status = 1 if done.returncode != 0 else status
+    only = targets if names else None
+    status = _check_format(report, targets)
+    supp_status = _run_suppressions(root, skill_dir, only_files=only)
     tidy_status, could_not = _tidy(report, named=bool(names))
+    ast_status = _run_ast(report, only_files=only)
+    combined = max(status, supp_status, tidy_status, ast_status)
     reasons = list(report.unchecked)
     if could_not is not None and (report.units or not report.unchecked):
         reasons.append(could_not)
     if reasons:
-        return _give_up(max(status, tidy_status), "; ".join(reasons))
-    return max(status, tidy_status)
+        return _give_up(combined, "; ".join(reasons))
+    return combined
+
+
+def _has_git_head(root: Path) -> bool:
+    if shutil.which("git") is None:
+        return False
+    done = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+        capture_output=True,
+        check=False,
+        timeout=_VERSION_TIMEOUT,
+    )
+    return done.returncode == 0
+
+
+def _run_suppressions(
+    root: Path, skill_dir: Path, *, only_files: Sequence[str] | None
+) -> int:
+    """Run check_suppressions.sh, scoped to --changed-since HEAD when in git."""
+    script = skill_dir / "check_suppressions.sh"
+    if not script.is_file():
+        return 0
+    has_head = _has_git_head(root)
+    if not has_head and only_files is None:
+        _say("note: check_suppressions.sh skipped (no git HEAD to scope changed lines)")
+        return 0
+    argv = ["bash", str(script)]
+    if has_head:
+        argv += ["--changed-since", "HEAD"]
+    argv.append(".")
+    done = subprocess.run(argv, cwd=root, capture_output=True, text=True, check=False)
+    if done.returncode == 2:
+        detail = done.stderr.strip().splitlines()[:1]
+        msg = detail[0] if detail else "exit 2"
+        _say(f"note: check_suppressions.sh could not run ({msg})")
+        return 0
+    if done.returncode != 1:
+        return 0
+    allowed = set(only_files) if only_files is not None else None
+    lines = [
+        line
+        for line in done.stdout.splitlines()
+        if allowed is None or line.rpartition(": ")[0].rpartition(":")[0] in allowed
+    ]
+    if lines:
+        _say(*lines)
+        return 1
+    return 0
+
+
+def _run_ast(report: Report, *, only_files: Sequence[str] | None) -> int:
+    """Run the 9-rule clang-query AST pack when a usable compile database exists."""
+    database = report.database
+    if database is None or database.gcc_only() or not report.units:
+        return 0
+    spelled = database.lookup()
+    paths = [
+        found
+        for rel in report.units
+        if (found := spelled.get(os.path.realpath(report.root / rel))) is not None
+    ]
+    if not paths:
+        return 0
+    status, findings, note = run_ast_checks(
+        AstTarget(
+            root=report.root,
+            skill_dir=report.skill_dir,
+            build_dir=str(database.directory),
+            units=paths,
+            only_files=only_files,
+            skip_extern_c=exception_policy(report) == "forbidden",
+        )
+    )
+    if findings:
+        _say(*findings)
+    if note:
+        _say(f"note: {note}")
+    return status
 
 
 def _give_up(status: int, reason: str) -> int:
@@ -329,16 +434,7 @@ def _tidy(report: Report, *, named: bool) -> tuple[int, str | None]:
     return status, None
 
 
-def full_gate(report: Report, resolved: Resolved) -> int:
-    """Run the resolved format, lint and test lines, in that order, stopping at the first failure."""
-    if "lint" not in resolved.commands or "test" not in resolved.commands:
-        raise GateError("no gate commands were resolved; see the print-mode ask: line")
-    _say(render(report, resolved))
-    steps = [
-        (role, resolved.commands[role])
-        for role in ("format", "lint", "test")
-        if role in resolved.commands
-    ]
+def _needed_tools(steps: Sequence[tuple[str, str]], resolved: Resolved) -> list[str]:
     needed: list[str] = []
     for role, line in steps:
         for segment in line.split("&&"):
@@ -352,9 +448,22 @@ def full_gate(report: Report, resolved: Resolved) -> int:
                 needed.append(words[0])
     if resolved.generic:
         needed += ["ninja", "clang++", "clang-tidy"]
+    return needed
+
+
+def full_gate(report: Report, resolved: Resolved) -> int:
+    """Run the resolved format, lint and test lines, in that order, stopping at the first failure."""
+    if "lint" not in resolved.commands or "test" not in resolved.commands:
+        raise GateError("no gate commands were resolved; see the print-mode ask: line")
+    _say(render(report, resolved))
+    steps = [
+        (role, resolved.commands[role])
+        for role in ("format", "lint", "test")
+        if role in resolved.commands
+    ]
     problems = [
         problem
-        for tool in sorted(set(needed))
+        for tool in sorted(set(_needed_tools(steps, resolved)))
         if (problem := _tool_problem(report.root, tool)) is not None
     ]
     if problems:
@@ -368,6 +477,8 @@ def full_gate(report: Report, resolved: Resolved) -> int:
                 f"resolve_gate.sh: the {role} step failed (exit {done.returncode}): {line}",
                 file=sys.stderr,
             )
+            return 1
+        if role == "lint" and _run_post_lint_checks(report) != 0:
             return 1
     return 0
 

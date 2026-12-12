@@ -617,7 +617,7 @@ auto main() -> int {
 ```
 
 ```cpp
-// bad-behavior slug=lambda_capture_detach
+// bad-gate gate=tidy slug=lambda_capture_detach
 #include <thread>
 
 namespace {
@@ -745,7 +745,7 @@ These are legal and flagged. Every row fired on `-std=c++23` with the named `mod
 | C-style cast `(int)d` | `static_cast<int>(d)` | `-Wold-style-cast`, `google-readability-casting` |
 | `std::auto_ptr` | `std::unique_ptr` | no lint; removed in C++17, but see the versions document for what libstdc++ 16 still accepts |
 
-Not flagged: `std::count(v.begin(), v.end(), 3)` produced no `modernize-*` diagnostic in 22.1.8. At C++20 and later prefer `std::ranges::` algorithms; nothing checks it. Other legal defaults with a partial tool: a header that depends on a transitive include compiles until it does not, and `misc-include-cleaner` flags it. Throwing `throw 1` is flagged by `hicpp-exception-baseclass`. A throwing namespace-scope initializer is flagged by `cert-err58-cpp`, an alias of `bugprone-throwing-static-initialization` in 22.1.8, even for a `const std::string`, so treat it as a prompt to use a function-local static. Cross-translation-unit initialisation order is NOT CAUGHT.
+Not flagged: `std::count(v.begin(), v.end(), 3)` produced no `modernize-*` diagnostic in 22.1.8. At C++20 and later prefer `std::ranges::` algorithms; nothing checks it. Other legal defaults with a partial tool: a header that depends on a transitive include compiles until it does not, and `misc-include-cleaner` flags it. Throwing `throw 1` is flagged by `bugprone-std-exception-baseclass`. A throwing namespace-scope initializer is flagged by `cert-err58-cpp`, an alias of `bugprone-throwing-static-initialization` in 22.1.8, even for a `const std::string`, so treat it as a prompt to use a function-local static. Cross-translation-unit initialisation order is NOT CAUGHT.
 
 ## Numeric hazards
 
@@ -760,7 +760,7 @@ Not flagged: `std::count(v.begin(), v.end(), 3)` produced no `modernize-*` diagn
 | Narrowing in brace-init, `int i{l}` | clang++: hard error; g++: a warning for non-constants, an error for a constant that does not fit | `bugprone-narrowing-conversions` | none |
 | Implicit narrowing `return l;` | `-Wconversion` (g++), `-Wshorten-64-to-32` (clang) | `bugprone-narrowing-conversions` | none |
 | Float to int `static_cast<int>(d)` | silent (explicit) | none | `-fsanitize=float-cast-overflow` (not tested, **UNVERIFIED**) |
-| Signed shift `1 << a` | `-Wshift-overflow` for constants only | `hicpp-signed-bitwise` | UBSan `-fsanitize=shift` (not tested, **UNVERIFIED**) |
+| Signed shift `1 << a` | `-Wshift-overflow` for constants only | `bugprone-signed-bitwise` | UBSan `-fsanitize=shift` (not tested, **UNVERIFIED**) |
 
 Put `-Wfloat-equal` in the warning set when the project accepts it; the strict warnings shipped with this skill do not include it, and the doc-example harness does not pass it. Never use `-fwrapv` as a fix, since it hides the bug. Write overflow checks before the arithmetic, `a == std::numeric_limits<int>::max()`, or use `__builtin_add_overflow`. The C++26 saturating-arithmetic family is **UNVERIFIED** on these compilers.
 

@@ -1,7 +1,7 @@
 # Shipped default from the writing-cpp plugin, measured on a 48-defect corpus (clang-tidy 22.1.8).
 # A project's own .clang-tidy wins over this file; the gate uses it only for files with no config.
-# Enable-group-then-subtract baseline: 10 wildcard check groups and 4 named google- checks on,
-# minus the 38 checks below, each cut for the stated reason. WarningsAsErrors makes every
+# Enable-group-then-subtract baseline: 10 wildcard check groups, 4 named google- checks, and
+# openmp-exception-escape on, minus the 38 checks below, each cut for the stated reason. WarningsAsErrors makes every
 # finding fail the run. Do not subtract a check to pass the gate; fix the code, or suppress one
 # line with NOLINT(check): reason.
 #
@@ -52,8 +52,8 @@ Checks: >
   -*,
   bugprone-*, cert-*, clang-analyzer-*, concurrency-*, cppcoreguidelines-*,
   google-build-using-namespace, google-default-arguments, google-explicit-constructor,
-  google-global-names-in-headers, misc-*, modernize-*, performance-*, portability-*,
-  readability-*,
+  google-global-names-in-headers, misc-*, modernize-*, openmp-exception-escape,
+  performance-*, portability-*, readability-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-switch-missing-default-case,
   -clang-analyzer-optin.performance.Padding,
@@ -103,6 +103,8 @@ CheckOptions:
   misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
   readability-function-cognitive-complexity.Threshold: 25
   readability-function-cognitive-complexity.IgnoreMacros: true
-  bugprone-empty-catch.IgnoreCatchWithKeywords: 'TODO;FIXME;expected'
+  bugprone-empty-catch.IgnoreCatchWithKeywords: ''
+  bugprone-unsafe-functions.CustomFunctions: '^::std::(__1::)?mutex::lock$,std::scoped_lock;^::std::(__1::)?mutex::unlock$,std::scoped_lock;^::std::(__1::)?thread::detach$,std::jthread or join;^::(std::)?exit$,return from main'
+  performance-inefficient-string-concatenation.StrictMode: true
   readability-braces-around-statements.ShortStatementLines: 0
 ...

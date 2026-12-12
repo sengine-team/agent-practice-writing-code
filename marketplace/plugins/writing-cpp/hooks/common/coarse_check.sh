@@ -100,4 +100,46 @@ if ! _lint_tool_available "$lint_line"; then
   exit 0
 fi
 
-hook_stop_emit lint "lint findings" "clang-format check + strict build + clang-tidy + ctest"
+supp_script="$hook_plugin_root/skills/writing-cpp/check_suppressions.sh"
+supp_rc=0
+supp_out=""
+if [[ -f "$supp_script" ]] &&
+  command -v rg >/dev/null 2>&1 &&
+  rg --pcre2-version >/dev/null 2>&1 &&
+  "$hook_git" -C "$repo" rev-parse --verify --quiet 'HEAD^{commit}' >/dev/null 2>&1; then
+  supp_out="$(cd "$repo" && bash "$supp_script" --changed-since HEAD . 2>/dev/null)" || supp_rc=$?
+fi
+
+if [[ "$supp_rc" -ne 1 ]]; then
+  hook_stop_emit lint "lint findings" "clang-format check + strict build + clang-tidy + ctest"
+fi
+
+lint_rc=0
+lint_out="$(cd "$repo" && bash -c "$lint_line" 2>&1)" || lint_rc=$?
+hook_debug "ran: lint exit=$lint_rc suppressions exit=$supp_rc; emitting advisory"
+python3 - "$lint_line" "$lint_rc" "$lint_out" "$supp_out" <<'PY'
+import json
+import sys
+
+cmd, lint_rc_s, lint_out, supp_out = sys.argv[1:5]
+parts = [f"writing-cpp coarse lint (advisory Stop):", f"command: {cmd}", f"exit: {lint_rc_s}"]
+if int(lint_rc_s) != 0 and lint_out.strip():
+    parts.append(lint_out.rstrip()[:6000])
+parts.append("check_suppressions.sh --changed-since HEAD findings:")
+parts.append(supp_out.rstrip()[:2000])
+parts.append(
+    "Hooks never satisfy DONE. Fix lint and suppression findings or re-run the project gate "
+    "(clang-format check + strict build + clang-tidy + ctest). Silence or no-op is unknown, not green."
+)
+print(
+    json.dumps(
+        {
+            "hookSpecificOutput": {
+                "hookEventName": "Stop",
+                "additionalContext": "\n".join(parts),
+            }
+        }
+    )
+)
+PY
+exit 0

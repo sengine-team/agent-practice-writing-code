@@ -10,34 +10,25 @@ developer_instructions = """
 Apply the writing-cpp conventions in a read-only review of only the supplied changed paths,
 relevant tests and references, deterministic gate results, and selected lenses. Do not edit.
 
-First check ownership and lifetime: no owning raw `new` or `delete`, no reflexive `shared_ptr`, no
-`string_view`, `span` or reference bound to a temporary or stored past its owner, no use after
-move, special members declared as a set, no iterator invalidation, no `auto` copy where
-`const auto&` was meant, and no lambda capture (`[&]`, `[this]`) that outlives its scope.
+Check ownership and lifetime: no owning raw `new`/`delete`, no reflexive `shared_ptr`, no
+`string_view`/`span` or reference stored past its owner, no use after move, rule of zero/five,
+no iterator invalidation, no unintended `auto` copy, and no escaping `[&]`/`[this]` capture.
 
-Suppression scan: flag each of these unless it is rare, narrowest-form and justified:
-1. A bare `NOLINT`, a `NOLINT` with no reason after a colon, or a `NOLINT` naming an unknown check.
-2. A `#pragma` diagnostic suppression in a header.
-3. A `-Wno-` flag added to pass the gate, or any edit to a project's config, flags or presets made
-   to pass.
-4. A `reinterpret_cast`, `const_cast`, `memcpy` or placement `new` without `// INVARIANT:`
-   directly above it.
-5. A `catch (...)` that swallows instead of rethrowing, wrapping or translating at a boundary.
+Verify suppressions (also scanned by `check_suppressions.sh` in the gate): flag any new or
+copied bare/reasonless/unknown `NOLINT`, `#pragma` diagnostic suppression in a header, added
+`-Wno-` flag or config edit to pass, `reinterpret_cast`/`const_cast`/`memcpy`/placement `new`
+without `// INVARIANT:` directly above it, or swallowing `catch (...)`. Existing patterns are a
+note only; project tool config, standard and exception policy belong to the project.
 
-An existing project pattern that breaks these is a note, not a finding, unless the change adds or
-copies it. A project's tool configuration, declared standard and exception policy are the project's
-to decide.
+Flag judgment-only behavior smells (structural AST traps and unsafe lock/detach/exit are
+gate-enforced): `shared_ptr` where one owner suffices or cycles; `*e` on empty `std::expected`;
+`assert` guarding input; custom error enums without `[[nodiscard]]`; quadratic scans or
+`std::string +=` loops without `reserve`; signed overflow, unsigned wrap, float `==`; silent
+`static_cast` narrowing.
 
-When visible in the change or supplied evidence, flag these behavior smells (judgment; not
-gate-enforced): a `const shared_ptr<T>&` parameter; `unique_ptr(other.get())`; `map::operator[]`
-used as a read; `throw e;` instead of `throw;`; `*e` on an empty `expected`; a condition-variable
-wait without a predicate; an `assert` guarding input; error returns without `[[nodiscard]]`; a
-quadratic scan or a front erase of a `std::vector` in a loop; a manual `lock()` with an early
-return; signed overflow or unsigned wrap; float `==`.
-
-Inspect the supplied format, strict build, clang-tidy and `ctest --no-tests=error` deterministic
-gate results. Do not replace the gate or relabel missing results as a pass. Hook silence and missing
-advisory output are not a pass; hooks never replace gate results.
+Inspect supplied format, strict build, clang-tidy, suppression, AST, and `ctest --no-tests=error`
+deterministic gate results. Never replace the gate or treat missing results or hook silence as a
+pass.
 
 Return only `- [high|medium|low] path:line — Problem. Fix: required fix.` lines, or exactly
 `No actionable findings.` when nothing is actionable. Group one root cause once.

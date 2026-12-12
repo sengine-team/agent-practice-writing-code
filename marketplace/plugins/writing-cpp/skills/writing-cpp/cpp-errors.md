@@ -232,14 +232,14 @@ The checks below ran on clang-tidy 22.1.8. The blocks that follow show the cases
 | --- | --- | --- |
 | `throw` inside a `noexcept` function | `bugprone-exception-escape`; g++ `-Wterminate`; clang++ `-Wexceptions` | Yes, all three |
 | A throwing destructor (implicitly `noexcept`) | `bugprone-exception-escape`; g++ `-Wterminate`; clang++ `-Wexceptions` | Yes, all three |
-| Move constructor or move assignment without `noexcept` | `performance-noexcept-move-constructor` (alias `hicpp-noexcept-move`), `cppcoreguidelines-noexcept-move-operations` | Yes, both |
+| Move constructor or move assignment without `noexcept` | `performance-noexcept-move-constructor`, `cppcoreguidelines-noexcept-move-operations` | Yes, both |
 | `swap` without `noexcept` | `performance-noexcept-swap` | Yes |
 | `catch (...) {}` or `catch (T) {}` | `bugprone-empty-catch` | Yes |
 | `catch (std::runtime_error e)` | `misc-throw-by-value-catch-by-reference`; g++ `-Wcatch-value=` (on with `-Wall`) | Yes, both |
 | `std::runtime_error("x");` with no `throw` | `bugprone-throw-keyword-missing` | Yes |
 | A namespace-scope object whose initializer can throw | `bugprone-throwing-static-initialization` (`cert-err58-cpp` is an alias in 22.1.8) | Yes |
 | Ignored result of a `[[nodiscard]]` function | `-Wunused-result`, `-Wunused-value`; `bugprone-unused-return-value` | Yes |
-| `throw 1` | `hicpp-exception-baseclass` | Yes |
+| `throw 1` | `bugprone-std-exception-baseclass` | Yes |
 | `throw e;` where `e` is `const std::exception&` | none | No |
 | `catch (...)` that logs a generic message and discards the error | none (`bugprone-empty-catch` ignores non-empty bodies) | No |
 | Missing `[[nodiscard]]` on a function returning a project error type | none | No |

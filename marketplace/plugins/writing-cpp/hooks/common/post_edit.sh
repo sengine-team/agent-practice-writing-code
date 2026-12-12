@@ -64,8 +64,9 @@ if [[ -f "$project/.clang-format" || -f "$project/_clang-format" ]]; then
   fi
 fi
 
-# --- Remaining diagnostics (read-only, scoped to this file): the clang-format check and
-# clang-tidy at the project's resolved rules. Never auto-fixed, never builds, never runs tests.
+# --- Remaining diagnostics (read-only, scoped to this file): clang-format check,
+# check_suppressions.sh, clang-tidy, and strict-ast.query at the project's resolved rules.
+# Never auto-fixed, never builds, never runs tests.
 rc=0
 out="$(bash "$gate" --run "$project" "$abs" 2>&1)" || rc=$?
 
@@ -83,7 +84,7 @@ import sys
 
 abs_path, applied, rc_s, out = sys.argv[1:5]
 rc = int(rc_s)
-lines: list[str] = ["writing-cpp gate (clang-format + clang-tidy):"]
+lines: list[str] = ["writing-cpp gate (clang-format + clang-tidy + suppressions + ast):"]
 if applied:
     lines.append(
         f"Applied format autofix to {abs_path} — re-read this file before continuing."

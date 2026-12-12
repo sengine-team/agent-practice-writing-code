@@ -59,16 +59,58 @@ def _run_coarse(
     )
 
 
+def _hook_env(tmp_path: Path, resolver: Path, **extra: str) -> dict[str, str]:
+    return {
+        **os.environ,
+        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
+        "WRITING_CPP_HOOK_HOST": "claude",
+        "WRITING_CPP_TOUCH_STATE_DIR": str(tmp_path / "touch-state"),
+        "WRITING_CPP_GATE_RESOLVER": str(resolver),
+        **extra,
+    }
+
+
+def _run_hook(
+    script: Path, event: object, cwd: Path, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    payload = event if isinstance(event, str) else json.dumps(event)
+    return subprocess.run(
+        ["bash", str(script)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
+        env=env,
+    )
+
+
+def _log_resolver(
+    tmp_path: Path, log: Path, *, extra: str = "", append: bool = False
+) -> Path:
+    op = ">>" if append else ">"
+    return make_executable(
+        tmp_path / "resolver.sh",
+        f"#!/usr/bin/env bash\nprintf called {op} {shlex.quote(str(log))}\n{extra}",
+    )
+
+
+def _recipe_resolver(tmp_path: Path, recipe_log: Path, *, append: bool = True) -> Path:
+    op = ">>" if append else ">"
+    recipe = make_executable(
+        tmp_path / "recipe.sh",
+        f"#!/usr/bin/env bash\nprintf called {op} {shlex.quote(str(recipe_log))}\n",
+    )
+    return make_executable(
+        tmp_path / "resolver.sh",
+        f"#!/usr/bin/env bash\nprintf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
+    )
+
+
 def test_without_cpp_touch_skips_resolver(tmp_path: Path) -> None:
     repo = _makefile_repo(tmp_path, lint_body='@echo "SHOULD_NOT_RUN"; exit 1')
     _opt_in(repo)
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
+    resolver = _log_resolver(tmp_path, resolver_log)
 
     result = _run_coarse(
         repo,
@@ -96,61 +138,27 @@ def test_session_runs_once_only_after_cpp_edit(tmp_path: Path) -> None:
     repo = _makefile_repo(tmp_path, lint_body="@true")
     target = repo / "module.cpp"
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     resolver_calls = tmp_path / "resolver.log"
     recipe_calls = tmp_path / "recipe.log"
-    recipe = tmp_path / "recipe.sh"
-    recipe.write_text(
+    recipe = make_executable(
+        tmp_path / "recipe.sh",
         f"#!/usr/bin/env bash\nprintf called >> {shlex.quote(str(recipe_calls))}\n",
-        encoding="utf-8",
     )
-    recipe.chmod(0o755)
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        "#!/usr/bin/env bash\n"
-        f"printf called >> {shlex.quote(str(resolver_calls))}\n"
-        f"printf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
-        encoding="utf-8",
+    resolver = _log_resolver(
+        tmp_path,
+        resolver_calls,
+        extra=f"printf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
+        append=True,
     )
-    resolver.chmod(0o755)
-    post_event = {
-        "session_id": "shared-session",
-        "tool_input": {"file_path": str(target)},
-    }
-    stop_event = {"session_id": "shared-session"}
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    session = {"session_id": "shared-session"}
+    env = _hook_env(tmp_path, resolver)
 
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(post_event),
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, repo, env
     )
     _opt_in(repo)
-    first = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(stop_event),
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
-    )
-    second = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(stop_event),
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
-    )
+    first = _run_hook(_COARSE, session, repo, env)
+    second = _run_hook(_COARSE, session, repo, env)
 
     assert post.returncode == first.returncode == second.returncode == 0
     assert resolver_calls.read_text(encoding="utf-8") == "called"
@@ -165,54 +173,22 @@ def test_non_git_nested_edit_uses_hook_cwd_as_shared_root(
     target = project / "pkg" / "module.cpp"
     target.parent.mkdir(parents=True)
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     recipe_log = tmp_path / "recipe.log"
-    recipe = tmp_path / "recipe.sh"
-    recipe.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(recipe_log))}\n",
-        encoding="utf-8",
-    )
-    recipe.chmod(0o755)
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    resolver = _recipe_resolver(tmp_path, recipe_log, append=False)
+    extra: dict[str, str] = {}
     if git_failure:
-        failing_git = tmp_path / "dubious-git.sh"
-        failing_git.write_text("#!/usr/bin/env bash\nexit 128\n", encoding="utf-8")
-        failing_git.chmod(0o755)
-        env["WRITING_CPP_GIT"] = str(failing_git)
-    event = {
-        "session_id": "non-git-session",
-        "tool_input": {"file_path": str(target)},
-    }
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(event),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
+        extra["WRITING_CPP_GIT"] = str(
+            make_executable(
+                tmp_path / "dubious-git.sh", "#!/usr/bin/env bash\nexit 128\n"
+            )
+        )
+    env = _hook_env(tmp_path, resolver, **extra)
+    session = {"session_id": "non-git-session"}
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, project, env
     )
     _opt_in(project)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps({"session_id": "non-git-session"}),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, project, env)
 
     assert post.returncode == stop.returncode == 0
     assert recipe_log.read_text(encoding="utf-8") == "called"
@@ -227,62 +203,20 @@ def test_post_edit_records_the_edited_files_git_repository(tmp_path: Path) -> No
     second_repo = _makefile_repo(second_parent, lint_body="@true")
     target = second_repo / "module.cpp"
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     recipe_log = tmp_path / "recipe.log"
-    recipe = tmp_path / "recipe.sh"
-    recipe.write_text(
-        f"#!/usr/bin/env bash\nprintf called >> {shlex.quote(str(recipe_log))}\n",
-        encoding="utf-8",
-    )
-    recipe.chmod(0o755)
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf 'lint: bash %s\\n' {shlex.quote(str(recipe))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    env = _hook_env(tmp_path, _recipe_resolver(tmp_path, recipe_log))
     session = {"session_id": "cross-repository-session"}
-    post_event = {
-        **session,
-        "tool_input": {"file_path": str(target)},
-    }
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(post_event),
-        capture_output=True,
-        text=True,
-        cwd=first_repo,
-        env=env,
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, first_repo, env
     )
     _opt_in(first_repo)
     _opt_in(second_repo)
 
-    first_stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=first_repo,
-        env=env,
-    )
+    first_stop = _run_hook(_COARSE, session, first_repo, env)
     assert first_stop.returncode == 0
     assert first_stop.stdout == ""
     assert not recipe_log.exists()
-    second_stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=second_repo,
-        env=env,
-    )
+    second_stop = _run_hook(_COARSE, session, second_repo, env)
 
     assert post.returncode == second_stop.returncode == 0
     assert recipe_log.read_text(encoding="utf-8") == "called"
@@ -294,44 +228,21 @@ def test_failed_git_discovery_rejects_external_edited_path(tmp_path: Path) -> No
     external_dir.mkdir()
     target = external_dir / "module.cpp"
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
+    failing_git = make_executable(
+        tmp_path / "failing-git.sh", "#!/usr/bin/env bash\nexit 128\n"
     )
-    resolver.chmod(0o755)
-    failing_git = tmp_path / "failing-git.sh"
-    failing_git.write_text("#!/usr/bin/env bash\nexit 128\n", encoding="utf-8")
-    failing_git.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-        "WRITING_CPP_GIT": str(failing_git),
-    }
+    env = _hook_env(
+        tmp_path,
+        _log_resolver(tmp_path, resolver_log),
+        WRITING_CPP_GIT=str(failing_git),
+    )
     session = {"session_id": "unknown-external-root"}
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps({**session, "tool_input": {"file_path": str(target)}}),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, project, env
     )
     _opt_in(project)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, project, env)
 
     assert post.returncode == stop.returncode == 0
     assert post.stdout == stop.stdout == ""
@@ -349,45 +260,18 @@ def test_failed_git_discovery_uses_resolved_symlink_target(
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
     link = project / "linked module.cpp"
     link.symlink_to(target)
-    state = tmp_path / "touch-state"
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n"
-        "printf 'lint: true\\n'\n",
-        encoding="utf-8",
+    resolver = _log_resolver(tmp_path, resolver_log, extra="printf 'lint: true\\n'\n")
+    failing_git = make_executable(
+        tmp_path / "failing-git.sh", "#!/usr/bin/env bash\nexit 128\n"
     )
-    resolver.chmod(0o755)
-    failing_git = tmp_path / "failing-git.sh"
-    failing_git.write_text("#!/usr/bin/env bash\nexit 128\n", encoding="utf-8")
-    failing_git.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-        "WRITING_CPP_GIT": str(failing_git),
-    }
+    env = _hook_env(tmp_path, resolver, WRITING_CPP_GIT=str(failing_git))
     session = {"session_id": "symlink-root-session"}
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps({**session, "tool_input": {"file_path": str(link)}}),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(link)}}, project, env
     )
     _opt_in(project)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, project, env)
 
     assert post.returncode == stop.returncode == 0
     assert post.stdout == stop.stdout == ""
@@ -398,45 +282,21 @@ def test_literal_tilde_path_is_not_expanded_to_home(tmp_path: Path) -> None:
     project = _makefile_repo(tmp_path, lint_body="@true")
     literal_tilde = project / "~"
     literal_tilde.mkdir()
-    target = literal_tilde / "literal module.cpp"
-    target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
-    resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n"
-        "printf 'lint: true\\n'\n",
-        encoding="utf-8",
+    (literal_tilde / "literal module.cpp").write_text(
+        "int f() { return 0; }\n", encoding="utf-8"
     )
-    resolver.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    resolver_log = tmp_path / "resolver.log"
+    resolver = _log_resolver(tmp_path, resolver_log, extra="printf 'lint: true\\n'\n")
+    env = _hook_env(tmp_path, resolver)
     session = {"session_id": "literal-tilde-session"}
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(
-            {**session, "tool_input": {"file_path": "~/literal module.cpp"}}
-        ),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
+    post = _run_hook(
+        _POST,
+        {**session, "tool_input": {"file_path": "~/literal module.cpp"}},
+        project,
+        env,
     )
     _opt_in(project)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, project, env)
 
     assert post.returncode == stop.returncode == 0
     assert post.stdout == stop.stdout == ""
@@ -451,47 +311,22 @@ def test_nonzero_git_with_stdout_does_not_supply_repository_identity(
     external.mkdir()
     target = external / "module.cpp"
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
-    failing_git = tmp_path / "stdout-failing-git.sh"
-    failing_git.write_text(
+    failing_git = make_executable(
+        tmp_path / "stdout-failing-git.sh",
         f"#!/usr/bin/env bash\nprintf '%s\\n' {shlex.quote(str(project))}\nexit 128\n",
-        encoding="utf-8",
     )
-    failing_git.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-        "WRITING_CPP_GIT": str(failing_git),
-    }
+    env = _hook_env(
+        tmp_path,
+        _log_resolver(tmp_path, resolver_log),
+        WRITING_CPP_GIT=str(failing_git),
+    )
     session = {"session_id": "nonzero-git-stdout"}
-    post = subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps({**session, "tool_input": {"file_path": str(target)}}),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, project, env
     )
     _opt_in(project)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(session),
-        capture_output=True,
-        text=True,
-        cwd=project,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, project, env)
 
     assert post.returncode == stop.returncode == 0
     assert post.stdout == stop.stdout == ""
@@ -503,43 +338,14 @@ def test_non_cpp_edit_never_reaches_resolver(tmp_path: Path) -> None:
     target = repo / "notes.md"
     target.write_text("notes\n", encoding="utf-8")
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
+    env = _hook_env(tmp_path, _log_resolver(tmp_path, resolver_log))
+    session = {"session_id": "session"}
+    post = _run_hook(
+        _POST, {**session, "tool_input": {"file_path": str(target)}}, repo, env
     )
-    resolver.chmod(0o755)
-    post_event = {
-        "session_id": "session",
-        "tool_input": {"file_path": str(target)},
-    }
-    stop_event = {"session_id": "session"}
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(tmp_path / "touch-state"),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
-    subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(post_event),
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
-        check=True,
-    )
+    assert post.returncode == 0
     _opt_in(repo)
-
-    stop = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps(stop_event),
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
-    )
+    stop = _run_hook(_COARSE, session, repo, env)
 
     assert stop.returncode == 0
     assert stop.stdout == ""
@@ -552,33 +358,18 @@ def test_rejects_mismatched_touch_marker(tmp_path: Path, mismatch: str) -> None:
     stop_repo = touched_repo
     target = touched_repo / "module.cpp"
     target.write_text("int f() { return 0; }\n", encoding="utf-8")
-    state = tmp_path / "touch-state"
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(state),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    env = _hook_env(tmp_path, _log_resolver(tmp_path, resolver_log))
     session = "touch-session"
     stop_session = session
-    subprocess.run(
-        ["bash", str(_POST)],
-        input=json.dumps(
-            {"session_id": session, "tool_input": {"file_path": str(target)}}
-        ),
-        capture_output=True,
-        text=True,
-        cwd=touched_repo,
-        env=env,
-        check=True,
+    assert (
+        _run_hook(
+            _POST,
+            {"session_id": session, "tool_input": {"file_path": str(target)}},
+            touched_repo,
+            env,
+        ).returncode
+        == 0
     )
     if mismatch == "session":
         stop_session = "other-session"
@@ -588,14 +379,7 @@ def test_rejects_mismatched_touch_marker(tmp_path: Path, mismatch: str) -> None:
         stop_repo = _makefile_repo(other_parent, lint_body="@true")
     _opt_in(stop_repo)
 
-    result = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=json.dumps({"session_id": stop_session}),
-        capture_output=True,
-        text=True,
-        cwd=stop_repo,
-        env=env,
-    )
+    result = _run_hook(_COARSE, {"session_id": stop_session}, stop_repo, env)
 
     assert result.returncode == 0
     assert result.stdout == ""
@@ -619,19 +403,7 @@ def test_stop_fails_open_before_resolver(
     repo = _makefile_repo(tmp_path, lint_body="@true")
     _opt_in(repo)
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
-    env = {
-        **os.environ,
-        "CLAUDE_PLUGIN_ROOT": str(PLUGIN_DIR),
-        "WRITING_CPP_HOOK_HOST": "claude",
-        "WRITING_CPP_TOUCH_STATE_DIR": str(tmp_path / "touch-state"),
-        "WRITING_CPP_GATE_RESOLVER": str(resolver),
-    }
+    env = _hook_env(tmp_path, _log_resolver(tmp_path, resolver_log))
     if failure in {"empty-session", "non-string-session"}:
         value: object = "" if failure == "empty-session" else 42
         stdin_text = json.dumps({"session_id": value})
@@ -649,14 +421,7 @@ def test_stop_fails_open_before_resolver(
         unusable.write_text("blocked\n", encoding="utf-8")
         env["WRITING_CPP_TOUCH_STATE_DIR"] = str(unusable)
 
-    result = subprocess.run(
-        ["bash", str(_COARSE)],
-        input=stdin_text,
-        capture_output=True,
-        text=True,
-        cwd=repo,
-        env=env,
-    )
+    result = _run_hook(_COARSE, stdin_text, repo, env)
 
     assert result.returncode == 0
     assert result.stdout == ""
@@ -669,9 +434,9 @@ def test_missing_session_is_silent_before_resolver(
 ) -> None:
     repo = _makefile_repo(tmp_path, lint_body="@true")
     _opt_in(repo)
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text("#!/usr/bin/env bash\nexit 99\n", encoding="utf-8")
-    resolver.chmod(0o755)
+    resolver = make_executable(
+        tmp_path / "resolver.sh", "#!/usr/bin/env bash\nexit 99\n"
+    )
 
     result = _run_coarse(
         repo,
@@ -688,12 +453,7 @@ def test_unavailable_ledger_is_silent_before_resolver(tmp_path: Path) -> None:
     repo = _makefile_repo(tmp_path, lint_body="@true")
     _opt_in(repo)
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
+    resolver = _log_resolver(tmp_path, resolver_log)
 
     result = _run_coarse(
         repo,
@@ -715,12 +475,7 @@ def test_unusable_state_location_is_silent_before_resolver(tmp_path: Path) -> No
     unusable_state = tmp_path / "state-is-a-file"
     unusable_state.write_text("not a directory\n", encoding="utf-8")
     resolver_log = tmp_path / "resolver.log"
-    resolver = tmp_path / "resolver.sh"
-    resolver.write_text(
-        f"#!/usr/bin/env bash\nprintf called > {shlex.quote(str(resolver_log))}\n",
-        encoding="utf-8",
-    )
-    resolver.chmod(0o755)
+    resolver = _log_resolver(tmp_path, resolver_log)
 
     result = _run_coarse(
         repo,

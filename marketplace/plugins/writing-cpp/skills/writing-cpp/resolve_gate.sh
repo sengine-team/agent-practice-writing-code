@@ -2,10 +2,11 @@
 # resolve_gate.sh — print the writing-cpp gate for a project dir, check it read-only, or run it.
 #
 #   resolve_gate.sh <dir>                  print the resolved gate (stable contract output)
-#   resolve_gate.sh --run <dir> [file...]  read-only: clang-format check and clang-tidy on the
-#                                          named files, or every tracked C++ file. Never runs
-#                                          cmake, ninja, make or ctest, so hooks may call it.
-#   resolve_gate.sh --full <dir>           run the printed format, lint and test lines in order
+#   resolve_gate.sh --run <dir> [file...]  read-only: clang-format check, check_suppressions.sh,
+#                                          clang-tidy, and strict-ast.query on the named files,
+#                                          or every tracked C++ file. Never runs cmake, ninja,
+#                                          make or ctest, so hooks may call it.
+#   resolve_gate.sh --full <dir>           run format, lint, suppressions, AST checks, and test
 #   resolve_gate.sh --cpp-file <dir> <file>
 #                                          exit 0 when <file> counts as C++, 1 when it does not.
 #                                          A .h file counts when the compile database has a C++
