@@ -321,8 +321,8 @@ owns = "CSS plugin tests, including profile fixtures and gate corpus cases"
 name = "tests-writing-html"
 paths = []
 tests = ["marketplace/plugins/writing-html/tests/**"]
-budget_lines = 654
-reason = "Chartered 2026-12-12 at the measured writing-html test size so the shared tests remainder stays under its budget."
+budget_lines = 925
+reason = "Raised 2026-12-12 to the measured writing-html test size after the profile-aware follow-up."
 owns = "HTML plugin tests, including markup fixtures and gate corpus cases"
 
 [[module]]
@@ -364,8 +364,8 @@ consumers = []
 [[module]]
 name = "writing-html-hooks"
 paths = ["marketplace/plugins/writing-html/hooks/**"]
-budget_lines = 857
-reason = "Chartered 2026-12-12 at the measured writing-html hook size."
+budget_lines = 1165
+reason = "Raised 2026-12-12 to the measured writing-html hook size after the profile-aware follow-up."
 owns = "HTML-specific post-edit, end-of-turn check, fast markup checker and host installers for the writing-html plugin"
 capabilities = ["subprocess"]
 consumers = []
@@ -373,8 +373,8 @@ consumers = []
 [[module]]
 name = "writing-html-skills"
 paths = ["marketplace/plugins/writing-html/skills/**"]
-budget_lines = 216
-reason = "Chartered 2026-12-12 at the measured writing-html skill size."
+budget_lines = 325
+reason = "Raised 2026-12-12 to the measured writing-html skill size after the profile-aware follow-up."
 owns = "HTML gate resolver and markup gate runner for the writing-html plugin"
 capabilities = ["subprocess"]
 consumers = []

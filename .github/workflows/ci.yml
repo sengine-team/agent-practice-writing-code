@@ -172,6 +172,10 @@ jobs:
         if: matrix.suite == 'full'
         run: python3 scripts/validate_marketplace.py
 
+      - name: Install writing-css gate tools
+        if: matrix.suite == 'full'
+        run: npm ci --prefix marketplace/plugins/writing-css/skills/writing-css
+
       - name: Test all nine plugins and the build scripts
         if: matrix.suite == 'full'
         run: just test

@@ -23,10 +23,12 @@
       "8722df14d627a9d7f223dc36d69df659f16541ad4c025765ee2c00b32b8be7f9"
     ],
     "marketplace/plugins/writing-html/agents/html-implementer.toml": [
+      "9a6579d01f28278f0ee403a3b64286d6c142be5d46ea69742aaceee867792d3a",
       "ac17029674b3454634ae99512260831b41f4d4567c4e566d26ebcb023b1409f5"
     ],
     "marketplace/plugins/writing-html/agents/html-reviewer.toml": [
-      "119786f23fe0543fd16a135ddc52165570132d15c02d1ff7f29dfcb413c85d76"
+      "119786f23fe0543fd16a135ddc52165570132d15c02d1ff7f29dfcb413c85d76",
+      "dc51daf2768c383e8d24a2e1e5416a99189a9ab3db7dc7ba0e11b91c637dca33"
     ],
     "marketplace/plugins/writing-js/agents/js-implementer.toml": [
       "7ef897ade03b1c5c6369051d1c6194f1534b7b633779a6fd0934870462adee79"

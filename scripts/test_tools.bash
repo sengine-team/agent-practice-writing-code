@@ -4,9 +4,11 @@
 #   test_tools.bash LABEL [COMMAND [ARG...]]
 #
 # LABEL names the caller in the missing-mise message. The script links the
-# shell test tools and fills the offline pnpm store, then runs COMMAND with the
-# tools pinned in mise.toml first on PATH and AGENT_PLUGINS_TEST_TOOLS=1 set,
-# so a caller can tell it is already inside. With no COMMAND it only prepares.
+# shell test tools, fills the offline pnpm store, and installs the writing-css
+# stylelint and biome lockfile when those binaries are missing, then runs
+# COMMAND with the tools pinned in mise.toml first on PATH and
+# AGENT_PLUGINS_TEST_TOOLS=1 set, so a caller can tell it is already inside.
+# With no COMMAND it only prepares.
 #
 # Temp files go wherever TMPDIR points. The justfile runs this script through
 # scripts/with-build-scratch, which gives each run a private TMPDIR on the
@@ -57,6 +59,23 @@ export WRITING_TYPESCRIPT_PNPM_STORE=${WRITING_TYPESCRIPT_PNPM_STORE:-$root/.pnp
 
 bash scripts/provision_shell_tools.bash
 bash scripts/warm_pnpm_store.bash
+css_skill="$root/marketplace/plugins/writing-css/skills/writing-css"
+css_stylelint="$css_skill/node_modules/.bin/stylelint"
+css_biome="$css_skill/node_modules/.bin/biome"
+if [[ ! -x $css_stylelint || ! -x $css_biome ]]; then
+	if ! command -v npm >/dev/null 2>&1; then
+		printf '%s needs npm to install writing-css stylelint and biome\n' "$label" >&2
+		exit 1
+	fi
+	if ! npm ci --prefix "$css_skill"; then
+		printf '%s: npm ci failed in %s\n' "$label" "$css_skill" >&2
+		exit 1
+	fi
+	if [[ ! -x $css_stylelint || ! -x $css_biome ]]; then
+		printf '%s: writing-css stylelint and biome are still missing after npm ci\n' "$label" >&2
+		exit 1
+	fi
+fi
 if (($# > 0)); then
 	export AGENT_PLUGINS_TEST_TOOLS=1
 	exec "$@"

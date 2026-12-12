@@ -289,9 +289,11 @@ digest that a fresh walk of git history finds; `--write` adds it.
 ### Tests run per plugin from the registry
 
 `just setup` installs the test tools pinned in `mise.toml` once per machine. `just test` then runs
-`scripts/test_tools.bash`, which installs any pinned tool still missing, puts the pinned tools'
-folders first on `PATH` and mise's shims folder last, links the shell tools and fills the offline pnpm store. It then runs each
-plugin's test command from `components.toml`. It runs through `scripts/with-build-scratch`, which
+`scripts/test_tools.bash`. That script installs any pinned tool still missing and puts those
+folders first on `PATH`, with mise's shims folder last. It links the shell tools, fills the
+offline pnpm store, and runs `npm ci` for writing-css stylelint and biome when those binaries
+are missing. It then runs each plugin's test command from `components.toml`. The run goes
+through `scripts/with-build-scratch`, which
 gives the run a private `TMPDIR` under `BUILD_SCRATCH_ROOT` when `.env.just` sets it; `just clean`
 removes finished runs. Each plugin's `tests/run.bash` runs pytest through `uvx`. The suites cover the
 skill text, manifests, agents, gate discovery and each host's hook behavior. They read the
