@@ -1,0 +1,25 @@
+# Copy beside Cargo.toml alongside the `[lints.clippy]` table from `strict-lints.toml`.
+# `clippy.toml` configures thresholds, test exemptions, `await-holding-invalid-types`, and
+# `disallowed-methods`; lint levels live in `Cargo.toml` (`strict-lints.toml`).
+#
+# Pre-1.0 or internal crates may uncomment the line below to restore the 15 default/pedantic
+# lints clippy silences on `pub` items (see `rust-api.md` and
+# `docs/measurements/2026-08-21-clippy-levels.md`):
+# avoid-breaking-exported-api = false
+
+allow-unwrap-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+await-holding-invalid-types = [
+    { path = "tracing::span::Entered", reason = "Span::enter() guards held across .await leak the span onto other tasks polled on the same thread; use #[tracing::instrument] or Instrument::in_current_span() instead" },
+    { path = "tracing::span::EnteredSpan", reason = "Span::entered() guards held across .await make futures !Send and leak span state; use #[tracing::instrument] or Instrument::in_current_span() instead" },
+]
+
+disallowed-methods = [
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded queues move overload into memory; bound the queue with an explicit capacity", replacement = "tokio::sync::mpsc::channel", allow-invalid = true },
+    { path = "reqwest::get", reason = "uses a default client with no timeout; build a Client with an explicit deadline", replacement = "reqwest::Client::builder().timeout(...)", allow-invalid = true },
+    { path = "reqwest::Client::new", reason = "creates a client with no default timeout; configure an explicit timeout", replacement = "reqwest::Client::builder().timeout(...)", allow-invalid = true },
+    { path = "reqwest::blocking::get", reason = "blocks the thread with no timeout; configure an async or explicitly timed-out client", allow-invalid = true },
+    { path = "reqwest::blocking::Client::new", reason = "creates a blocking client with no default timeout; configure an explicit timeout", allow-invalid = true },
+    { path = "std::process::exit", reason = "skips destructors and buffered output flushes; return std::process::ExitCode or Result from main instead", replacement = "std::process::ExitCode" },
+]

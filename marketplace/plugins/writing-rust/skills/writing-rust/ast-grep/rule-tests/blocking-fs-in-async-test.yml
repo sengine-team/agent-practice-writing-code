@@ -1,0 +1,25 @@
+id: rust-blocking-fs-in-async
+valid:
+  - |
+    fn sync_read(path: &str) -> std::io::Result<String> {
+        std::fs::read_to_string(path)
+    }
+  - |
+    async fn offloaded(path: String) {
+        let _ = tokio::task::spawn_blocking(move || std::fs::read_to_string(&path)).await;
+    }
+  - |
+    async fn async_read(path: &str) -> std::io::Result<String> {
+        tokio::fs::read_to_string(path).await
+    }
+invalid:
+  - |
+    async fn bad_read(path: &str) -> std::io::Result<String> {
+        std::fs::read_to_string(path)
+    }
+  - |
+    fn in_async_block(path: &str) {
+        let _fut = async move {
+            let _ = std::fs::File::open(path);
+        };
+    }

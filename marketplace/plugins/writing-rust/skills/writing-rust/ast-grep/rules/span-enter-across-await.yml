@@ -1,0 +1,29 @@
+id: rust-span-enter-across-await
+language: Rust
+severity: error
+message: Do not hold a `.enter()` span guard in the same block as an `.await`.
+note: A `tracing::Span::enter()` guard held across `.await` leaks the span onto other tasks on the same thread; use `#[tracing::instrument]`, `Instrument::in_current_span()`, or drop the guard in a synchronous inner block before `.await`.
+rule:
+  kind: let_declaration
+  pattern: let $GUARD = $SPAN.enter();
+  precedes:
+    stopBy: end
+    has:
+      kind: await_expression
+      stopBy:
+        any:
+          - kind: async_block
+          - kind: closure_expression
+          - kind: function_item
+  inside:
+    stopBy:
+      any:
+        - kind: closure_expression
+        - kind: function_item
+        - kind: async_block
+    any:
+      - kind: async_block
+      - kind: function_item
+        has:
+          kind: function_modifiers
+          regex: "\\basync\\b"

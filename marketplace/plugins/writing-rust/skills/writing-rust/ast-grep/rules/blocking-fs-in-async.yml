@@ -1,0 +1,23 @@
+id: rust-blocking-fs-in-async
+language: Rust
+severity: error
+message: Do not call blocking `std::fs` I/O directly inside an async context.
+note: Synchronous filesystem I/O blocks the async worker thread; use `tokio::fs` or run the blocking call inside `tokio::task::spawn_blocking`.
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: scoped_identifier
+    regex: "^std::fs::(read|read_to_string|write|read_dir|copy|rename|remove_file|remove_dir|remove_dir_all|create_dir|create_dir_all|metadata|File::open|File::create)$"
+  inside:
+    stopBy:
+      any:
+        - kind: closure_expression
+        - kind: function_item
+        - kind: async_block
+    any:
+      - kind: async_block
+      - kind: function_item
+        has:
+          kind: function_modifiers
+          regex: "\\basync\\b"

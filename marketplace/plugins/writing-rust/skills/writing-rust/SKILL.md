@@ -10,8 +10,9 @@ description: >
 
 # Writing Rust
 
-Conventions are ENFORCED by rustc + clippy pedantic, not memorized. Resolve the gate, run it on
-what you touched, fix what it reports.
+Conventions are ENFORCED by rustc, clippy (`strict-lints.toml` + `clippy.toml`), and structural AST
+checks (`ast-grep/sgconfig.yml`), not memorized. Resolve the gate, run it on what you touched, fix
+what it reports.
 
 Two things save tokens: get ownership right the FIRST time (§3), and rarely ever suppress (§4).
 
@@ -24,30 +25,18 @@ Project settings win (config-as-spec): run the project's gate; do not invent a s
 - **`resolve_gate.sh --run`** = uniform host-agnostic backstop (`cargo fmt --check` + clippy at
   the pedantic level, read-only). A project's own `[lints.clippy]` table still governs which
   individual lints fire — including a reasoned narrow allow like the shipped
-  `must-use-candidate = allow` — but `--run` checks both places the crate-wide, unreasoned
-  suppression §4 rule 1 forbids can be written, and neither check is a text match.
-  **Manifest:** it parses `Cargo.toml` as TOML (Python's stdlib `tomllib`) and forces pedantic
-  back on over a group allow, so every spelling is caught alike — the inline form
-  (`pedantic = { level = "allow" }`), the `[lints.clippy.pedantic]` sub-table form, and the
-  bare-string shorthand (`pedantic = "allow"`). A comment mentioning "pedantic" and "allow" is
-  never mistaken for one; a parser does not see comment text as lint data.
-  **Source:** a source attribute outranks a `-W` flag, so a group allow there cannot be
-  overridden and is reported as the violation it is. `--run` finds it by running a second
-  read-only clippy pass with the group forbidden and reading rustc's own
-  `forbidden_lint_groups` diagnostics out of `--message-format=json`. rustc does the parsing, so
-  `#![allow(clippy::pedantic)]` is caught however it is written — split across lines, inside a
-  lint list, behind `cfg_attr`, spelled `expect(...)`, widened to `#![allow(warnings)]`, pinned
-  to an item rather than a crate or module, or produced by macro expansion — while the same text
-  in a comment or a string literal is never an attribute and never reported. A narrow per-lint
-  `#![allow(clippy::cast_lossless)]` is deliberately left alone: the diagnostic names the lint
-  that was allowed, so config-as-spec survives. What `--run` still cannot see is an attribute no
-  `.rs` file in the crate spells — code generated into `OUT_DIR` and `include!`d, or one
-  injected by a dependency's macro. If the host has no working `python3` (`tomllib`, Python
-  3.11+, for the manifest; any `python3` for the source pass) and the question cannot be ruled
-  out cheaply, `--run` refuses to guess and reports could-not-run rather than silently trusting
-  or overriding. Treat `--run` as a useful check, not a guarantee — reviewing what a subagent
-  actually wrote is still required. Exit 0 clean, 1 violation, 2 could not run. It may disagree
-  with CI or the project Makefile or justfile; not sufficient alone for DONE when the project gate differs.
+  `must_use_candidate = allow` — while `--run` checks both surfaces where crate-wide pedantic
+  suppression can be written, without text matching.
+  **Manifest:** parses `Cargo.toml` with Python `tomllib` and forces pedantic back on over any
+  `pedantic = "allow"` spelling (inline table, sub-table, or bare string), ignoring comments.
+  **Source:** runs a second read-only clippy pass forbidding `clippy::pedantic` and `warnings` and
+  reads rustc's `forbidden_lint_groups` JSON diagnostics, catching `#![allow(clippy::pedantic)]`,
+  `expect(...)`, `#![allow(warnings)]`, `cfg_attr`, lint lists, item-level allows, and
+  macro-expanded attributes while leaving narrow per-lint allows alone. It cannot see `OUT_DIR` /
+  `include!` or dependency-macro attributes, and reports could-not-run (exit 2) rather than
+  guessing if `python3`/`tomllib` is missing. Treat `--run` as a useful check, not a guarantee —
+  reviewing subagent output is still required. Exit 0 clean, 1 violation, 2 could not run; not
+  sufficient alone for DONE when the project gate differs.
 - **Hooks** = advisory only; never satisfy DONE. Hook silence or exit-2 is unknown, not green.
 
 ## 1. Resolve the gate (first match wins)
@@ -94,9 +83,9 @@ When enabled, the hook runs `cargo fmt` (the safe autofix) on the single touched
 reports clippy findings without fixing them. **Re-read the file** after that if it ran the
 autofix.
 
-**Stop** first requires an edit to an existing Rust file from the same host, repo, and
-session. Only then may it run the project's print-mode lint line as an advisory. The Rust-touch
-ledger entry is one-shot (see this plugin's `rust_touch_ledger.py`), so Bash-only activity stays silent.
+**Stop** first requires an edit to an existing Rust file from the same host, repo, and session.
+Only then may it run the project's print-mode lint line as an advisory. The Rust-touch ledger
+entry is one-shot (see this plugin's `rust_touch_ledger.py`), so Bash-only activity stays silent.
 
 Claude and Grok use the same Rust-touch guard.
 **Claude:** reads `hooks/hooks.json` directly.
@@ -112,32 +101,22 @@ PostToolUse is **passive** (stdout ignored for model inject) — the on-disk `ca
 the reliable signal. Silence/exit-2 is unknown, not green — hooks never satisfy DONE.
 
 ### What `-D warnings` does
-`-D warnings` promotes every lint sitting at warn level after all flags are processed. Its
-position in the argument list does not matter. Measured on clippy 0.1.98 against a crate whose
-only defect is a pedantic-only violation:
-
-    -W clippy::pedantic -D warnings   exit 101
-    -D warnings -W clippy::pedantic   exit 101
-    -D warnings alone                 exit 0
-    -W clippy::pedantic alone         exit 0
-
-Flag order matters only when the same lint or group is named twice. The last mention wins, so
-`-D clippy::pedantic -A clippy::pedantic` allows it and the reverse denies it. The commands in
-this skill write `-W clippy::pedantic` before `-D warnings` as a house convention, so every
-printed command looks the same. It is not a correctness requirement.
+`-D warnings` promotes every lint sitting at warn level after all flags are processed; its position
+does not matter (measured on clippy 0.1.98: both `-W clippy::pedantic -D warnings` and
+`-D warnings -W clippy::pedantic` exit 101 on a pedantic-only violation; either flag alone exits 0).
+Flag order matters only when the same lint or group is named twice — **last mention wins**. We
+write `-W clippy::pedantic` before `-D warnings` as a house convention so every printed command
+matches.
 
 ### Doctests and the MSRV check
 `cargo test` already runs a library target's doctests. `cargo clippy --all-targets` does **not**
 lint them — do not assume the clippy step covered doctests; the test step is what covers them.
 
 A crate that declares a minimum supported Rust version in `Cargo.toml`'s `rust-version` key also
-gets checked against that version. A gate that passes on the local toolchain says nothing
-about the version the crate promised its users:
+gets checked against that version on library and binary targets (excluding tests, benches, and
+examples whose dev-dependencies are outside the crate's `rust-version` promise):
 
     cargo +<msrv> check --lib --bins --all-features
-
-This covers the library and binaries only, deliberately excluding tests, benches, and examples,
-because those pull in dev-dependencies that the crate's `rust-version` promise does not cover.
 
 Skip this step entirely when the crate declares no `rust-version`. If the matching toolchain is
 missing, install it with `rustup toolchain install <rust-version>` and report a failed install —
@@ -170,93 +149,54 @@ wrong by default:
 6. Iterate rather than index, and do not `collect()` into a `Vec` that is iterated again
    immediately.
 
-Each trap above is a one-line summary; the fix is structural, not a quick patch. For worked
-examples, see the clone and `Arc<Mutex<T>>` material in `rust-antipatterns.md` and the
-`Send`-bound fix in `rust-async.md`.
+For worked examples, see `rust-antipatterns.md` (clone, `Arc<Mutex<T>>`) and `rust-async.md`
+(`Send` bounds).
 
 ## 4. Suppression policy
-Rust offers more ways to hide a problem than Python does. Five rules govern where a problem
-is allowed to disappear, not five interchangeable techniques to pick from. Each rule below is
-absolute author discipline, stated as such regardless of what the shipped gate happens to check.
+Deterministic guardrails live in three companion files beside this skill:
+- `strict-lints.toml` (`Cargo.toml` `[lints.clippy]`): enables `pedantic` plus restriction lints
+  `undocumented_unsafe_blocks`, `unwrap_used`, `indexing_slicing`, `let_underscore_must_use`,
+  `allow_attributes`, and `allow_attributes_without_reason` (allowing only `must_use_candidate`,
+  recorded as corpus-wide noise in `docs/measurements/2026-08-21-clippy-levels.md`).
+- `clippy.toml` (crate root): configures test exemptions (`allow-unwrap-in-tests`,
+  `allow-indexing-slicing-in-tests`), `await-holding-invalid-types` (`tracing::span::Entered`,
+  `tracing::span::EnteredSpan`), and `disallowed-methods` (`tokio::sync::mpsc::unbounded_channel`,
+  timeout-less `reqwest` helpers, `std::process::exit`). `clippy.toml` sets thresholds and
+  disallowed items; it cannot express lint levels.
+- `ast-grep/sgconfig.yml`: structural AST rules for patterns clippy misses
+  (`collect::<Vec<_>>().iter()`, blocking `thread::sleep`/`std::fs` in async, `read_exact`/
+  `write_all` in `select!`, detached `tokio::spawn`, loop `s = s + &...`, `span.enter()` across
+  `.await`). Run `ast-grep scan -c ast-grep/sgconfig.yml <path>`.
 
-A note after each one says plainly whether `strict-lints.toml` enforces it, verified by writing a
-crate that violates the rule and running the real gate against it. That way nobody reading this
-table mistakes "the rule exists" for "the tool catches a violation of it."
-1. `#[allow]` goes at the narrowest possible scope and carries a reason. Crate-level allows are
-   confined to the reasoned list in `strict-lints.toml` — a `[lints.clippy]` fragment you paste
-   into your own `Cargo.toml`. It is not a `clippy.toml`; that file cannot express lint levels at
-   all, only configuration thresholds such as the cognitive complexity limit. No lint checks any
-   of this — a crate-wide, unreasoned `#![allow(clippy::pedantic)]` sitting over a real pedantic
-   violation compiles exactly as clean as a narrow, reasoned one. `resolve_gate.sh --run` checks
-   the group half of the rule, in both places it can be written: a manifest `pedantic = "allow"`
-   (parsed as TOML, then overridden) and a source-level `#![allow(clippy::pedantic)]` (found by
-   forbidding the group and reading rustc's own `forbidden_lint_groups` diagnostics, then
-   reported rather than overridden, since a source attribute outranks a command-line flag). What
-   still nothing checks is whether an allow carries a reason, or whether a narrow per-lint allow
-   was the right call — a narrow allow is left alone on purpose, being indistinguishable from a
-   reasoned one.
-2. No `unwrap()` in library code. Use `expect()` only where the invariant is proven directly above
-   the call, and make the message name that invariant. The gate does not check this.
-   `clippy::missing_panics_doc` requires only that a public function documented to panic carry a
-   `# Panics` section. It does not care whether the panic comes from `unwrap()` or `expect()`, and
-   it never reads what an `expect()` message says. `.expect("oops")` passes as cleanly as a
-   message that names the invariant, as long as a `# Panics` section exists somewhere on
-   the function.
-3. Every `unsafe` block carries a `// SAFETY:` comment naming the invariant it upholds. There is
-   no exception to this. The gate checks only that a comment exists, never that it says the right
-   thing. That check runs only once a project has pasted `strict-lints.toml`'s table into its
-   manifest. `clippy::undocumented_unsafe_blocks` is a restriction-group lint, so the raw `-W
-   clippy::pedantic -D warnings` gate a project without that table gets never runs it at all. See
-   `rust-unsafe.md` for what that split looks like against real code.
-4. No `as` cast that can lose information. Which replacement is correct depends on the
-   conversion:
-   - A narrowing integer conversion, such as `u64` to `u32`, uses `try_into()` and handles the
-     error.
-   - A widening integer conversion, such as `u8` to `u32`, uses `.into()`, because it cannot fail
-     and clippy flags a fallible conversion used where an infallible one exists.
-   - A conversion between a float and an integer has no `TryFrom` in the standard library at all.
-     It needs an explicit range check plus a documented `as` cast — the one case where an `as`
-     cast is acceptable. Each lint it still trips is named in its own narrowly scoped
-     `#[allow]`, with a comment. A float-to-integer conversion usually trips more than one
-     pedantic lint at once: precision loss on the bound, sign loss and truncation on the
-     cast itself. Allow each by name; do not reach for a wider allow to cover all three.
-
-   The gate does check this one. `clippy::cast_possible_truncation` fires on the narrowing case,
-   `clippy::cast_lossless` fires on the widening case, and `clippy::cast_possible_truncation` plus
-   `clippy::cast_sign_loss` fire together on the float-to-integer case. All three were confirmed
-   directly against the three functions above. All three lints are pedantic-level, already live in
-   the shipped table. What the gate does not check is which fix a reader reaches for once one of
-   these fires, or whether a resulting `#[allow]` carries the comment item 1 asks for.
-5. `.clone()` is not a suppression tool. It is the one a model reaches for first, and trap 2 in
-   §3 is why that reflex is wrong more often than it is right. The gate does not check this.
-   `clippy::redundant_clone` exists and does catch the narrowest case, a clone immediately
-   dropped without further use, but it is a `nursery`-group lint this table does not enable. The
-   far more common case this rule is really about is a clone that is used but was never
-   structurally necessary. Deciding whether it was necessary is a judgment call no lint can make;
-   see the item below.
-
-The three `as` cast cases from item 4, together:
+Five suppression rules remain author discipline for what linters cannot judge:
+1. Prefer narrowest-scope `#[expect(..., reason = "...")]` (`allow_attributes` +
+   `allow_attributes_without_reason` enforce syntax; reviewers judge whether the suppression is
+   warranted). Crate-level allows stay confined to `strict-lints.toml`.
+2. No `unwrap()` in library code (`unwrap_used` enforces this). Use `expect()` only where the
+   invariant is proven directly above the call and name that invariant in the message.
+3. Every `unsafe` block carries a `// SAFETY:` comment naming the invariant it upholds
+   (`undocumented_unsafe_blocks` checks presence only; soundness is reviewer/MIRI discipline — see
+   `rust-unsafe.md`).
+4. No lossy `as` casts (`cast_possible_truncation`, `cast_lossless`, `cast_sign_loss` enforce
+   this): use `try_into()` for narrowing integers, `.into()` for widening integers, and a range
+   check plus narrowly `#[expect(..., reason = "...")]`ed `as` for float↔integer.
+5. `.clone()` is not a suppression tool (trap 2 in §3; necessity is a structural judgment call).
 
 ```rust
 // illustrative
 fn narrow(x: u64) -> Result<u32, std::num::TryFromIntError> {
-    x.try_into() // fallible: u64 may not fit in u32
+    x.try_into()
 }
 
 fn widen(x: u8) -> u32 {
-    x.into() // infallible: every u8 fits in u32
+    x.into()
 }
 
 fn to_index(x: f64) -> Option<usize> {
-    // no TryFrom<f64> for usize; usize::MAX as f64 loses precision above 2^52, but that only
-    // widens the accepted range slightly -- it never lets a value the range check should
-    // reject through.
-    #[allow(clippy::cast_precision_loss)]
+    #[expect(clippy::cast_precision_loss, reason = "rounding usize::MAX only widens the checked upper bound slightly")]
     let upper_bound = usize::MAX as f64;
     if x.is_finite() && x >= 0.0 && x <= upper_bound {
-        // sign and truncation are both covered by the range check above: x >= 0.0 rules out
-        // sign loss, and x <= upper_bound rules out truncation.
-        #[allow(clippy::cast_sign_loss, clippy::cast_possible_truncation)]
+        #[expect(clippy::cast_sign_loss, clippy::cast_possible_truncation, reason = "range check guarantees 0.0 <= x <= upper_bound")]
         let idx = x as usize;
         Some(idx)
     } else {
@@ -264,8 +204,6 @@ fn to_index(x: f64) -> Option<usize> {
     }
 }
 ```
-
-Every `unsafe` block's `// SAFETY:` comment names the invariant, not the mechanism:
 
 ```rust
 // illustrative
@@ -276,52 +214,28 @@ unsafe fn read_at(ptr: *const u8, len: usize) -> &'static [u8] {
 ```
 
 ## Behavior (judgment)
-These are judgment calls, not lint rules. Measured against this plugin's seventeen-defect corpus,
-clippy pedantic (0.1.98, rechecked on 0.1.100) catches 10 of 17 defects and nursery adds
-nothing beyond pedantic. The measurement is `docs/measurements/2026-08-21-clippy-levels.md` in
-the agent-practice-writing-code source repository. It is not installed with the plugin, so the results that
-matter are stated here and in `rust-antipatterns.md`. The seven defects it does not catch are
-items 1 through 7 below — exactly the behavior a model has to get right without tooling
-support.
+Measured against this plugin's 17-defect corpus (`docs/measurements/2026-08-21-clippy-levels.md`,
+source repository only), clippy pedantic alone catches 10 of 17 defects and nursery adds nothing.
+`strict-lints.toml` (`indexing_slicing`, `let_underscore_must_use`) and `ast-grep/sgconfig.yml`
+(`collect-then-iterate`, loop `s = s + &...`, blocking calls in async, `select!` cancel-safety,
+detached `tokio::spawn`) now enforce the deterministic subset. The remaining judgment calls require
+author and reviewer discipline:
 
-1. A `.clone()` with no structural reason behind it — not a borrow-checker workaround, but an
-   unexamined default.
-2. Needless string concatenation in a loop; build with an iterator and `collect()`, or push into
-   one `String` reused across iterations, not `s = s + &next` each time.
-3. `collect()` into a `Vec` immediately re-iterated is a wasted allocation; iterate the original.
-4. An undocumented panic reachable through something other than `unwrap()`/`expect()` — an
-   out-of-range index is the common case, and clippy's `missing_panics_doc` does not always catch
-   it. Unsigned subtraction is the other everyday one. `a - b` on a `u32` (or any other unsigned
-   type) panics on overflow in a debug build and silently wraps in release. Nothing in this
-   plugin's gate catches either behavior. `clippy::arithmetic_side_effects` would catch it, but it
-   lives in clippy's restriction group, and this plugin does not ship it. Reach for `checked_sub`
-   (an `Option`, `None` on overflow), `saturating_sub` (clamps to the type's minimum), or
-   `wrapping_sub` (explicit, intentional wraparound) instead of a bare `-`. Use one of these
-   wherever the subtrahend is not provably smaller.
-5. `Arc<Mutex<T>>` used for single-threaded accumulation, where an owned value threaded through
-   the call chain would do.
-6. A quadratic scan where a lookup structure (`HashMap`, sorted `Vec` plus binary search) turns it
-   linear or log-linear.
-7. A discarded `Result` sitting in a shadowed binding instead of being propagated, matched, or
-   deliberately dropped with `let _ = ...` and a comment saying why.
-
-Float equality (`==` instead of a tolerance comparison) is not on this list — clippy pedantic's
-`float_cmp` does catch it under an ordinary function name. It only goes quiet inside a function
-whose name starts or ends with the segment `eq`; see `rust-antipatterns.md`'s closing note for
-the two side-by-side functions that show it.
-
-Naming conventions on a public item are quieter than this table's lint list suggests, for an
-unrelated reason. That's because clippy defaults `avoid-breaking-exported-api = true`, which
-silences 15 of the lints this table enables — `wrong_self_convention` among them, plus `vec_box`,
-`option_option`, `redundant_allocation`, and `unnecessary_wraps`. That happens the moment the item
-they would flag is `pub`.
-
-This table cannot override that default; the key is a `clippy.toml` threshold, not a lint level.
-So a project restores that coverage on its own public surface by setting
-`avoid-breaking-exported-api = false` in its own `clippy.toml`. See `rust-api.md` for the
-mechanism, shown across four self-parameter shapes. The full 15-lint measurement is in the
-source repository's `docs/measurements/2026-08-21-clippy-levels.md`, not in the installed plugin.
-(depth and worked examples → `rust-antipatterns.md`.)
+1. An unexamined `.clone()` with no structural reason behind it.
+2. Unsigned subtraction (`a - b` on `u32`/etc.) that panics in debug and wraps in release when the
+   subtrahend is not provably smaller — use `checked_sub`, `saturating_sub`, or `wrapping_sub`.
+3. `Arc<Mutex<T>>` around single-threaded work where an owned value threaded through calls suffices.
+4. A quadratic scan (`.contains()` on a slice inside a loop) where a `HashSet`/`HashMap` or sorted
+   binary search turns it linear or log-linear.
+5. Loop string building with `+=` without upfront capacity (`String::with_capacity` or iterator
+   `collect()`).
+6. Float equality (`==`) inside a function whose name starts or ends with `eq`: pedantic's
+   `float_cmp` catches float `==` everywhere else, but silences itself on `eq`-named helpers.
+7. Public-API lints silenced by clippy's default `avoid-breaking-exported-api = true` (15 lints in
+   `strict-lints.toml`, including `wrong_self_convention`, `vec_box`, `option_option`,
+   `redundant_allocation`, `unnecessary_wraps`). Set `avoid-breaking-exported-api = false` in
+   `clippy.toml` on pre-1.0 or internal crates (`rust-api.md`).
+(Depth and worked examples → `rust-antipatterns.md`.)
 
 ## 5. Discipline
 - Re-run the EXACT failing gate after each fix — don't trust the first compiler output.
@@ -393,54 +307,25 @@ If neither the named profile nor a fresh isolated generic agent is available
 when review is required, mark the review incomplete. The tiny-mechanical skip remains unaffected.
 
 ## Dispatching Rust to a subagent
-A subagent you dispatch runs in its own context and MAY NOT apply this skill — never rely on it.
-Some hosts DO surface the skill to a dispatched generic subagent: one observed run had a Claude
-Code `general-purpose` subagent auto-invoke it and apply the ownership conventions. That is not
-guaranteed and varies by host and run. Critically, a subagent that DOES invoke the skill still
-may not RUN the gate. Restricted agent types with no skill-invocation capability cannot invoke
-skills at all. So auto-discovery is never the guarantee — the gate is:
-- **Always — host-agnostic backstop + authoritative DONE:** run the gate on the subagent's
-  output before accepting it. `skills/writing-rust/resolve_gate.sh --run <dir>` is the
-  uniform read-only backstop (`cargo fmt --check` + clippy pedantic, exits non-zero on a
-  violation); reject output that introduced a suppression. That includes a `[lints.clippy]`
-  table the subagent wrote itself with `pedantic = { level = "allow" }`, or the equivalent
-  `[lints.clippy.pedantic]` sub-table, or the bare-string `pedantic = "allow"` — `--run` parses
-  the manifest as TOML rather than matching text, so it catches every spelling of that
-  suppression alike and forces pedantic back on over it. It also catches the source-level
-  `#![allow(clippy::pedantic)]` a subagent could write instead, by forbidding the group in a
-  second read-only clippy pass and reading rustc's own `forbidden_lint_groups` diagnostics back;
-  because rustc does the parsing, a comment, a string literal, `cfg_attr`, a lint list, an
-  item-level `#[allow]`, `expect(...)`, `#![allow(warnings)]`, and macro expansion all resolve
-  correctly rather than needing a pattern each. It deliberately leaves a narrow per-lint allow
-  alone, since that is config-as-spec and indistinguishable from a reasoned one, and it cannot
-  see an attribute no `.rs` file in the crate spells — code generated into `OUT_DIR`, or one
-  injected by a dependency's macro. So `--run` is a useful check against both forms of that
-  suppression, not a guarantee — still review what the subagent actually wrote. `--run` alone
-  is not DONE when the project gate differs — DONE still needs the project's print-mode gate
-  (§1) plus scoped tests. Hooks and hook silence never satisfy DONE. Agent paths below are convenience
-  once installed.
-- **Claude (plugin installed):** dispatch the `rust-implementer` agent
-  (`agents/rust-implementer.md`) — it carries these conventions and runs the gate; use
-  `rust-reviewer` to check the result. The marketplace install vendors these agents into the
-  plugin, so Claude discovers them automatically. For an uninstalled checkout, place the file in
-  `.claude/agents/` or paste the conventions into the dispatch prompt.
-- **Codex (plugin installed):** Codex custom agents are TOML in `~/.codex/agents/` — the
-  personal scope only; Codex never reads agent definitions from a project's `.codex/agents/`
-  (`name` / `description` / `developer_instructions`, plus optional `config.toml` keys). The
-  plugin's `hooks/codex/install_codex_hooks.sh` copies `agents/rust-implementer.toml` +
-  `agents/rust-reviewer.toml` there (`codex plugin add` does not). Then `spawn_agent` targets
-  them by name. Both pin `model = "gpt-5.6-terra"` and
-  `model_reasoning_effort = "high"` — the mid tier, matching the Claude agents' `model: sonnet`.
-  Codex resolves a spawn's model as explicit spawn value → agent file → `[agents]` defaults →
-  parent session, so without the pin a subagent inherits the session flagship. Selecting a
-  model without an explicit effort falls back to that model's default, so both keys are required.
-  Because the agent file outranks `[agents]`, this pin overrides a user's own
-  `agents.default_subagent_model`. If a CLI regression drops a custom agent to a generic
-  subagent, paste this block
-  into the spawn prompt: "Borrow, don't clone by reflex — split the borrow or restructure the
-  type first before reaching for `.clone()`; `Arc<Mutex<T>>` by reflex is usually a
-  message-passing problem; every `unsafe` block carries a `// SAFETY:` comment naming the
-  invariant; a narrowing `as` cast uses `try_into()`, a widening one uses `.into()`, and a
-  float/integer `as` cast is range-checked, documented, and narrowly `#[allow]`ed; never
-  suppress; then run `cargo fmt --check` + clippy pedantic + scoped `cargo test` on what you
-  touched."
+A subagent you dispatch runs in its own context and MAY NOT apply this skill or run the gate.
+Auto-discovery is never the guarantee — the gate is:
+- **Always — host-agnostic backstop + authoritative DONE:** run
+  `skills/writing-rust/resolve_gate.sh --run <dir>` on the subagent's output before accepting it
+  (checks fmt, clippy pedantic, and both manifest and source crate-wide group suppressions — see
+  Oracle above), review what the subagent wrote, and run the project's print-mode gate (§1) plus
+  scoped tests. Hooks and hook silence never satisfy DONE.
+- **Claude (plugin installed):** dispatch `rust-implementer` (`agents/rust-implementer.md`) and
+  `rust-reviewer` (`agents/rust-reviewer.md`). The marketplace install vendors them automatically;
+  for an uninstalled checkout, place them in `.claude/agents/` or paste the conventions below.
+- **Codex (plugin installed):** Codex custom agents are TOML in `~/.codex/agents/` (the personal scope only;
+  Codex never reads agent definitions from a project's `.codex/agents/`). The plugin's
+  `hooks/codex/install_codex_hooks.sh` copies `agents/rust-implementer.toml` +
+  `agents/rust-reviewer.toml` there (`codex plugin add` does not). Target them via `spawn_agent`.
+  Both pin `model = "gpt-5.6-terra"` and `model_reasoning_effort = "high"` (matching Claude's
+  `model: sonnet`) so spawned subagents inherit neither the session flagship nor default effort. If
+  a CLI regression drops a custom agent to a generic subagent, paste into the spawn prompt:
+  "Borrow, don't clone by reflex — split the borrow or restructure the type first; `Arc<Mutex<T>>`
+  by reflex is usually message passing; prefer `#[expect(..., reason = "...")]` and the
+  `strict-lints.toml` + `clippy.toml` + `ast-grep/sgconfig.yml` baselines; every `unsafe` block
+  carries a `// SAFETY:` invariant comment; never suppress; then run `cargo fmt --check` + clippy
+  pedantic + scoped `cargo test` on what you touched."

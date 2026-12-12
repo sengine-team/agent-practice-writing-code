@@ -120,8 +120,9 @@ pub fn sum_doubled(values: &[i32]) -> i32 {
 }
 ```
 
-Both compile clean and produce the same total. Only the wasted `Vec` in between separates them,
-and that allocation leaves no trace a lint can see in the final binary's correctness.
+Both compile clean under clippy pedantic and produce the same total. Because clippy has no lint for
+a wasted intermediate `Vec`, this plugin's `ast-grep/sgconfig.yml` (`rust-collect-then-iterate`)
+catches `.collect::<Vec<_>>().iter()` structurally.
 
 ## A panic that isn't a call to `unwrap` or `expect`
 
@@ -130,18 +131,21 @@ in a public function. That is how defect 5 in the corpus gets caught. But it doe
 way a function can panic.
 
 Indexing past a slice's end panics too. `docs/measurements/2026-08-21-clippy-levels.md` records
-that case as defect 10, caught by no clippy level, including `missing_panics_doc`.
+that case as defect 10, caught by no default/pedantic/nursery clippy level, including
+`missing_panics_doc`. This plugin's tightened `strict-lints.toml` enables the restriction lint
+`clippy::indexing_slicing`, so the shipped gate now rejects it deterministically:
 
 ```rust
-// bad-behavior
+// bad-gate
 /// Returns the first element of `values`.
 pub fn first(values: &[i32]) -> i32 {
     values[0]
 }
 ```
 
-Call this with an empty slice and it panics, with no `# Panics` section warning the caller and no
-lint that caught the gap.
+Call this with an empty slice and it panics. On a project without `strict-lints.toml`, no pedantic
+lint warns you; with `strict-lints.toml`, `clippy::indexing_slicing` catches it at compile time
+(paired with `allow-indexing-slicing-in-tests = true` in `clippy.toml`).
 
 As `rust-errors.md` lays out, an empty slice is the caller's input, not a broken invariant inside
 this function. The deeper fix isn't a doc comment. It's a signature that stops promising a value
@@ -247,10 +251,11 @@ product of the two slices' lengths, while the second's grows with their sum.
 Binding a fallible call's result to `_` throws away whatever error it carried, silently. The
 call still runs, but nothing downstream (not the caller, not a log, not even a comment) learns
 whether it succeeded. `docs/measurements/2026-08-21-clippy-levels.md` records this as defect 15,
-caught by no clippy level.
+caught by no default/pedantic/nursery clippy level. This plugin's tightened `strict-lints.toml`
+enables `clippy::let_underscore_must_use`, so the shipped gate now rejects it deterministically:
 
 ```rust
-// bad-behavior
+// bad-gate
 /// Writes `data` to `path`.
 pub fn save(path: &str, data: &[u8]) {
     let _ = std::fs::write(path, data);
@@ -273,10 +278,9 @@ pub fn save(path: &str, data: &[u8]) -> std::io::Result<()> {
 }
 ```
 
-`let _ = ...` is not always wrong — `SKILL.md`'s "Behavior (judgment)" section names it as the
-deliberate way to drop a `Result` on purpose, provided a comment says why. What makes the version
-above a defect is that nothing says why: the discard reads as an oversight, not a decision, and no
-lint distinguishes the two.
+If a `Result` truly must be dropped, pair `let _ = ...` with an explicit
+`#[expect(clippy::let_underscore_must_use, reason = "...")]` so the decision and its reason are
+checked by the gate instead of silently discarded.
 
 ## A note on `float_cmp` and function names
 

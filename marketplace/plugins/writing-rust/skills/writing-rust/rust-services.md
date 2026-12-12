@@ -601,10 +601,12 @@ That guard is `tracing`'s own answer to this exact mistake, and it works. A futu
 `EnteredSpan` across an `.await` is rejected by `tokio::spawn` before it ever runs.
 
 `Span::enter(&self)` is the other guard, and it is the one this document has been using. It
-borrows the span instead of consuming it and returns `Entered`, which carries no such marker.
-Verified the same way: passing one to the identical `T: Send` function compiles clean. Nothing at
-compile time distinguishes a correct use of `.enter()` from a wrong one. The only sign of trouble
-is the trace itself:
+borrows the span instead of consuming it and returns `Entered`, which carries no `!Send` marker.
+Verified the same way: passing one to the identical `T: Send` function compiles clean without extra
+configuration. This plugin's shipped `clippy.toml` closes that gap deterministically by listing
+`tracing::span::Entered` and `tracing::span::EnteredSpan` in `await-holding-invalid-types` (backed
+up structurally by `ast-grep`'s `rust-span-enter-across-await`). Without that configuration, the
+only sign of trouble is the trace itself:
 
 ```rust
 // illustrative

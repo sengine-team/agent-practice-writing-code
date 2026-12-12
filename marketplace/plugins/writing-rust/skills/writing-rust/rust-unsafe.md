@@ -66,7 +66,8 @@ checklist: read a call site, check each item, decide.
 
 This plugin's shipped `strict-lints.toml` enables `clippy::undocumented_unsafe_blocks` as `warn`,
 promoted to a hard error by this gate's `-D warnings`. The lint lives in clippy's `restriction`
-group (the only entry in this table drawn from that group), and it checks for exactly one thing:
+group (alongside `unwrap_used`, `indexing_slicing`, `let_underscore_must_use`, `allow_attributes`,
+and `allow_attributes_without_reason`), and it checks for exactly one thing:
 a `// SAFETY:`-shaped comment sitting immediately before an `unsafe` block. It does not read what
 that comment says. That check exists only once a project has pasted this table into its own
 manifest (`resolve_gate.sh`'s rung 2); a project without the table gets the raw `-W
