@@ -1,0 +1,29 @@
+# writing-python gate begin
+# Rollback-only legacy block managed by hooks/codex/install_codex_hooks.sh.
+# Plugin-native Codex hooks are the normal installation path.
+# Coexists with peon (peon uses different begin/end markers). Do NOT also use
+# ~/.codex/hooks.json for these events. Codex warns only when hooks.json and
+# config.toml collide within the same layer; a plugin-native hook and this
+# config route raise no warning and both simply run, so the gate executes
+# twice.
+# Trust: run /hooks in the Codex TUI (or --dangerously-bypass-hook-trust) after install.
+# PLUGIN_ROOT is rewritten by install_codex_hooks.sh to an absolute path.
+
+[[hooks.PostToolUse]]
+matcher = "apply_patch"
+# Also fire if Codex ever aliases Write/Edit tool names:
+# matcher = "apply_patch|Write|Edit"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_post_edit.sh"
+timeout = 120
+
+[[hooks.Stop]]
+matcher = "*"
+
+[[hooks.Stop.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_coarse_typecheck.sh"
+timeout = 300
+# writing-python gate end

@@ -1,0 +1,53 @@
+[
+  {
+    "touched_path": "repo/package.json",
+    "expected_package_root": "repo",
+    "expected_conventions_paths": [],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/apps/web/package.json",
+    "expected_package_root": "repo/apps/web",
+    "expected_conventions_paths": ["repo/apps/web/.ts-conventions.md"],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/apps/web/src/view.tsx",
+    "expected_package_root": "repo/apps/web",
+    "expected_conventions_paths": [
+      "repo/apps/web/src/typescript-conventions.toml",
+      "repo/apps/web/.ts-conventions.md"
+    ],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/apps/web/src/typescript-conventions.toml",
+    "expected_package_root": "repo/apps/web",
+    "expected_conventions_paths": [
+      "repo/apps/web/src/typescript-conventions.toml",
+      "repo/apps/web/.ts-conventions.md"
+    ],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/apps/web/.ts-conventions.md",
+    "expected_package_root": "repo/apps/web",
+    "expected_conventions_paths": ["repo/apps/web/.ts-conventions.md"],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/orphan/typescript-conventions.toml",
+    "expected_package_root": "repo/orphan",
+    "expected_conventions_paths": [
+      "repo/orphan/typescript-conventions.toml",
+      "repo/orphan/.ts-conventions.md"
+    ],
+    "runnable": true
+  },
+  {
+    "touched_path": "repo/prose-only/.ts-conventions.md",
+    "expected_package_root": null,
+    "expected_conventions_paths": ["repo/prose-only/.ts-conventions.md"],
+    "runnable": false
+  }
+]

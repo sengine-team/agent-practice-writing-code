@@ -1,0 +1,32 @@
+@startuml context
+!include <C4/C4_Context>
+!include names.puml
+' Question: who uses the plugins, which hosts run them, and what outside the repository do they touch?
+' Sources: README.md install steps, docs/manual.md, the plugin manifests,
+'   install_grok_hooks.sh.tmpl (global hook file points at the plugin folder it ran from),
+'   install_codex_hooks.sh.tmpl (copies agents into ~/.codex/agents; landed 2026-12-01, in flight)
+title Agent Practice Writing Code: system context
+
+Person(developer, $developerLabel, "Works in a project with a coding agent")
+Person(contributor, $contributorLabel, "Changes the plugins in this repository")
+
+System(writingCode, $writingCodeLabel, "Six language plugins: skills, implementer and reviewer agents, advisory hooks, gate resolvers", $link="container.svg")
+
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host. Loads skills, agents and hooks from an installed plugin")
+System_Ext(codex, $codexLabel, "Agent host. Loads skills and hooks from an installed plugin; reads agents only from <U+007E>/.codex/agents")
+System_Ext(grok, $grokLabel, "Agent host. Runs only global hooks in <U+007E>/.grok/hooks, which a plugin's installer writes")
+System_Ext(project, $projectLabel, "Owns the lint, typecheck and test commands that form the gate")
+System_Ext(toolchain, $toolchainLabel, "ruff, basedpyright, cargo, clang-tidy, eslint, shellcheck and others")
+
+Rel(contributor, writingCode, "Edits, then runs", "just hooks, just check, just test")
+Lay_R(writingCode, contributor)
+Rel(developer, claudeCode, "Installs plugins, asks for changes")
+Rel(developer, codex, "Installs plugins, asks for changes")
+Rel(developer, grok, "Runs the Grok hook installer, asks for changes")
+Rel(developer, project, "Opts in to hooks with a local marker file")
+Rel(claudeCode, writingCode, "Loads", "dist/claude-local marketplace")
+Rel(codex, writingCode, "Loads", "dist/codex-local marketplace")
+Rel(grok, writingCode, "Runs hook scripts in a built plugin folder", "dist/claude-local")
+Rel(writingCode, project, "Reads files to find the gate; the end-of-turn hook may run its typecheck command")
+Rel(writingCode, toolchain, "Hooks run quick single-file checks")
+@enduml

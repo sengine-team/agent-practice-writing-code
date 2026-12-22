@@ -1,0 +1,521 @@
+[growth]
+mode = "enforce"
+dup_min_lines = 8
+source = ["marketplace/plugins/*/**/*.mjs", "marketplace/plugins/*/**/*.py", "marketplace/plugins/*/**/*.sh", "scripts/**/*.py"]
+tests = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
+# Rendered copies of marketplace/shared/hooks templates (just hooks). One copy of each
+# template stays measured, in writing-python or else writing-bash; the rest are generated.
+generated = [
+    "marketplace/plugins/writing-bash/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-bash/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-cpp/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-cpp/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-posix-shell/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-posix-shell/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-bash/tests/test_bash_touch_ledger_shared.py",
+    "marketplace/plugins/writing-bash/tests/test_gate_discovery_shared.py",
+    "marketplace/plugins/writing-posix-shell/tests/test_gate_discovery_shared.py",
+    "marketplace/plugins/writing-cpp/tests/test_hooks_installers.py",
+    "marketplace/plugins/writing-posix-shell/tests/test_hooks_installers.py",
+    "marketplace/plugins/writing-rust/tests/test_hooks_installers.py",
+    "marketplace/plugins/writing-typescript/tests/test_hooks_installers.py",
+    "marketplace/plugins/writing-posix-shell/tests/test_posix_shell_touch_ledger_shared.py",
+    "marketplace/plugins/writing-rust/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-rust/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-typescript/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-typescript/tests/test_hooks_debug.py",
+    "marketplace/plugins/writing-bash/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-rust/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-bash/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-bash/hooks/common/bash_touch_ledger.py",
+    "marketplace/plugins/writing-bash/hooks/common/codex_coarse_check.sh",
+    "marketplace/plugins/writing-bash/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-bash/hooks/common/grok_coarse_check.sh",
+    "marketplace/plugins/writing-bash/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-bash/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-bash/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_cmake.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_explicit.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_notes.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_runners_python.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_runners_config.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_cmake_presets.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_discovery.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_profiles.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/gate_runners.py",
+    "marketplace/plugins/writing-bash/skills/writing-bash/justfile_recipes.py",
+    "marketplace/plugins/writing-cpp/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/codex_coarse_check.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/cpp_touch_ledger.py",
+    "marketplace/plugins/writing-cpp/hooks/common/grok_coarse_check.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-cpp/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-cpp/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_cmake.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_explicit.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_notes.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_runners_python.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_runners_config.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_cmake_presets.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_discovery.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_profiles.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/gate_runners.py",
+    "marketplace/plugins/writing-cpp/skills/writing-cpp/justfile_recipes.py",
+    "marketplace/plugins/writing-cpp/tests/test_cpp_touch_ledger.py",
+    "marketplace/plugins/writing-cpp/tests/test_gate_discovery.py",
+    "marketplace/plugins/writing-posix-shell/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/codex_coarse_check.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/file_predicate.py",
+    "marketplace/plugins/writing-posix-shell/hooks/common/grok_coarse_check.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_hooks.py",
+    "marketplace/plugins/writing-posix-shell/hooks/common/posix_shell_touch_ledger.py",
+    "marketplace/plugins/writing-posix-shell/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_cmake.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_explicit.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_notes.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_runners_python.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_runners_config.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_cmake_presets.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_discovery.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_profiles.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/gate_runners.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/justfile_recipes.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_gate_common.py",
+    "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/shell_support.py",
+    "marketplace/plugins/writing-rust/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-rust/hooks/common/codex_coarse_check.sh",
+    "marketplace/plugins/writing-rust/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-rust/hooks/common/grok_coarse_check.sh",
+    "marketplace/plugins/writing-rust/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-rust/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-rust/hooks/common/rust_touch_ledger.py",
+    "marketplace/plugins/writing-rust/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_cmake.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_explicit.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_notes.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_runners_python.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_runners_config.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_cmake_presets.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_discovery.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_profiles.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/gate_runners.py",
+    "marketplace/plugins/writing-rust/skills/writing-rust/justfile_recipes.py",
+    "marketplace/plugins/writing-rust/tests/test_gate_discovery.py",
+    "marketplace/plugins/writing-rust/tests/test_rust_touch_ledger.py",
+    "marketplace/plugins/writing-typescript/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/codex_coarse_typecheck.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/grok_coarse_typecheck.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-typescript/hooks/common/ts_touch_ledger.py",
+    "marketplace/plugins/writing-typescript/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_cmake.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_explicit.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_notes.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_runners_python.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_runners_config.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_cmake_presets.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_discovery.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_profiles.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/gate_runners.py",
+    "marketplace/plugins/writing-typescript/skills/writing-typescript/justfile_recipes.py",
+    "marketplace/plugins/writing-typescript/tests/test_gate_discovery.py",
+    "marketplace/plugins/writing-typescript/tests/test_ts_touch_ledger.py",
+    "marketplace/plugins/writing-js/hooks/codex/install_codex_hooks.sh",
+    "marketplace/plugins/writing-js/hooks/common/codex_coarse_typecheck.sh",
+    "marketplace/plugins/writing-js/hooks/common/codex_post_edit.sh",
+    "marketplace/plugins/writing-js/hooks/common/grok_coarse_typecheck.sh",
+    "marketplace/plugins/writing-js/hooks/common/grok_post_edit.sh",
+    "marketplace/plugins/writing-js/hooks/common/hook_debug.sh",
+    "marketplace/plugins/writing-js/hooks/common/hook_lib.sh",
+    "marketplace/plugins/writing-js/hooks/common/js_touch_ledger.py",
+    "marketplace/plugins/writing-js/hooks/common/opt_in.sh",
+    "marketplace/plugins/writing-js/hooks/grok/install_grok_hooks.sh",
+    "marketplace/plugins/writing-css/hooks/codex/install_codex_hooks.sh",
+]
+vendor = []
+
+[graph]
+# Skill and hook scripts run standalone and import their siblings by path, so they are not packages.
+loose = ["marketplace/plugins/*/hooks/**/*.py", "marketplace/plugins/*/skills/**/*.py", "scripts/*.py"]
+
+[hygiene]
+require_files = ["AGENTS.md"]
+pytest_timeout = true
+max_unpushed_commits = 30
+
+# Boundary charter 2026-12-20: layers follow the current layout.
+# App tools call library scripts. Plugin hooks and skills use the shared
+# measured copies. Library modules do not import app or plugin modules.
+# shared-gate, shared-shell and scripts-build set no public list. Their importers
+# are flat Python files that Sprawl cannot follow, so may_import states those
+# imports without exempting anything.
+[layers]
+order = ["app", "plugin", "library"]
+
+[[module]]
+name = "tests-writing-typescript"
+paths = []
+tests = ["marketplace/plugins/writing-typescript/tests/**"]
+budget_lines = 29786
+reason = "TypeScript test lines and a proportional share of the original tests budget."
+owns = "TypeScript plugin tests, including toolchain lockfiles and fixtures"
+
+[[module]]
+name = "tests"
+paths = ["marketplace/plugins/*/tests/**", "marketplace/plugins/*/**/tests/**", "marketplace/plugins/*/**/test_*.py", "marketplace/plugins/*/**/*_test.py", "marketplace/plugins/*/**/*.test.*", "marketplace/plugins/*/**/*.spec.*", "scripts/tests/**", "scripts/**/tests/**", "scripts/**/test_*.py", "scripts/**/*_test.py", "scripts/**/*.test.*", "scripts/**/*.spec.*"]
+budget_lines = 39020
+reason = "Remainder of the original tests budget after assigning the TypeScript suite its share."
+
+[[module]]
+name = "shared-gate"
+paths = ["marketplace/plugins/writing-python/skills/writing-python/gate_*.py", "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py"]
+budget_lines = 1734
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = "Shared gate discovery, runner parsing, CMake preset inspection and justfile recipe helpers rendered into all six plugins (measured once in writing-python)"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["shared-shell"]
+layer = "library"
+
+[[module]]
+name = "shared-hooks"
+paths = ["marketplace/plugins/writing-python/hooks/codex/install_codex_hooks.sh", "marketplace/plugins/writing-python/hooks/grok/install_grok_hooks.sh", "marketplace/plugins/writing-python/hooks/common/codex_*.sh", "marketplace/plugins/writing-python/hooks/common/grok_*.sh", "marketplace/plugins/writing-python/hooks/common/hook_*.sh", "marketplace/plugins/writing-python/hooks/common/opt_in.sh", "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py"]
+budget_lines = 1797
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = "Shared hook library, debug switch, opt-in check, touch ledger and Codex/Grok hook adapters and installers rendered into the shared-hook plugins (measured once in writing-python). writing-js receives those copies. writing-css receives only the shared Codex installer."
+capabilities = ["subprocess"]
+consumers = ["writing-python-hooks"]
+may_import = []
+public = ["marketplace/plugins/writing-python/hooks/common/hook_lib.sh"]
+layer = "library"
+
+[[module]]
+name = "shared-shell"
+paths = ["marketplace/plugins/writing-bash/hooks/common/bash_hooks.py", "marketplace/plugins/writing-bash/hooks/common/file_predicate.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py", "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py"]
+budget_lines = 1088
+reason = "Split out 2026-12-01 so shared template code is measured once, in its own module. Owner to review."
+owns = "Shared Python hook plumbing, file dialect predicates and shell gate helpers rendered into writing-bash and writing-posix-shell (measured once in writing-bash)"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+layer = "library"
+
+[[module]]
+name = "writing-bash-hooks"
+tests = ["marketplace/plugins/writing-bash/tests/run.bash"]
+paths = ["marketplace/plugins/writing-bash/hooks/**/*.sh"]
+budget_lines = 55
+reason = "Set 2026-12-01: the same-day cut to 41 left no room for explicit hook status handling (47 lines). Still far below the 1577 set at init. Owner to review."
+owns = "Bash-specific post-edit, end-of-turn and config-detection hook bodies for the writing-bash plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-bash-skills"
+tests = ["marketplace/plugins/writing-bash/tests/run.bash"]
+paths = ["marketplace/plugins/writing-bash/skills/writing-bash/bash_*.py", "marketplace/plugins/writing-bash/skills/**/*.sh"]
+budget_lines = 375
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
+owns = "Bash gate resolver and bash_gate.py check runner for the writing-bash plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["shared-gate", "shared-shell"]
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-cpp-hooks"
+tests = ["marketplace/plugins/writing-cpp/tests/run.bash"]
+paths = ["marketplace/plugins/writing-cpp/hooks/**"]
+budget_lines = 1830
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "C++-specific post-edit, end-of-turn and config-detection hook bodies for the writing-cpp plugin"
+capabilities = []
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-cpp-skills"
+tests = ["marketplace/plugins/writing-cpp/tests/run.bash"]
+paths = ["marketplace/plugins/writing-cpp/skills/**"]
+budget_lines = 3073
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "C++ gate resolver, compile-database and clang-tidy helpers, suppression checker and cpp_gate.py runner for the writing-cpp plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["shared-gate"]
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-posix-shell-hooks"
+tests = ["marketplace/plugins/writing-posix-shell/tests/run.bash"]
+paths = ["marketplace/plugins/writing-posix-shell/hooks/**"]
+budget_lines = 1577
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "POSIX-shell-specific post-edit, end-of-turn and config-detection hook bodies for the writing-posix-shell plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-posix-shell-skills"
+tests = ["marketplace/plugins/writing-posix-shell/tests/run.bash"]
+paths = ["marketplace/plugins/writing-posix-shell/skills/**"]
+budget_lines = 2763
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "POSIX shell gate resolver and posix_gate.py check runner for the writing-posix-shell plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["shared-gate", "shared-shell"]
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-python-hooks"
+tests = ["marketplace/plugins/writing-python/tests/run.bash"]
+paths = ["marketplace/plugins/writing-python/hooks/**"]
+budget_lines = 239
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
+owns = "Python-specific post-edit, end-of-turn typecheck and Ruff config-detection hook bodies for the writing-python plugin"
+capabilities = []
+consumers = []
+may_import = ["shared-hooks"]
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-python-skills"
+tests = ["marketplace/plugins/writing-python/tests/run.bash"]
+paths = ["marketplace/plugins/writing-python/skills/**"]
+budget_lines = 249
+reason = "Lowered 2026-12-01 to current size plus 15% after shared code moved to the shared-* modules. Owner to review."
+owns = "Python gate resolver (resolve_gate.sh) for the writing-python plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-rust-hooks"
+tests = ["marketplace/plugins/writing-rust/tests/run.bash"]
+paths = ["marketplace/plugins/writing-rust/hooks/**"]
+budget_lines = 1752
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "Rust-specific post-edit, end-of-turn check and Cargo config-detection hook bodies for the writing-rust plugin"
+capabilities = []
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-rust-skills"
+tests = ["marketplace/plugins/writing-rust/tests/run.bash"]
+paths = ["marketplace/plugins/writing-rust/skills/**"]
+budget_lines = 1960
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "Rust gate resolver (resolve_gate.sh) for the writing-rust plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-typescript-hooks"
+tests = ["marketplace/plugins/writing-typescript/tests/run.bash"]
+paths = ["marketplace/plugins/writing-typescript/hooks/**"]
+budget_lines = 1552
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "TypeScript-specific post-edit, end-of-turn typecheck and TypeScript config-detection hook bodies for the writing-typescript plugin"
+capabilities = []
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-typescript-skills"
+tests = ["marketplace/plugins/writing-typescript/tests/run.bash"]
+paths = ["marketplace/plugins/writing-typescript/skills/**"]
+budget_lines = 1813
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."
+owns = "TypeScript gate resolver (resolve_gate.sh) and baseline ESLint configuration for the writing-typescript plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "tests-writing-js"
+paths = []
+tests = ["marketplace/plugins/writing-js/tests/**"]
+budget_lines = 600
+reason = "Chartered 2026-12-12 at the measured writing-js test size so the shared tests remainder stays under its budget."
+owns = "JavaScript plugin tests, including hook fixtures and gate corpus cases"
+
+[[module]]
+name = "tests-writing-css"
+paths = []
+tests = ["marketplace/plugins/writing-css/tests/**"]
+budget_lines = 484
+reason = "Chartered 2026-12-12 at the measured writing-css test size so the shared tests remainder stays under its budget."
+owns = "CSS plugin tests, including profile fixtures and gate corpus cases"
+
+[[module]]
+name = "tests-writing-html"
+paths = []
+tests = ["marketplace/plugins/writing-html/tests/**"]
+budget_lines = 925
+reason = "Raised 2026-12-12 to the measured writing-html test size after the profile-aware follow-up."
+owns = "HTML plugin tests, including markup fixtures and gate corpus cases"
+
+[[module]]
+name = "writing-js-hooks"
+tests = ["marketplace/plugins/writing-js/tests/run.bash"]
+paths = ["marketplace/plugins/writing-js/hooks/**"]
+budget_lines = 64
+reason = "Chartered 2026-12-12 at the measured size of the hand-written writing-js hook bodies after listing the rendered shared copies as generated."
+owns = "JavaScript-specific post-edit and end-of-turn typecheck hook bodies for the writing-js plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-js-skills"
+tests = ["marketplace/plugins/writing-js/tests/run.bash"]
+paths = ["marketplace/plugins/writing-js/skills/**"]
+budget_lines = 462
+reason = "Chartered 2026-12-12 at the measured writing-js skill size."
+owns = "JavaScript gate resolver, oxlint runner and HTML script extractor for the writing-js plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-css-hooks"
+tests = ["marketplace/plugins/writing-css/tests/run.bash"]
+paths = ["marketplace/plugins/writing-css/hooks/**"]
+budget_lines = 301
+reason = "Chartered 2026-12-12 at the measured size of the hand-written writing-css hook bodies after listing the shared Codex installer as generated."
+owns = "CSS-specific post-edit, end-of-turn check, opt-in and Grok installer hook bodies for the writing-css plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-css-skills"
+tests = ["marketplace/plugins/writing-css/tests/run.bash"]
+paths = ["marketplace/plugins/writing-css/skills/**"]
+budget_lines = 432
+reason = "Chartered 2026-12-12 at the measured writing-css skill size."
+owns = "CSS gate resolver, profile-aware checker and stylelint configs for the writing-css plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-html-hooks"
+tests = ["marketplace/plugins/writing-html/tests/run.bash"]
+paths = ["marketplace/plugins/writing-html/hooks/**"]
+budget_lines = 1165
+reason = "Raised 2026-12-12 to the measured writing-html hook size after the profile-aware follow-up."
+owns = "HTML-specific post-edit, end-of-turn check, fast markup checker and host installers for the writing-html plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "writing-html-skills"
+tests = ["marketplace/plugins/writing-html/tests/run.bash"]
+paths = ["marketplace/plugins/writing-html/skills/**"]
+budget_lines = 325
+reason = "Raised 2026-12-12 to the measured writing-html skill size after the profile-aware follow-up."
+owns = "HTML gate resolver and markup gate runner for the writing-html plugin"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "plugin"
+
+[[module]]
+name = "scripts-build"
+paths = ["scripts/build_marketplace.py", "scripts/build_agent_hash_registry.py", "scripts/agent_hash_registry_parse.py", "scripts/components.py", "scripts/json_io.py", "scripts/*.bash"]
+budget_lines = 923
+reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
+owns = "Building Claude and Codex marketplaces, maintaining the Codex agent hash registry, loading components.toml and provisioning test tools"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+layer = "library"
+
+[[module]]
+name = "scripts-render"
+paths = ["scripts/render_hooks.py", "scripts/render_manifest.py", "scripts/render_check.py"]
+budget_lines = 350
+reason = "Set 2026-12-01: splitting render_hooks.py into render, manifest and check modules for file complexity added import lines (304). Owner to review."
+owns = "Rendering marketplace/shared/hooks templates from manifest.toml into every language plugin and checking rendered outputs for drift"
+capabilities = ["subprocess"]
+consumers = []
+may_import = []
+public = []
+layer = "app"
+
+[[module]]
+name = "scripts-validate"
+paths = ["scripts/validate_marketplace.py", "scripts/marketplace_validation/**"]
+budget_lines = 940
+reason = "Split out of scripts 2026-12-01 by responsibility. Owner to review."
+owns = "Validating built Claude and Codex marketplaces, plugin manifests and hook definitions under dist/"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["scripts-build"]
+public = []
+layer = "app"
+
+[[module]]
+name = "scripts-install"
+paths = ["scripts/install.py", "scripts/install_hosts.py", "scripts/install_host_cli.py"]
+budget_lines = 627
+reason = "Added 2026-12-11 for the unified four-host installer (545 lines plus 15%; approved via decision brief b-20261211-2003-e371)."
+owns = "Staging local marketplaces with atomic release symlinks and registering or removing language plugins across Claude, Codex, Grok and Antigravity"
+capabilities = ["subprocess"]
+consumers = []
+may_import = ["scripts-build"]
+public = []
+layer = "app"
+
+[[module]]
+name = "unassigned"
+paths = []
+budget_lines = 0
+reason = "Set by agent-practice-sprawl init 2026-12-01: current size plus 15%. Owner to review."

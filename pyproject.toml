@@ -1,0 +1,43 @@
+# Development tools only for checking scripts/.
+# The build scripts run on python3 (3.12+) with only the standard library.
+[project]
+name = "agent-practice-writing-code"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+src = ["scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "C4", "PERF", "RET", "PT", "RUF",
+    "FA", "PTH", "TC", "PIE", "PLE",
+]
+ignore = [
+    "E501",    # line length off (house convention)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/tests/**/*.py" = ["PT011"]   # raises-without-match is fine in tests
+"**/__init__.py" = ["F401"]           # re-exports
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+reportUnannotatedClassAttribute = true
+reportUnnecessaryTypeIgnoreComment = true
+reportImplicitOverride = true
+failOnWarnings = true
+include = ["scripts"]
+extraPaths = ["scripts"]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "pytest>=9.2.0",
+    "pytest-timeout>=2.4.0",
+    "ruff>=0.17.6",
+]

@@ -1,0 +1,19 @@
+id: rust-collect-then-iterate
+valid:
+  - |
+    fn sum_doubled(values: &[i32]) -> i32 {
+        values.iter().map(|v| v * 2).sum()
+    }
+  - |
+    fn build_and_return(values: &[i32]) -> Vec<i32> {
+        values.iter().map(|v| v * 2).collect::<Vec<_>>()
+    }
+invalid:
+  - |
+    fn sum_doubled(values: &[i32]) -> i32 {
+        values.iter().map(|v| v * 2).collect::<Vec<_>>().iter().sum()
+    }
+  - |
+    fn sum_owned(values: &[i32]) -> i32 {
+        values.iter().map(|v| v * 2).collect::<Vec<i32>>().into_iter().sum()
+    }

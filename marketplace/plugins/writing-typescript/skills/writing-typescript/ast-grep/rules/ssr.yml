@@ -1,0 +1,31 @@
+id: ssr-no-module-level-query-client
+language: typescript
+severity: error
+message: Do not export a module-level QueryClient singleton; create one QueryClient per SSR request to avoid leaking records across users.
+rule:
+  pattern: export const $NAME = new QueryClient($$$ARGS)
+  inside:
+    kind: program
+---
+id: ssr-no-module-level-zustand-store
+language: typescript
+severity: error
+message: Do not export a module-level mutable Zustand vanilla store singleton in shared/SSR modules; use a per-request factory function.
+rule:
+  pattern: export const $NAME = createStore($$$ARGS)
+  inside:
+    kind: program
+---
+id: ssr-no-vite-public-secret-name
+language: typescript
+severity: error
+message: Never put secrets, passwords, or private keys under import.meta.env.VITE_*; VITE_ variables are bundled into client code.
+rule:
+  kind: member_expression
+  all:
+    - has:
+        field: object
+        pattern: import.meta.env
+    - has:
+        field: property
+        regex: ^VITE_.*(SECRET|PASSWORD|TOKEN|PRIVATE_KEY|API_KEY)

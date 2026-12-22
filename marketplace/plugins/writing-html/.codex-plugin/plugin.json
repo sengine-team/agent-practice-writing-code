@@ -1,0 +1,20 @@
+{
+  "name": "writing-html",
+  "version": "0.1.0",
+  "description": "Profile-aware HTML5, Standard Ebooks XHTML5, and static documentation markup conventions, a fast advisory hook, and the mandatory gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["html", "html5", "xhtml", "epub", "markup", "accessibility"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing HTML",
+    "shortDescription": "Profile-aware HTML5, EPUB XHTML5, and static docs skill.",
+    "longDescription": "An HTML skill for web HTML5, Standard Ebooks EPUB3 XHTML5, and static documentation. Follow the detected profile and run the project gate on changed documents.",
+    "developerName": "Agent Practice Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the HTML skill and rely on the project gate for completion evidence"],
+    "brandColor": "#E34F26"
+  }
+}

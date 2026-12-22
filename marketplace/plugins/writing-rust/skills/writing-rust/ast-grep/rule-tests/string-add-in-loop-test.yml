@@ -1,0 +1,35 @@
+id: rust-string-add-in-loop
+valid:
+  - |
+    fn sum_numbers(items: &[i32]) -> i32 {
+        let mut total = 0;
+        for x in items {
+            total = total + x;
+        }
+        total
+    }
+  - |
+    fn join_with_capacity(words: &[&str]) -> String {
+        let mut out = String::with_capacity(64);
+        for word in words {
+            out.push_str(word);
+        }
+        out
+    }
+invalid:
+  - |
+    fn bad_concat(words: &[String]) -> String {
+        let mut s = String::new();
+        for next in words {
+            s = s + &next;
+        }
+        s
+    }
+  - |
+    fn bad_literal_concat(count: usize) -> String {
+        let mut s = String::new();
+        for _ in 0..count {
+            s = s + "x";
+        }
+        s
+    }

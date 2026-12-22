@@ -1,0 +1,26 @@
+# `just setup` installs these. `just test` and `just pytest` run
+# scripts/test_tools.bash, which installs any that are missing and puts their
+# folders first on PATH, so no shell activation is needed. It does not use
+# `mise exec`, which could let a system node in /usr/bin win.
+# scripts/provision_shell_tools.bash links the shell tools into
+# .superpowers/shell-tools/bin, the folder the writing-bash and
+# writing-posix-shell tests search with a restricted PATH. Bash 4.4 is declared
+# in mise.shell-tools.toml instead, so it never shadows the system bash here.
+
+[tools]
+bats = "1.14.0"
+# Node 25 and later no longer bundle corepack, so pnpm is pinned here and the
+# TypeScript tests call it directly. The test toolchains declare node in engines.
+node = "26.14.0"
+pnpm = "12.25.1"
+# The writing-python gate tests run ruff. 0.16.4 is the version the skill's
+# tool claims were measured with; 0.17.6 is checked against them by the tests.
+ruff = "0.17.6"
+# The writing-rust tests run cargo through rustup. Fixture
+# rust-toolchain.toml stays on 1.100.1, and the MSRV test still uses +1.74.0.
+# clippy and rustfmt are listed because a minimal rustup profile, which
+# mise-action uses on GitHub, does not install them.
+rust = { version = "1.100.1", components = ["clippy", "rustfmt"] }
+shellcheck = "0.11.0"
+shellspec = "0.28.1"
+shfmt = "3.14.1"

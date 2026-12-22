@@ -1,0 +1,10 @@
+id: rust-collect-then-iterate
+language: Rust
+severity: error
+message: Avoid collecting into a Vec only to iterate it immediately.
+note: Drop `.collect::<Vec<_>>()` and the trailing `.iter()`/`.into_iter()`/`.iter_mut()` so the iterator stays lazy without an intermediate allocation.
+rule:
+  any:
+    - pattern: $ITER.collect::<Vec<$T>>().iter()
+    - pattern: $ITER.collect::<Vec<$T>>().into_iter()
+    - pattern: $ITER.collect::<Vec<$T>>().iter_mut()

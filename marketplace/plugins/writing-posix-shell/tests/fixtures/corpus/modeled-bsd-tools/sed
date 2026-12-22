@@ -1,0 +1,8 @@
+#!/bin/sh
+# Controlled option model only; this is not an actual BSD utility.
+set -eu
+if [ "${1-}" = -i ]; then
+	printf '%s\n' 'modeled BSD sed: -i requires a suffix argument' >&2
+	exit 1
+fi
+exec /usr/bin/sed "$@"

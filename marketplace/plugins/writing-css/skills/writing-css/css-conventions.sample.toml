@@ -1,0 +1,4 @@
+# Copy to css-conventions.toml at the project root.
+# profile: web-app, epub-standard-ebooks, or print-static
+# Aliases: web, epub, print, print/static
+profile = "web-app"

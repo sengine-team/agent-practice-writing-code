@@ -1,0 +1,59 @@
+@startuml contributor-loop
+' Question: what does a contributor run after a change, in what order, and where do they go back?
+' Sources:
+'   justfile: hooks (render_hooks.py), hooks-check (render_hooks.py --check), check (hooks-check, build,
+'     build_agent_hash_registry.py --check, validate_marketplace.py, docs, agent-practice-sprawl),
+'     test (test_tools.bash, components.py --run-tests, pytest scripts/tests), setup (mise install)
+'   scripts/test_tools.bash: mise install, pinned tool folders first on PATH, shell tools linked,
+'     offline pnpm store warmed, then the test command
+'   README.md: with mise and uv installed, run just setup once
+'   CLAUDE.md: edit the template, never a file headed "# GENERATED FILE. Do not edit."
+'   docs/architecture/shared-hook-layer.md: rendered files are committed
+'   scripts/build_agent_hash_registry.py: --write merges digests into release/agent-hashes.json;
+'     a Codex build stops and --check fails when an agent .toml's digest is missing
+!include style.iuml
+title The contributor loop: from an edit to a commit
+
+start
+:Once per machine: just setup
+(mise install for the test tools pinned in mise.toml);
+repeat
+  if (What did you change?) then (shared hook plumbing)
+    :Edit the template in marketplace/shared/hooks/
+    or its values in manifest.toml.
+    Never edit a file headed "GENERATED FILE";
+    :just hooks
+    (render_hooks.py writes every plugin's copy);
+  else (one plugin's own files)
+    :Edit skills, agents, language hook bodies
+    or tests in marketplace/plugins/writing-*/;
+    if (Changed a Codex agent file\n(agents/*.toml)?) then (yes)
+      :python3 scripts/build_agent_hash_registry.py ~--write
+      (adds its new digest to release/agent-hashes.json);
+    else (no)
+    endif
+  endif
+  :just check (about a minute);
+  note right
+    1. hooks-check: rendered files match their templates
+    2. build: four marketplaces into dist/
+    3. build_agent_hash_registry.py --check
+    4. validate_marketplace.py
+    5. docs: Agent Practice Docs index check
+    6. agent-practice-sprawl: growth report (observe mode)
+  end note
+  if (just check passed?) then (yes)
+    :just test (about 12 minutes);
+    note right
+      test_tools.bash first puts the pinned tools
+      on PATH, then every plugin's suite from
+      components.toml, then the scripts/tests suite
+    end note
+  else (no)
+  endif
+repeat while (just check or just test failed?) is (yes: fix and go round again) not (no)
+:Commit the source change together
+with the regenerated hook files
+and any registry update;
+stop
+@enduml

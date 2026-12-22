@@ -1,0 +1,2 @@
+Checks: 'clang-analyzer-*,-bugprone-*,modernize-use-nullptr'
+WarningsAsErrors: '*'

@@ -1,0 +1,8 @@
+:root {
+  --ink: #1a1a1a;
+}
+
+body {
+  color: var(--ink);
+  margin: 0;
+}

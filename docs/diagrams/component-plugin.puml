@@ -1,0 +1,60 @@
+@startuml component-plugin
+' Question: what is inside one language plugin, and which part does each host use?
+' Sources (writing-python): .claude-plugin/plugin.json, .codex-plugin/plugin.json ("skills", "hooks"),
+'   skills/writing-python/ (SKILL.md, resolve_gate.sh, gate_*.py), agents/*.md and *.toml,
+'   review-policy.json (read by every SKILL.md; only the shell plugins' agents also read it),
+'   hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json,
+'   hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh (hand-written bodies),
+'   hooks/common/hook_lib.sh (hook_post_prepare, hook_stop_prepare, hook_stop_resolve,
+'   hook_stop_emit, hook_adapter_init), hook_debug.sh (WRITING_PYTHON_HOOK_DEBUG),
+'   codex_*.sh, grok_*.sh, opt_in.sh, python_touch_ledger.py, hooks/codex/install_codex_hooks.sh,
+'   hooks/grok/install_grok_hooks.sh. Generated files come from marketplace/shared/hooks/manifest.toml.
+'   writing-python, writing-rust and writing-cpp bodies source hook_lib.sh; writing-typescript's
+'   bodies source only hook_debug.sh; the shell plugins' bodies run a Python hook module instead.
+!include <C4/C4_Component>
+!include names.puml
+title Inside one language plugin (writing-python shown; the other five have the same shape)
+
+System_Ext(claudeCode, $claudeCodeLabel, "Agent host")
+System_Ext(codex, $codexLabel, "Agent host")
+System_Ext(grok, $grokLabel, "Agent host")
+
+Container_Boundary(plugin, "writing-python", $link="container.svg") {
+  Component(manifests, "Plugin manifests", ".claude-plugin/plugin.json, .codex-plugin/plugin.json", "Claude Code and Codex read the name, version and skills folder. Codex's also names its hook file")
+  Component(skill, "Language skill", "skills/writing-python/SKILL.md and references", "The rules and what counts as done")
+  Component(agents, "Implementer and reviewer agents", "agents/*.md (Claude), agents/*.toml (Codex)", "Subagents that carry the rules and run the gate")
+  Component(policy, "Review policy", "review-policy.json", "Reviewer count and review lenses")
+  Component(resolver, "Gate resolver", "resolve_gate.sh, gate_discovery.py and helpers (generated)", "Prints the project's lint, typecheck and test commands")
+
+  Component(hostHooks, "Host hook files", "hooks/hooks.json, hooks/codex/hooks.json, hooks/grok/writing-python-gate.json", "Which script runs after an edit and at Stop")
+  Component(installers, "Host installers (generated)", "hooks/codex/install_codex_hooks.sh, hooks/grok/install_grok_hooks.sh", "Copy Codex agents and drop the legacy hook block; write Grok's global hook file")
+  Component(adapters, "Codex and Grok adapters (generated)", "hooks/common/codex_*.sh, grok_*.sh", "Turn each host's event into the shared body's input and output")
+  Component(body, "Language hook bodies", "hooks/common/post_edit.sh, coarse_typecheck.sh, has_ruff_config.sh", "Ruff format and lint for one file; typecheck availability at Stop")
+  Component(lib, "Hook library (generated)", "hooks/common/hook_lib.sh, sourced; hook_debug.sh", "Steps every hook repeats: read the edited path, find the repo, record or consume the edit, opt-in, resolve and run the Stop line, adapter start-up. Debug lines when WRITING_PYTHON_HOOK_DEBUG=1")
+  Component(optin, "Opt-in check (generated)", "hooks/common/opt_in.sh", "Is the untracked marker present?")
+  Component(ledger, "Touch ledger (generated)", "hooks/common/python_touch_ledger.py", "One-shot record that this session edited a file")
+}
+
+System_Ext(project, $projectLabel, "Owns the gate commands")
+
+Rel_D(manifests, skill, "Names")
+Rel(skill, resolver, "Tells the agent to run")
+Rel(skill, agents, "Dispatches to")
+Rel(skill, policy, "Reads")
+
+Rel_D(claudeCode, hostHooks, "Runs hooks/hooks.json")
+Rel_D(codex, hostHooks, "Runs hooks/codex/hooks.json")
+Rel_D(grok, hostHooks, "Runs the copy in <U+007E>/.grok/hooks")
+Rel(installers, hostHooks, "Writes Grok's global copy of")
+Rel(hostHooks, adapters, "Codex and Grok events")
+Rel(hostHooks, body, "Claude events")
+Rel(adapters, lib, "Source; hook_adapter_init")
+Rel(adapters, body, "Call")
+Rel(body, lib, "Source; prepare, resolve, emit")
+Rel(lib, optin, "Check")
+Rel(lib, ledger, "Record, consume")
+Rel(adapters, ledger, "Codex: record the folder of a deleted or moved file")
+Rel(lib, resolver, "Ask for the typecheck: line")
+Rel(body, resolver, "--run-file after an edit")
+Rel_D(resolver, project, "Reads build files")
+@enduml

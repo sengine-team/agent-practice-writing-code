@@ -1,0 +1,8 @@
+[
+  {
+    "directory": ".",
+    "command": "/usr/bin/g++ -Isrc -std=c++20 -fconcepts-diagnostics-depth=2 -o greeter.o -c src/greeter.cpp",
+    "file": "src/greeter.cpp",
+    "output": "greeter.o"
+  }
+]

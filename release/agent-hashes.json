@@ -1,0 +1,90 @@
+{
+  "agents": {
+    "marketplace/plugins/writing-bash/agents/bash-implementer.toml": [
+      "b595d117672d2eaf0be096c599e0b5dcf5bb0d348cd4740b440c44fe6a215791",
+      "c3a73242b8df55124a84307f051b2cbd6b7ab9c9adb47ebd49df00372a395f23"
+    ],
+    "marketplace/plugins/writing-bash/agents/bash-reviewer.toml": [
+      "5ef12695577a5228857e1184df05667e19e53161f2e56d5639aff1bcbdd96373",
+      "ebd34049ff747ad6c04cefbfa4a9bfbf265e1390493a049892a8cc7509b36065"
+    ],
+    "marketplace/plugins/writing-cpp/agents/cpp-implementer.toml": [
+      "78cc1aef3462d34996446a6c014350af3e6e9da754bbf8ca3ba12ff521c927f9",
+      "c1d4bcd8c053a9c39e295104961032c2aa7f80e9ac2cda306ddc4624a543cf49"
+    ],
+    "marketplace/plugins/writing-cpp/agents/cpp-reviewer.toml": [
+      "b1e787f1f62fcf93702651659674e327f23aab2da6739b4fd0d8fdc7cbccf29c",
+      "c6658d6f18b031298132494fdbfa9a2b151ac5d13c795a771d53a0d9642519a9"
+    ],
+    "marketplace/plugins/writing-css/agents/css-implementer.toml": [
+      "f5056b5888ee4d6219c9f0abeb5e58ebd48ffab7fbbf14087da61d25dace1b56"
+    ],
+    "marketplace/plugins/writing-css/agents/css-reviewer.toml": [
+      "8722df14d627a9d7f223dc36d69df659f16541ad4c025765ee2c00b32b8be7f9"
+    ],
+    "marketplace/plugins/writing-html/agents/html-implementer.toml": [
+      "9a6579d01f28278f0ee403a3b64286d6c142be5d46ea69742aaceee867792d3a",
+      "ac17029674b3454634ae99512260831b41f4d4567c4e566d26ebcb023b1409f5"
+    ],
+    "marketplace/plugins/writing-html/agents/html-reviewer.toml": [
+      "119786f23fe0543fd16a135ddc52165570132d15c02d1ff7f29dfcb413c85d76",
+      "dc51daf2768c383e8d24a2e1e5416a99189a9ab3db7dc7ba0e11b91c637dca33"
+    ],
+    "marketplace/plugins/writing-js/agents/js-implementer.toml": [
+      "7ef897ade03b1c5c6369051d1c6194f1534b7b633779a6fd0934870462adee79"
+    ],
+    "marketplace/plugins/writing-js/agents/js-reviewer.toml": [
+      "7c60410b43ba51272f0288145261be1976dcfd6b05081489935904035880199a"
+    ],
+    "marketplace/plugins/writing-posix-shell/agents/posix-shell-implementer.toml": [
+      "ebb13f88cdf24a0dc1d297aa61bf4d5f603b463407a582fe69034ac311324498",
+      "faf23d9ca45d1060fe43165c91d6aba492258c3f952c9ec37bfb93eb04497977"
+    ],
+    "marketplace/plugins/writing-posix-shell/agents/posix-shell-reviewer.toml": [
+      "0b5818a536dd7255a62e14c5ce3ea4e3ef527251933b5692a5ffe77120c8a35e",
+      "46d536be32eef3192383381a8d6873038eb4f09cf46188b93de2c1c54cc68774"
+    ],
+    "marketplace/plugins/writing-python/agents/python-implementer.toml": [
+      "0621a8db79556a1736fbfa9137c6a617f92402cad632aebecb78b26ceab471c0",
+      "434d5ec83af41982fc4e519221305873d0c20619a578fb05f012ec22ac493e98",
+      "447f05a62423c7e830ca63037091f9f02e408f055265e15cb34d80a2d2d1fd3c",
+      "46baa908132c72686d1f9190b6d180f5c20cb35dc2bb878bd3bb5c3d411149a7",
+      "612f9283a227594c290b2555677cab838f0d4dd46889a5e7f0460c918342e0f5",
+      "9846bdb02af235d6dae9ac9a502fea8a20feabfc437103f458672b2d58ec3462",
+      "a0742ec34d83ae3d5d2f02df30b39f6e98efd4abac550697abf0dbd5fa702357",
+      "b4d4849263b8ca41cde5e91a617c6a4b4db302c32f8a708e79b5a5637fd68993",
+      "d6d5c7a36192920ae7cded41dd1461e7af48cc6c92c4e313945da99acc10629a"
+    ],
+    "marketplace/plugins/writing-python/agents/python-reviewer.toml": [
+      "04d5efe74d6ba011643e2475bc7dc44b432339a61a649a6b835499c63315eb1f",
+      "15ea987076bbc60b0f349849f8fe0949393b91cdbe981e1f41be3880da124e05",
+      "1c13ab0cdca2de4a51c291573fc4b2fba2dd09ec6edd72d654163f926599ffef",
+      "215e1f6ded46636e4d584c325a7c2a4c1ff4754b45c172917fd7ad3d67e52ca8",
+      "34f5de6454223a24bd68338e06c3b73a9ebec02963f035304aad347ee697b6d2",
+      "5eefdbb1ebce38016135af5aadbaf2ec864b8885ade209658fc523fd4ff14f79",
+      "6ac6034a6acdcde918589a7d3f6e434e707314add08e2fd45c30f0b5d57eae8b",
+      "ce16ed681669876007e8f56bd02cd707fa2725274c224c34fbc665f87ed50e0c",
+      "d77c90c0200adc5f0cf186dbd29d6934221aa885d9b49692113345379b8e5a3b"
+    ],
+    "marketplace/plugins/writing-rust/agents/rust-implementer.toml": [
+      "268a619b336dbaceab43ad2b872627f6a0725eaece6ea9794e008ce73362f6be",
+      "478e6221ee86d53e74d30fa0d48c02774aa7393d4747a1ab1191606955db9646",
+      "7bc8ddb781f021c0e16dd179f8ec68f1adcc09310e3f22cc40bfd2b265058ac7",
+      "d5e413d813993999adc9a3c93c55c78df70f519c7a3bd41dd365c1a9668a34d6",
+      "e26934354617ba468a2196550434fec22606b6068ee4eb80d7a45eefaf99364a"
+    ],
+    "marketplace/plugins/writing-rust/agents/rust-reviewer.toml": [
+      "01ce5e607f0e4b8921fda0e62b43fb2c60a547ec965da3f5ff8b979d65297578",
+      "4a3ee457a0bb196ff91256091eccd7d878f6048127265ae0347e048dd69f658c",
+      "c2760aba4e9f0e2d1858fb176427925e11c795c78788b0a1b5adfa2bb52b6b76"
+    ],
+    "marketplace/plugins/writing-typescript/agents/ts-implementer.toml": [
+      "1d011d1ef11a44afbb47706a5e0399747d693aeae0067921c5027784cfd56cd5",
+      "1e8bf0a590fec24b99393c4eaafcf177349334a1ab1d916d7dd4daebafb38c9c"
+    ],
+    "marketplace/plugins/writing-typescript/agents/ts-reviewer.toml": [
+      "fe12be8f184155e40be9814f5e3d849e9af1b7638a8789f9c46d78f5584ba6c8"
+    ]
+  },
+  "schema": 1
+}

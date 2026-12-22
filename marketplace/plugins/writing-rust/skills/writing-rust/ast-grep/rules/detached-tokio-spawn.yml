@@ -1,0 +1,10 @@
+id: rust-detached-tokio-spawn
+language: Rust
+severity: error
+message: Do not drop `tokio::spawn`'s `JoinHandle` in a bare statement.
+note: Dropping a `JoinHandle` detaches the task and silently loses panics and `Err` results; await the handle, collect it in a `JoinSet`/collection, or bind it explicitly when detachment is intentional.
+rule:
+  kind: expression_statement
+  any:
+    - pattern: tokio::spawn($FUT);
+    - pattern: tokio::task::spawn($FUT);

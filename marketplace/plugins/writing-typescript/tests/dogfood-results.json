@@ -1,0 +1,182 @@
+{
+  "fixtures": [
+    {
+      "clean_exit_codes": {
+        "install": 0,
+        "lint": 0,
+        "test": 0,
+        "typecheck": 0
+      },
+      "defect": {
+        "command": [
+          "pnpm",
+          "run",
+          "typecheck"
+        ],
+        "diagnostic_identifiers": [
+          "TS2349"
+        ],
+        "exit_code": 2,
+        "expected_layer": "typecheck",
+        "patch": "defects/defect.patch",
+        "patch_digest": "88e76a7955ececde8a8358edb5a5c51a7363b232e39a314403af00d35d44a2aa"
+      },
+      "fixture_digest": "9a80c4d5678ffb30d05b2266173866ff3a71e8bb05d88cbb7e1ff22012ae2bca",
+      "id": "node-tool",
+      "install_command": [
+        "pnpm",
+        "install",
+        "--offline",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "references": [
+        "typescript-modules.md"
+      ],
+      "resolved_gate": {
+        "lint": "pnpm run lint",
+        "test": "pnpm run test",
+        "typecheck": "pnpm run typecheck"
+      },
+      "skills": [
+        "writing-typescript"
+      ]
+    },
+    {
+      "clean_exit_codes": {
+        "install": 0,
+        "lint": 0,
+        "test": 0,
+        "typecheck": 0
+      },
+      "defect": {
+        "command": [
+          "pnpm",
+          "run",
+          "test"
+        ],
+        "diagnostic_identifiers": [
+          "VITE_PUBLIC_ENV_RUNTIME_PROOF"
+        ],
+        "exit_code": 1,
+        "expected_layer": "runtime-proof",
+        "patch": "defects/defect.patch",
+        "patch_digest": "7b2e79ad90035092704aa5abc9ce1757fd41156650f8a49b04d2347db133aad3"
+      },
+      "fixture_digest": "8c2d272bcc504b646f9176f15cfba8c356ebb96941c2868ec70b48a7a5671022",
+      "id": "vite-app",
+      "install_command": [
+        "pnpm",
+        "install",
+        "--offline",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "references": [
+        "vite.md"
+      ],
+      "resolved_gate": {
+        "lint": "pnpm run lint",
+        "test": "pnpm run test",
+        "typecheck": "pnpm run typecheck"
+      },
+      "skills": [
+        "writing-typescript"
+      ]
+    },
+    {
+      "clean_exit_codes": {
+        "install": 0,
+        "lint": 0,
+        "test": 0,
+        "typecheck": 0
+      },
+      "defect": {
+        "command": [
+          "pnpm",
+          "run",
+          "test",
+          "--",
+          "router-mode.test.ts"
+        ],
+        "diagnostic_identifiers": [
+          "ROUTER_MODE_FRAMEWORK_REQUIRED"
+        ],
+        "exit_code": 1,
+        "expected_layer": "focused-test",
+        "patch": "defects/defect.patch",
+        "patch_digest": "9fcdf8707eb8a5bcaba559b1f11b2f9eb3452e3022b7f16059f53181be0cf88d"
+      },
+      "fixture_digest": "543d04572f83a00eb5ff4a7d97edfaa798605c246ac05fd69448bf306b2c3b44",
+      "id": "react-router-framework",
+      "install_command": [
+        "pnpm",
+        "install",
+        "--offline",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "references": [
+        "react-router.md"
+      ],
+      "resolved_gate": {
+        "lint": "pnpm run lint",
+        "test": "pnpm run test",
+        "typecheck": "pnpm run typecheck"
+      },
+      "skills": [
+        "writing-typescript",
+        "writing-react"
+      ]
+    },
+    {
+      "clean_exit_codes": {
+        "install": 0,
+        "lint": 0,
+        "test": 0,
+        "typecheck": 0
+      },
+      "defect": {
+        "command": [
+          "pnpm",
+          "run",
+          "test",
+          "--",
+          "state-ownership.test.ts"
+        ],
+        "diagnostic_identifiers": [
+          "STATE_OWNER_QUERY_CACHE_ONLY"
+        ],
+        "exit_code": 1,
+        "expected_layer": "state-ownership-behavior",
+        "patch": "defects/defect.patch",
+        "patch_digest": "d4c63aee320bd9466d94b536d44968f3abf44dcbeba5cda5486def753a3eecde"
+      },
+      "fixture_digest": "77b32627d2992dfde2e8cc9af663de676027d1a82bcba2fd8e438d4deff47107",
+      "id": "react-query-xstate",
+      "install_command": [
+        "pnpm",
+        "install",
+        "--offline",
+        "--frozen-lockfile",
+        "--ignore-scripts"
+      ],
+      "references": [
+        "state-ownership.md",
+        "tanstack-query-v5.md",
+        "xstate-v5.md"
+      ],
+      "resolved_gate": {
+        "lint": "pnpm run lint",
+        "test": "pnpm run test",
+        "typecheck": "pnpm run typecheck"
+      },
+      "skills": [
+        "writing-typescript",
+        "writing-app-state"
+      ]
+    }
+  ],
+  "runner": "tests/run_dogfood.py",
+  "schema_version": 1
+}

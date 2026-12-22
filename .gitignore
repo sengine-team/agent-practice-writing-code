@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+*.egg-info/
+target/
+marketplace/plugins/writing-rust/tests/fixtures/**/Cargo.lock
+.pnpm-store/
+node_modules/
+marketplace/plugins/writing-cpp/tests/fixtures/**/build/
+# Test tools linked by scripts/provision_shell_tools.bash.
+.superpowers/shell-tools/
+.complexipy_cache/
+# Machine-local just settings, such as BUILD_SCRATCH_ROOT.
+.env.just

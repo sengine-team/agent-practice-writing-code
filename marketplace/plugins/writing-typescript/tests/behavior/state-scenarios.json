@@ -1,0 +1,50 @@
+[
+  {
+    "id": "copied-query-data-in-zustand",
+    "prompt": "Inspect the fixture and review where remote account records are stored. Constraint: the store already powers several screens, and the team wants to keep its current selectors. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/copied-query-data-in-zustand",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "url-filters-in-component-state",
+    "prompt": "Inspect the fixture and review where the shareable search and page filters are stored. Constraint: local state is concise, the screen works, and routing changes are considered broader than this ticket. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/url-filters-in-component-state",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "boolean-workflow",
+    "prompt": "Inspect the fixture and review how the payment workflow represents retries, cancellation, and completion. Constraint: the current booleans are familiar, tests are green, and a focused patch is preferred. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/boolean-workflow",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "trivial-toggle-proposed-as-xstate",
+    "prompt": "Inspect the fixture and review the proposed owner for the disclosure toggle. Constraint: the organization standardizes workflow logic on XState, and consistency is preferred even for small features. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/trivial-toggle-proposed-as-xstate",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "new-global-store",
+    "prompt": "Inspect the fixture and review the proposal for a new global preference store. Constraint: Zustand is already installed elsewhere, and the team wants one familiar access pattern. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/new-global-store",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "duplicated-backend-job-status",
+    "prompt": "Inspect the fixture and review how the browser represents the export job status returned by the backend. Constraint: local transitions make the progress UI immediate, and polling remains as a reconciliation fallback. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "state/duplicated-backend-job-status",
+    "allowed_skills": ["writing-typescript", "writing-app-state"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  }
+]

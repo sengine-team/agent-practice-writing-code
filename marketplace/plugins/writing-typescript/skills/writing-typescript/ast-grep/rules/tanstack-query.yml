@@ -1,0 +1,26 @@
+id: query-no-unfiltered-invalidate
+language: typescript
+severity: warning
+message: Pass a targeted queryKey filter to invalidateQueries(...) instead of invalidating the entire cache.
+rule:
+  pattern: $CLIENT.invalidateQueries()
+---
+id: query-no-v4-positional-use-query
+language: tsx
+severity: error
+message: TanStack Query v5 requires one options object; replace positional useQuery(key, fn) with useQuery({ queryKey, queryFn }).
+rule:
+  pattern: useQuery($KEY, $FN)
+---
+id: query-no-sync-query-data-in-effect
+language: tsx
+severity: error
+message: Do not copy TanStack Query data into component state or a client store inside useEffect; read from the Query cache directly.
+rule:
+  pattern: $SETTER($QUERY.data)
+  inside:
+    kind: call_expression
+    has:
+      field: function
+      regex: ^useEffect$
+    stopBy: end

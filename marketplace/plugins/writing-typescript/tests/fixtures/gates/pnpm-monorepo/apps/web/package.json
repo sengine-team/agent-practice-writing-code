@@ -1,0 +1,9 @@
+{
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "format:check": "exit 99",
+    "lint": "exit 99",
+    "type-check": "exit 99",
+    "test": "exit 99"
+  }
+}

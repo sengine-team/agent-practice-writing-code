@@ -1,0 +1,28 @@
+id: rust-non-cancel-safe-in-select
+valid:
+  - |
+    async fn ok(stream: &mut TcpStream, buf: &mut [u8], timeout: Duration) {
+        tokio::select! {
+            res = stream.read(buf) => { let _ = res; }
+            () = tokio::time::sleep(timeout) => {}
+        }
+    }
+  - |
+    async fn outside_select(stream: &mut TcpStream, buf: &mut [u8]) {
+        let _ = stream.read_exact(buf).await;
+    }
+invalid:
+  - |
+    async fn bad_read(stream: &mut TcpStream, buf: &mut [u8], timeout: Duration) {
+        tokio::select! {
+            res = stream.read_exact(buf) => { let _ = res; }
+            () = tokio::time::sleep(timeout) => {}
+        }
+    }
+  - |
+    async fn bad_write(stream: &mut TcpStream, buf: &[u8], timeout: Duration) {
+        select! {
+            res = stream.write_all(buf) => { let _ = res; }
+            () = tokio::time::sleep(timeout) => {}
+        }
+    }

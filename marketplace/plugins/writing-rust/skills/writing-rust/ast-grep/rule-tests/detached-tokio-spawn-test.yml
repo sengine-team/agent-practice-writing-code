@@ -1,0 +1,24 @@
+id: rust-detached-tokio-spawn
+valid:
+  - |
+    async fn awaited() {
+        let handle = tokio::spawn(async { 1 });
+        let _ = handle.await;
+    }
+  - |
+    fn collected(handles: &mut Vec<JoinHandle<()>>) {
+        handles.push(tokio::spawn(async {}));
+    }
+  - |
+    async fn inline_await() {
+        let _ = tokio::spawn(async {}).await;
+    }
+invalid:
+  - |
+    fn fire_and_forget() {
+        tokio::spawn(async { work().await; });
+    }
+  - |
+    fn fire_and_forget_qualified() {
+        tokio::task::spawn(async { work().await; });
+    }

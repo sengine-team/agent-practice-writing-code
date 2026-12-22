@@ -1,0 +1,35 @@
+{
+  "plugins": ["promise"],
+  "env": {
+    "browser": true,
+    "es2024": true,
+    "node": true
+  },
+  "rules": {
+    "no-undef": "error",
+    "eqeqeq": "error",
+    "promise/catch-or-return": "error",
+    "no-proto": "error",
+    "no-prototype-builtins": "error",
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "document",
+        "property": "write",
+        "message": "document.write is a DOM XSS sink"
+      },
+      {
+        "property": "innerHTML",
+        "message": "innerHTML is a DOM XSS sink"
+      },
+      {
+        "property": "outerHTML",
+        "message": "outerHTML is a DOM XSS sink"
+      },
+      {
+        "property": "insertAdjacentHTML",
+        "message": "insertAdjacentHTML is a DOM XSS sink"
+      }
+    ]
+  }
+}

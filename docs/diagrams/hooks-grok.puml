@@ -1,0 +1,79 @@
+@startuml hooks-grok
+' Question: what runs, in what order, when Grok writes a Python file and then ends its turn?
+' Sources:
+'   hooks/grok/install_grok_hooks.sh (install_grok_hooks.sh.tmpl): writes
+'     ${GROK_HOME:-~/.grok}/hooks/writing-python-gate.json from hooks/grok/writing-python-gate.json,
+'     replacing __PLUGIN_ROOT__ with the plugin folder the installer ran from
+'   hooks/grok/writing-python-gate.json (PostToolUse matcher
+'     write|search_replace|Write|Edit|MultiEdit|NotebookEdit, timeout 120; Stop, timeout 300)
+'   hooks/common/grok_post_edit.sh (grok_post_edit.sh.tmpl): sources hook_lib.sh and calls
+'     hook_adapter_init grok (stderr silenced unless WRITING_PYTHON_HOOK_DEBUG=1, plugin root from
+'     CLAUDE_PLUGIN_ROOT, GROK_PLUGIN_ROOT or WRITING_PYTHON_PLUGIN_ROOT, HOOK_HOST=grok);
+'     camelCase toolInput, path from file_path, filePath, path, target_file or targetFile, sessionId;
+'     passes post_edit.sh output through, and stays silent if the body exits nonzero;
+'     Grok 1.0.5 ignores PostToolUse stdout (passive)
+'   hooks/common/grok_coarse_typecheck.sh (grok_coarse.sh.tmpl): hook_adapter_init grok, passes
+'     coarse_typecheck.sh output through
+'   post_edit.sh and coarse_typecheck.sh run hook_post_prepare / hook_stop_prepare from hook_lib.sh
+'   touch_ledger.py.tmpl: Grok session id comes from sessionId, else GROK_SESSION_ID
+!include style.iuml
+title Grok hooks for one Python edit (writing-python shown)
+
+participant "Grok" as Host
+box "hooks/common/" #FFFFFF
+  participant "grok_post_edit.sh\n(adapter)" as Adapter
+  participant "post_edit.sh\n(shared body)" as Post
+  participant "grok_coarse_typecheck.sh\n(adapter)" as StopAdapter
+  participant "coarse_typecheck.sh\n(shared body)" as Stop
+  participant "hook_lib.sh\n(sourced by all four)" as Lib
+  participant "python_touch_ledger.py" as Ledger
+end box
+
+note over Host
+  Grok ignores hooks inside a plugin.
+  install_grok_hooks.sh writes
+  <U+007E>/.grok/hooks/writing-python-gate.json
+  once, pointing at the plugin folder
+  it ran from. Global hooks need no trust.
+end note
+
+== After write, search_replace or another edit tool (PostToolUse) ==
+Host -> Adapter : event JSON on stdin\n(camelCase toolInput)
+Adapter -> Lib : hook_adapter_init grok
+break no path, or the path is not a .py file
+  Adapter --> Host : exit 0, no output
+end
+Adapter -> Post : {tool_input.file_path, sessionId}
+Post -> Lib : hook_post_prepare
+Lib -> Ledger : record <repo>
+note right of Ledger : keyed by sessionId,\nelse GROK_SESSION_ID
+Lib -> Lib : opt-in check\n(stops the body when not enabled)
+opt enabled and Ruff config found
+  Post -> Post : ruff fix on disk,\nthen read-only lint
+end
+Post --> Adapter : additionalContext, or nothing
+Adapter --> Host : the same output, unchanged
+note right of Host
+  Grok does not pass this to the model.
+  Only the formatting on disk counts.
+end note
+
+== When the turn ends (Stop) ==
+Host -> StopAdapter : event JSON on stdin
+StopAdapter -> Lib : hook_adapter_init grok
+StopAdapter -> Stop : same event
+Stop -> Lib : hook_stop_prepare
+Lib -> Ledger : consume <repo>
+note left of Lib
+  As on Claude Code: silent unless
+  a record existed, the project
+  opted in, and the typecheck failed.
+end note
+Stop --> StopAdapter : additionalContext, or nothing
+StopAdapter --> Host : the same output, unchanged
+
+note over Host, Ledger
+  Both adapters exit 0 on any error and print nothing, so a broken hook never blocks Grok.
+  They discard stderr unless WRITING_PYTHON_HOOK_DEBUG=1; then the "skip:" lines reach Grok.
+end note
+@enduml

@@ -1,0 +1,29 @@
+id: rust-blocking-sleep-in-async
+valid:
+  - |
+    fn sync_wait(d: std::time::Duration) {
+        std::thread::sleep(d);
+    }
+  - |
+    async fn offloaded(d: std::time::Duration) {
+        let _ = tokio::task::spawn_blocking(move || {
+            std::thread::sleep(d);
+        })
+        .await;
+    }
+  - |
+    async fn non_blocking(d: std::time::Duration) {
+        tokio::time::sleep(d).await;
+    }
+invalid:
+  - |
+    async fn bad_handler(d: std::time::Duration) {
+        std::future::ready(()).await;
+        std::thread::sleep(d);
+    }
+  - |
+    fn in_async_block(d: std::time::Duration) {
+        let _fut = async move {
+            thread::sleep(d);
+        };
+    }

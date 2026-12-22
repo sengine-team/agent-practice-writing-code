@@ -1,0 +1,35 @@
+id: rust-span-enter-across-await
+valid:
+  - |
+    fn sync_span(span: &Span) {
+        let _guard = span.enter();
+        work();
+    }
+  - |
+    async fn scoped_before_await(span: &Span) {
+        {
+            let _guard = span.enter();
+            sync_work();
+        }
+        async_work().await;
+    }
+  - |
+    #[instrument]
+    async fn instrumented() {
+        async_work().await;
+    }
+invalid:
+  - |
+    async fn bad_task() {
+        let span = info_span!("bad_task");
+        let _guard = span.enter();
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+  - |
+    fn bad_async_block(span: &Span) {
+        let _fut = async move {
+            let _g = span.enter();
+            let v = fetch().await;
+            use_val(v);
+        };
+    }

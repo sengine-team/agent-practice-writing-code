@@ -1,0 +1,9 @@
+[posix]
+standard = "2017"
+shells = ["dash", "busybox-ash"]
+
+# harness.py maps this documented selector to an argv array and observes the
+# running child through /proc. EXPECTED_TARGET catches a miswired selector.
+[posix.tests]
+dash = "EXPECTED_TARGET=dash python3 harness.py --target-shell=dash"
+busybox-ash = "EXPECTED_TARGET=busybox-ash python3 harness.py --target-shell=busybox-ash"

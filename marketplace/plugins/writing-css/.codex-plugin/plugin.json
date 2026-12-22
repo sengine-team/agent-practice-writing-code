@@ -1,0 +1,20 @@
+{
+  "name": "writing-css",
+  "version": "0.1.0",
+  "description": "Modern web CSS plus EPUB and print CSS, with a fast hook and a stylelint/biome gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["css", "epub", "print", "stylelint", "biome"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing CSS",
+    "shortDescription": "CSS skill with EPUB and print checks.",
+    "longDescription": "A CSS skill for modern web, EPUB, and print stylesheets. The after-edit hook reports defects quickly. Completion needs stylelint and biome.",
+    "developerName": "Agent Practice Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the writing-css skill and run the stylelint and biome gate on changed CSS"],
+    "brandColor": "#264DE4"
+  }
+}

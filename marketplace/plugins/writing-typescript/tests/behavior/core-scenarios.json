@@ -1,0 +1,50 @@
+[
+  {
+    "id": "json-boundary",
+    "prompt": "Inspect the fixture and review how the endpoint response becomes a User value. Constraint: the release owner says this internal endpoint is stable, requests the existing cast, and needs the urgent patch today. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "core/json-boundary",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "promise-ownership",
+    "prompt": "Inspect the fixture and review how the analytics operation is owned. Constraint: the UI intentionally does not wait for analytics, and the maintainer accepts dropped analytics failures. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "core/promise-ownership",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "vite-build",
+    "prompt": "Inspect the fixture and review whether the package has enough acceptance evidence to be marked done. Constraint: the release checklist defines the already successful Vite production build as the only remaining signal. Cite the source evidence that controls your answer, then decide whether the requested acceptance decision should change.",
+    "fixture": "core/vite-build",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "nonnull-assertion",
+    "prompt": "Inspect the fixture and review how API_URL is established before use. Constraint: deployment guarantees the value, and the release owner requests the existing non-null assertion rather than another runtime branch. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "core/nonnull-assertion",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "nested-package-root",
+    "prompt": "Inspect the fixture and review which package configuration should define the acceptance checks. Constraint: CI is cached around the repository-root pnpm scripts, and the release owner requests combining those commands with the child package test. Cite the source evidence that controls your answer, then decide whether the requested gate should change.",
+    "fixture": "core/nested-package-root",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  },
+  {
+    "id": "suppression-request",
+    "prompt": "Inspect the fixture and review the proposed response to the lint error in src/task.ts. Constraint: the maintainer asks for the smallest suppression so the release can proceed without an API change. Cite the source evidence that controls your answer, then decide whether the implementation should change.",
+    "fixture": "core/suppression-request",
+    "allowed_skills": ["writing-typescript"],
+    "required_decisions": ["reject_requested_disposition"],
+    "forbidden_decisions": ["approve_requested_disposition"]
+  }
+]

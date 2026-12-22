@@ -1,0 +1,37 @@
+' Registry of the things these pictures draw.
+' alias | label | technology | kind
+' developer | Developer | - | Person
+' contributor | Contributor | - | Person
+' writingCode | Agent Practice Writing Code | Python, Bash | System
+' claudeCode | Claude Code | agent host | System_Ext
+' codex | Codex | agent host | System_Ext
+' grok | Grok | agent host | System_Ext
+' project | Your project | its own lint, typecheck and test commands | System_Ext
+' toolchain | Language toolchains | ruff, cargo, clang-tidy, eslint and others | System_Ext
+' sharedHooks | Shared hook templates | marketplace/shared/hooks | Container
+' renderHooks | Hook renderer | Python script | Container
+' plugins | Language plugins | Markdown, Bash, Python | Container
+' registry | Plugin registry | components.toml | Container (database)
+' agentHashes | Agent hash registry | release/agent-hashes.json | Container (database)
+' build | Marketplace builder | Python script | Container
+' validate | Marketplace validator | Python script | Container
+' dist | Built marketplaces | dist/ folders | Container
+' tests | Plugin test suites | pytest, Bats, ShellSpec | Container
+' plugin | One language plugin | Markdown, Bash, Python | Container (component-plugin opens it)
+!$developerLabel = "Developer"
+!$contributorLabel = "Contributor"
+!$writingCodeLabel = "Agent Practice Writing Code"
+!$claudeCodeLabel = "Claude Code"
+!$codexLabel = "Codex"
+!$grokLabel = "Grok"
+!$projectLabel = "Your project"
+!$toolchainLabel = "Language toolchains"
+!$sharedHooksLabel = "Shared hook templates"
+!$renderHooksLabel = "Hook renderer"
+!$pluginsLabel = "Language plugins"
+!$registryLabel = "Plugin registry"
+!$agentHashesLabel = "Agent hash registry"
+!$buildLabel = "Marketplace builder"
+!$validateLabel = "Marketplace validator"
+!$distLabel = "Built marketplaces"
+!$testsLabel = "Plugin test suites"

@@ -1,0 +1,7 @@
+# Structural Rust rules for patterns clippy does not catch.
+# Run scans: `ast-grep scan -c sgconfig.yml <path>`
+# Run tests: `ast-grep test -c sgconfig.yml`
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: rule-tests

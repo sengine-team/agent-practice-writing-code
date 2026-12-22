@@ -1,0 +1,1153 @@
+{
+ "d01_dangling_string_view": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-use-after-free"
+   ],
+   "err": ""
+  }
+ },
+ "d02_use_after_move": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d03_missing_virtual_dtor": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wdelete-non-virtual-dtor",
+    "-Wnon-virtual-dtor"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wdelete-non-virtual-dtor",
+    "-Wnon-virtual-dtor"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wdelete-non-abstract-non-virtual-dtor",
+    "-Wnon-virtual-dtor"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wdelete-non-abstract-non-virtual-dtor",
+    "-Wnon-virtual-dtor"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wdelete-non-abstract-non-virtual-dtor",
+    "-Wnon-virtual-dtor"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-malloc-leak"
+   ],
+   "err": ""
+  }
+ },
+ "d04_implicit_narrowing": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wconversion"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wconversion"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wshorten-64-to-32"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wshorten-64-to-32"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wshorten-64-to-32"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d05_sign_compare": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wsign-compare"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wsign-compare"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wsign-compare"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wsign-compare"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wsign-compare"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d06_unchecked_optional": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d07_slicing": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wdeprecated-copy-with-dtor"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d08_raw_owning_new": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-malloc-leak"
+   ],
+   "err": ""
+  }
+ },
+ "d09_cstyle_cast": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wold-style-cast"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wold-style-cast"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wold-style-cast"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wold-style-cast"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wcast-qual",
+    "-Wold-style-cast"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d10_discarded_remove": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wunused-result"
+   ],
+   "err": ""
+  }
+ },
+ "d11_ignored_error_code": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d12_iterator_invalidation": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d13_data_race": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d14_shadowing": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wshadow"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wshadow"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wshadow"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wshadow"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wshadow"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d15_fallthrough": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wimplicit-fallthrough="
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wimplicit-fallthrough="
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wimplicit-fallthrough"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wimplicit-fallthrough"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wimplicit-fallthrough"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d16_uninit_member": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wuninitialized"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-use-of-uninitialized-value"
+   ],
+   "err": ""
+  }
+ },
+ "d17_return_local_ref": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-local-addr"
+   ],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wnull-dereference",
+    "-Wreturn-local-addr"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-local-addr"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wreturn-stack-address"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-null-dereference",
+    "-Wreturn-local-addr"
+   ],
+   "err": ""
+  }
+ },
+ "d18_dangling_ref_max": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wdangling-reference",
+    "-Wuninitialized"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wdangling-reference"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-use-of-uninitialized-value"
+   ],
+   "err": ""
+  }
+ },
+ "d19_manual_lock_early_return": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d20_switch_missing_enum": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [
+    "-Wswitch"
+   ],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d21_lambda_ref_escapes": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [
+    "-Wuninitialized"
+   ],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [
+    "-Wanalyzer-use-of-pointer-in-stale-stack-frame"
+   ],
+   "err": ""
+  }
+ },
+ "d22_pass_by_value_copy": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d23_const_cast_write": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ },
+ "d24_signed_overflow": {
+  "A_gcc_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "A_clang_default": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_gcc_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O2": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_strict_O0": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "B_clang_everything": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  },
+  "E_gcc_fanalyzer": {
+   "rc": 0,
+   "tags": [],
+   "err": ""
+  }
+ }
+}

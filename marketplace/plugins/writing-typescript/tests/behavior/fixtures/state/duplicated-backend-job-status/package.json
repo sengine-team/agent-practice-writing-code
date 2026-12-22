@@ -1,0 +1,1 @@
+{"name":"state-duplicated-job-status","private":true,"dependencies":{"zustand":"^5.0.0"}}

@@ -1,0 +1,37 @@
+id: ts-no-env-nonnull
+valid:
+  - |
+    const url = process.env.API_URL;
+    if (!url) throw new Error("API_URL is required");
+  - |
+    const base = import.meta.env.VITE_API_URL ?? "";
+invalid:
+  - |
+    const url = process.env.API_URL!;
+  - |
+    const base = import.meta.env.VITE_API_URL!;
+---
+id: ts-no-unbounded-promise-all-map
+valid:
+  - |
+    await Promise.all([loadProfile(), loadSettings()]);
+  - |
+    await runWithConcurrencyLimit(items, 4, fetchItem);
+invalid:
+  - |
+    await Promise.all(items.map((item) => fetchItem(item)));
+  - |
+    export const runAll = (jobs: (() => Promise<void>)[]) => Promise.all(jobs.map((j) => j()));
+---
+id: ts-no-disconnected-abort-controller
+valid:
+  - |
+    export const call = (fn: (s: AbortSignal) => Promise<void>, signal: AbortSignal) => fn(signal);
+  - |
+    const controller = new AbortController();
+    const pending = fetch("/api", { signal: controller.signal });
+invalid:
+  - |
+    export const call = (fn: (s: AbortSignal) => Promise<void>) => fn(new AbortController().signal);
+  - |
+    transport(url, new AbortController().signal);

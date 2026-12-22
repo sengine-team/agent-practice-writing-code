@@ -1,0 +1,17 @@
+# writing-css gate begin
+[[hooks.PostToolUse]]
+matcher = "apply_patch"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_post_edit.sh"
+timeout = 120
+
+[[hooks.Stop]]
+matcher = "*"
+
+[[hooks.Stop.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_coarse_check.sh"
+timeout = 300
+# writing-css gate end

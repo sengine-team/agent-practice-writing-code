@@ -1,0 +1,11 @@
+[package]
+name = "pedantic_allowed_crate"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints.clippy]
+pedantic = { level = "allow", priority = -1 }

@@ -1,0 +1,11 @@
+[[overrides]]
+key = "exceptions"
+value = "forbidden"
+scope = "src/engine/**"
+reason = "the engine builds with -fno-exceptions"
+
+[[overrides]]
+key = "tidy_config"
+value = "config/engine.clang-tidy"
+scope = "src/engine/**"
+reason = "the engine keeps its own tidy profile"

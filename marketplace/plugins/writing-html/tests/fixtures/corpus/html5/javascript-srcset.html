@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Srcset XSS</title></head>
+<body>
+  <img src="#top" srcset="javascript:alert(1) 1x" alt="Cover">
+</body>
+</html>

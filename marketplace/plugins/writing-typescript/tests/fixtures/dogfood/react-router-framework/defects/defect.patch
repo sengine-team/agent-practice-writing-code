@@ -1,0 +1,7 @@
+diff --git a/src/routes.ts b/src/routes.ts
+--- a/src/routes.ts
++++ b/src/routes.ts
+@@ -1,2 +1,2 @@
+-export const routerMode = "framework" as const;
++export const routerMode = "declarative" as const;
+ export const routeModules = ["routes/home.tsx"] as const;

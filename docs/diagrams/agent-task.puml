@@ -1,0 +1,81 @@
+@startuml agent-task
+' Question: how does one coding task move from the developer's request to "done" with the skill,
+' and where does it loop back?
+' Sources (writing-python shown; the other skills follow the same sections):
+'   skills/writing-python/SKILL.md: "Oracle / DONE", "1. Resolve the gate", "Lightweight review after
+'     the gate", "Dispatching Python to a subagent"
+'   instructions/subagent-dispatch.md: dispatch needs user or host authorization
+'   review-policy.json: 1 reviewer by default, max 2; second reviewer for cross-component, public API,
+'     persistence migration; skip only for a positively established tiny mechanical change;
+'     "high" blocks; empty punchlist is "No actionable findings."
+'   agents/python-implementer.md (Claude), agents/python-implementer.toml (Codex, read from ~/.codex/agents)
+!include style.iuml
+title One coding task with the writing-python skill
+
+|Developer|
+start
+:Ask for a Python change;
+
+|Main agent|
+:Load the writing-python skill;
+:Run resolve_gate.sh <project>;
+if (Output has ask: lines?) then (yes)
+  |Developer|
+  :Name the gate command,
+  or add [gate] to python-conventions.toml;
+  |Main agent|
+else (no)
+endif
+
+if (Dispatch authorized by the user or host?) then (no)
+  :Write the code itself;
+else (yes)
+  |Implementer subagent|
+  :python-implementer writes the code
+  under the same rules;
+  :Runs the gate and reports
+  commands and output;
+  |Main agent|
+endif
+
+repeat
+  :Run the gate on the result:
+  lint, typecheck, scoped tests.
+  resolve_gate.sh --run is a backstop, not DONE;
+  backward :Fix the cause. Never add
+  a suppression to pass;
+repeat while (Gate failed, or a suppression was added?) is (yes) not (no)
+
+if (Change is a proven tiny mechanical edit?) then (yes)
+  :Skip review;
+else (no)
+  |Reviewer subagent|
+  :One read-only reviewer
+  (two for cross-component, public API
+  or persistence migration);
+  :Return a punchlist,
+  or "No actionable findings.";
+  |Main agent|
+  if (Accepted findings?) then (yes)
+    :Fix them, rerun the exact gate,
+    ask for a focused recheck;
+    note right
+      A "high" finding blocks
+      done until it is fixed
+      or rejected with evidence.
+    end note
+  else (no)
+  endif
+endif
+
+:Report the gate commands and their results,
+and any check that could not run;
+|Developer|
+:Receive a change with evidence;
+stop
+
+floating note right
+  Hooks may comment along the way.
+  They never count toward done.
+end note
+@enduml

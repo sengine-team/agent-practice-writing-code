@@ -1,0 +1,7 @@
+{
+  "name": "writing-css",
+  "version": "0.1.0",
+  "description": "Modern web CSS plus EPUB and print CSS, with a fast hook and a stylelint/biome gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "skills": "./skills/"
+}

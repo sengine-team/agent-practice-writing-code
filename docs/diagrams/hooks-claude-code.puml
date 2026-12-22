@@ -1,0 +1,91 @@
+@startuml hooks-claude-code
+' Question: what runs, in what order, when Claude Code edits a Python file and then ends its turn?
+' Sources:
+'   writing-python hooks/hooks.json (PostToolUse matcher Write|Edit, Stop; HOOK_HOST=claude)
+'   hooks/common/hook_lib.sh (rendered from hook_lib.sh.tmpl), sourced by both bodies:
+'     hook_post_prepare: read tool_input.file_path, owned-suffix check, file exists, resolve it,
+'       repo from git or the hook's cwd (an edit outside both is skipped), ledger record before
+'       opt-in (a ledger failure is ignored), hook_require_opt_in (opt_in.sh; tracked marker refused)
+'     hook_stop_prepare: repo from git or cwd, ledger file must exist, consume before opt-in
+'     hook_stop_resolve: resolve_gate.sh print mode, first typecheck: line, comments stripped
+'     hook_stop_emit: run the line at the repo root, advisory only on failure, cut at 8000 characters
+'   hooks/common/hook_debug.sh: WRITING_PYTHON_HOOK_DEBUG=1 writes one stderr line per skip or run
+'   hooks/common/post_edit.sh: has_ruff_config.sh, pinned ruff via uvx (silent when uvx cannot run
+'     it), format then check --fix --select I, resolve_gate.sh --run-file, output only when something
+'     was fixed or findings remain
+'   hooks/common/coarse_typecheck.sh: checker availability (uv run needs .venv), then hook_stop_emit
+!include style.iuml
+title Claude Code hooks for one Python edit (writing-python shown)
+
+participant "Claude Code" as Host
+box "hooks/common/" #FFFFFF
+  participant "post_edit.sh" as Post
+  participant "coarse_typecheck.sh" as Stop
+  participant "hook_lib.sh\n(sourced)" as Lib
+  participant "python_touch_ledger.py" as Ledger
+  participant "opt_in.sh" as OptIn
+end box
+participant "ruff 0.14.0\n(through uvx)" as Ruff
+participant "resolve_gate.sh" as Resolver
+participant "Project typecheck\ncommand" as Typecheck
+
+== After each Write or Edit (PostToolUse) ==
+Host -> Post : event JSON on stdin\n(WRITING_PYTHON_HOOK_HOST=claude)
+Post -> Lib : hook_post_prepare
+break no file_path, not an existing .py file, or\nin no Git repo and outside the hook's working folder
+  Lib --> Host : exit 0, no output
+end
+Lib -> Ledger : record <repo>
+note right of Ledger : Recorded before the opt-in check.\nA ledger failure is ignored.
+Lib -> OptIn : <repo>
+OptIn --> Lib : enabled, disabled,\nor exit 2 if Git tracks the marker
+break not "enabled"
+  Lib --> Host : exit 0, no output
+end
+Lib --> Post : edited path and repo
+break has_ruff_config.sh finds no Ruff config,\nor uvx cannot run the pinned Ruff
+  Post --> Host : exit 0, no output
+end
+Post -> Ruff : format, then check ~--fix ~--select I\n(rewrites this one file)
+Post -> Resolver : --run-file <file>
+Resolver --> Post : remaining findings (read-only lint)
+opt something was fixed or findings remain
+  Post --> Host : additionalContext: what changed, what remains,\n"re-read the file", "hooks never satisfy DONE"
+end
+
+== When the turn ends (Stop) ==
+Host -> Stop : event JSON on stdin
+Stop -> Lib : hook_stop_prepare
+Lib -> Ledger : consume <repo>
+break no ledger file, or no matching record\nfor this host, project and session
+  Lib --> Host : exit 0, no output
+end
+Lib -> OptIn : <repo>
+break not "enabled"
+  Lib --> Host : exit 0, no output
+end
+Stop -> Lib : hook_stop_resolve typecheck
+Lib -> Resolver : <repo> (print mode)
+Resolver --> Lib : first typecheck: line
+break the resolver fails, or prints no typecheck: line
+  Lib --> Host : exit 0, no output
+end
+break the line's program is not installed\n(a "uv run" line also needs the project's .venv)
+  Stop --> Host : exit 0, no output
+end
+Stop -> Lib : hook_stop_emit
+Lib -> Typecheck : run the line as written, at the repo root
+Typecheck --> Lib : exit code and output
+alt typecheck passed
+  Lib --> Host : exit 0, no output
+else typecheck failed
+  Lib --> Host : additionalContext: command, exit code,\noutput (cut at 8000 characters)
+end
+
+note over Host, Typecheck
+  Every path exits 0, so neither hook can block Claude Code.
+  No output means "unknown", not "passed".
+  With WRITING_PYTHON_HOOK_DEBUG=1, each silent exit above writes one "writing-python hook: skip: <reason>"
+  line to stderr, and each advisory a "ran:" line. Stdout and exit codes stay the same.
+end note
+@enduml

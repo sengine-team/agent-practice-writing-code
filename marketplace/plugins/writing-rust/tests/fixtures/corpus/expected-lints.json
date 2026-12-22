@@ -1,0 +1,19 @@
+{
+  "1": {"level": null, "lint": null},
+  "2": {"level": null, "lint": null},
+  "3": {"level": "default", "lint": "clippy::needless_range_loop"},
+  "4": {"level": null, "lint": null},
+  "5": {"level": "pedantic", "lint": "clippy::missing_panics_doc"},
+  "6": {"level": "pedantic", "lint": "clippy::cast_possible_truncation"},
+  "7": {"level": "pedantic", "lint": "clippy::cast_sign_loss"},
+  "8": {"level": "pedantic", "lint": "clippy::float_cmp"},
+  "9": {"level": "pedantic", "lint": "clippy::missing_errors_doc"},
+  "10": {"level": null, "lint": null},
+  "11": {"level": "pedantic", "lint": "clippy::needless_pass_by_value"},
+  "12": {"level": "default", "lint": "clippy::ptr_arg"},
+  "13": {"level": null, "lint": null},
+  "14": {"level": null, "lint": null},
+  "15": {"level": null, "lint": null},
+  "16": {"level": "default", "lint": "clippy::manual_map"},
+  "17": {"level": "default", "lint": "clippy::large_enum_variant"}
+}

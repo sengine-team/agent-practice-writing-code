@@ -1,0 +1,23 @@
+# Copy only the declarations your project needs to shell-conventions.toml.
+# Paths are exact repository-relative names; no global or glob exemptions.
+[files]
+"scripts/start" = "bash"
+"lib/helpers.sh" = "bash"
+"tests/start.bats" = "bats"
+
+[bash]
+minimum_version = "5.2"
+libraries = ["lib/helpers.sh"]
+
+# Trusted recipes run only with --full. These supplement the static backstop.
+# [bash.gate]
+# syntax = "make syntax"
+# format = "make format-check"
+# lint = "make lint"
+# test = "bats tests"
+
+# This replaces the default option set for exactly one executable.
+# It does not exempt syntax, formatting, lint, or behavioral tests.
+# [strict_overrides."scripts/start"]
+# required_options = ["u", "pipefail"]
+# reason = "Expected nonzero commands are handled explicitly."

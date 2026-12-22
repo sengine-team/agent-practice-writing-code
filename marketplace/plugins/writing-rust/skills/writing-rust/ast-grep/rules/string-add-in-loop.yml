@@ -1,0 +1,24 @@
+id: rust-string-add-in-loop
+language: Rust
+severity: error
+message: Avoid `s = s + &...` string concatenation inside a loop.
+note: Pre-size a `String` with `String::with_capacity` and `push_str`, or collect from an iterator instead of rebuilding the string each iteration.
+rule:
+  kind: assignment_expression
+  pattern: $S = $S + $RHS
+  has:
+    field: right
+    has:
+      field: right
+      any:
+        - kind: reference_expression
+        - kind: string_literal
+  inside:
+    stopBy:
+      any:
+        - kind: function_item
+        - kind: closure_expression
+    any:
+      - kind: for_expression
+      - kind: while_expression
+      - kind: loop_expression

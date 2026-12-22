@@ -1,0 +1,7 @@
+{
+  "name": "writing-html",
+  "version": "0.1.0",
+  "description": "Profile-aware HTML5, Standard Ebooks XHTML5, and static documentation markup conventions, a fast advisory hook, and the mandatory gate.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "skills": "./skills/"
+}

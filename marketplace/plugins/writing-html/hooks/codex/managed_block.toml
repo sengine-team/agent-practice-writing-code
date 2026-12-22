@@ -1,0 +1,20 @@
+# writing-html gate begin
+# Rollback-only legacy block managed by hooks/codex/install_codex_hooks.sh.
+# Plugin-native Codex hooks are the normal installation path.
+
+[[hooks.PostToolUse]]
+matcher = "apply_patch"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_post_edit.sh"
+timeout = 120
+
+[[hooks.Stop]]
+matcher = "*"
+
+[[hooks.Stop.hooks]]
+type = "command"
+command = "bash __PLUGIN_ROOT__/hooks/common/codex_coarse_check.sh"
+timeout = 300
+# writing-html gate end

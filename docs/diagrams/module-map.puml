@@ -1,0 +1,105 @@
+@startuml module-map
+' Question: as Agent Practice Sprawl sees this repo, which module owns which code, and what depends on what?
+' Sources:
+'   agent-practice-sprawl.toml: [growth] source and generated lists, [[module]] names and paths.
+'     A file belongs to the first module whose paths match it, so the shared-* modules take the
+'     writing-python and writing-bash copies before the plugin modules' hooks/** and skills/** globs.
+'     Every rendered copy in the other plugins is listed under [growth] generated and not measured.
+'   marketplace/shared/hooks/manifest.toml: which template renders into which plugin file
+'   scripts/render_hooks.py: reads the templates and manifest, writes or checks every copy
+'   Edges, from the code (sprawl's own import graph is empty because these files are run as loose
+'   scripts, [graph] loose):
+'     writing-python hooks/common/post_edit.sh, coarse_typecheck.sh: source hook_lib.sh, run resolve_gate.sh
+'     writing-python skills/.../resolve_gate.sh: runs gate_discovery.py
+'     writing-bash hooks/common/post_edit.sh, coarse_check.sh: run bash_hooks.py; has_bash_config.sh
+'       runs file_predicate.py; bash_hooks.py runs opt_in.sh, bash_touch_ledger.py (generated)
+'       and resolve_gate.sh
+'     writing-bash skills/.../bash_gate.py: imports shell_gate_common, shell_support, gate_discovery
+'     rust and cpp bodies source their hook_lib.sh copy; typescript bodies source hook_debug.sh and
+'       run opt_in.sh and ts_touch_ledger.py; posix-shell bodies run their posix_shell_hooks.py copy
+'     scripts/marketplace_validation: imports json_io, build_marketplace (BUILD_MARKER,
+'       MARKETPLACE_BASENAME) and components; build_marketplace imports json_io, components and
+'       build_agent_hash_registry
+'   Measured on 2026-12-01 with `just agent-practice-sprawl --format json` (module_lines).
+!include style.iuml
+title Agent Practice Sprawl modules: who owns which code, and what depends on what
+
+skinparam rectangle {
+  BackgroundColor #F2F6FB
+  BorderColor #438DD5
+  RoundCorner 10
+}
+skinparam package {
+  BorderColor #999999
+  FontStyle bold
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #999999
+}
+skinparam nodesep 40
+skinparam ranksep 60
+
+rectangle "marketplace/shared/hooks/  (not in the measured source)\n\n**Gate templates** gate_*.py.tmpl, justfile_recipes.py.tmpl\n**Hook templates** hook_lib, hook_debug, opt_in, touch_ledger, codex_*, grok_*, install_*\n**Shell templates** shell_hooks, shell_file_predicate, shell_gate_common, shell_support\n**Test templates** gate_discovery_tests, touch_ledger_tests, hook_debug_tests\nand manifest.toml, which names each copy" as tmpl #FFFFFF
+
+rectangle "**scripts-render**\nscripts/render_hooks.py\n(just hooks, just hooks-check)" as render
+
+package "marketplace/plugins/writing-*/" as plugins {
+  rectangle "**shared-gate**\nwriting-python's copy:\nskills/writing-python/gate_*.py,\njustfile_recipes.py" as sGate
+  rectangle "**shared-hooks**\nwriting-python's copy:\nhooks/common/hook_lib.sh, hook_debug.sh,\nopt_in.sh, python_touch_ledger.py,\ncodex_*.sh, grok_*.sh; install_*.sh" as sHooks
+  rectangle "**shared-shell**\nwriting-bash's copy:\nbash_hooks.py, file_predicate.py,\nshell_gate_common.py, shell_support.py" as sShell
+  rectangle "**Generated copies** (not measured)\n[growth] generated: the same rendered files\nin the other plugins and their tests,\n110 entries" as gen
+
+  rectangle "**writing-python-hooks**\npost_edit.sh, coarse_typecheck.sh,\nhas_ruff_config.sh" as pyHooks
+  rectangle "**writing-python-skills**\nresolve_gate.sh" as pySkills
+  rectangle "**writing-bash-hooks**\npost_edit.sh, coarse_check.sh,\nhas_bash_config.sh" as bashHooks
+  rectangle "**writing-bash-skills**\nbash_gate.py, resolve_gate.sh" as bashSkills
+  rectangle "**8 more plugin modules**\nwriting-{rust, cpp, typescript, posix-shell}\n-hooks and -skills: hand-written hook bodies,\nresolve_gate.sh, cpp_*.py, posix_gate.py" as others
+}
+
+package "scripts/ and every test folder" as scriptsPkg {
+  rectangle "**scripts-build**\nbuild_marketplace.py, build_agent_hash_registry.py,\ncomponents.py, json_io.py, scripts/*.bash" as build
+  rectangle "**scripts-validate**\nvalidate_marketplace.py,\nmarketplace_validation/" as validate
+  rectangle "**tests**\nevery plugin's tests/ and scripts/tests/\n(writing-python's rendered test copies too)" as tests
+}
+database "components.toml\nrelease/agent-hashes.json" as data
+database "dist/\n(four marketplaces)" as dist
+
+' Rendering: one measured copy, the rest generated
+tmpl -[#438DD5]down-> render : read
+render .[#438DD5].> sGate : writes from\ngate templates
+render .[#438DD5].> sHooks : writes from\nhook templates
+render .[#438DD5].> sShell : writes from\nshell templates
+render .[#438DD5].> gen : writes every\nother copy
+render .[#438DD5,norank].> tests : writes from\ntest templates
+
+' Run-time dependencies inside the plugins (source, run or import)
+pyHooks --> sHooks : source hook_lib.sh
+pyHooks --> pySkills : run resolve_gate.sh
+pySkills --> sGate : runs gate_discovery.py
+bashHooks --> sShell : run bash_hooks.py,\nfile_predicate.py
+sShell --> bashSkills : bash_hooks.py runs\nresolve_gate.sh
+sShell --> gen : bash_hooks.py runs its\nopt_in.sh, ledger copy
+bashSkills --> sShell : imports shell_gate_common,\nshell_support
+bashSkills --> gen : imports its\ngate_discovery.py copy
+others --> gen : source, run or import\ntheir own copies
+
+' Build and validation
+build -down-> data : reads
+build -up-> plugins : copies every plugin
+build --> dist : stages, then swaps in
+validate -left-> build : imports json_io, build\nconstants, components
+validate --> dist : reads
+tests -up-> plugins : exercise
+tests -up-> build : exercise
+tests -up-> validate : exercise
+
+gen -[hidden]down-> scriptsPkg
+
+legend bottom left
+  Bold name: a module entry in agent-practice-sprawl.toml. Each template is measured once,
+  in writing-python (or writing-bash for shell code); every other rendered copy is generated.
+  Dotted blue arrow: render_hooks.py writes the file. Solid arrow: sources, runs or imports.
+  The unassigned module is empty.
+endlegend
+@enduml

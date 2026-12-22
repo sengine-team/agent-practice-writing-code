@@ -1,0 +1,19 @@
+id: rust-non-cancel-safe-in-select
+language: Rust
+severity: error
+message: Avoid non-cancel-safe `read_exact` / `write_all` inside `select!`.
+note: If another `select!` branch completes first, `read_exact` or `write_all` drops partial progress and desynchronizes the stream; loop on cancel-safe `read`/`write` with an explicit cursor instead.
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: "^(tokio::)?select$"
+    - has:
+        kind: token_tree
+        has:
+          kind: identifier
+          regex: "^(read_exact|write_all)$"
+          follows:
+            pattern: "."
+          stopBy: end

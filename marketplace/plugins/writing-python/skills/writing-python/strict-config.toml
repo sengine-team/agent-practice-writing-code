@@ -1,0 +1,41 @@
+# Canonical strict baseline for the writing-python plugin.
+# A project ADOPTS these blocks into its own pyproject.toml; the skill resolves the
+# gate from the project's actual config (config-as-spec), not from this file.
+
+[tool.ruff.lint]
+# Base + zero-FP correctness, safety, async-blocking, and anti-suppression rules.
+# Broad noisy families (T20/TRY/ERA/ISC/PLR/PLW/S) stay opt-in per project so the
+# baseline never forces `# noqa`.
+select = [
+    "E", "W", "F", "I", "B", "UP", "SIM", "C4", "PERF", "RET", "PT", "RUF",
+    "FA", "PTH", "TC", "PIE", "PLE",
+    # Swallowed/blind exceptions
+    "BLE001", "S110", "S112",
+    # Blanket suppressions (bare `# type: ignore`, bare `# noqa`, file-level `# ruff: noqa`)
+    "PGH003", "PGH004",
+    # Blocking I/O and sleep inside async functions
+    "ASYNC210", "ASYNC212", "ASYNC220", "ASYNC221", "ASYNC222",
+    "ASYNC230", "ASYNC240", "ASYNC250", "ASYNC251",
+    # Zero-FP unsafe stdlib defaults
+    "S113", "S202", "S306", "S506", "S602", "S605",
+    "DTZ003", "DTZ004", "DTZ005",
+    "G004", "LOG001", "LOG002", "LOG004", "LOG007", "LOG014",
+    "PLW1510",
+]
+ignore = [
+    "E501",    # line length off (house convention)
+    "COM812",  # trailing comma — conflicts with the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["PT011"]   # raises-without-match is fine in tests
+"**/__init__.py" = ["F401"]   # re-exports
+
+[tool.basedpyright]
+typeCheckingMode = "strict"                 # the real hard bar
+reportUnnecessaryTypeIgnoreComment = true   # enforces the no-suppression discipline
+reportIgnoreCommentWithoutRule = true       # bans bare `# type: ignore` / `# pyright: ignore`
+reportImplicitOverride = true               # require @override (escalation beyond plain strict)
+reportUnannotatedClassAttribute = true      # strict leaves every based rule off; name this one
+reportPropertyTypeMismatch = true           # getter/setter type agreement
+reportUnreachable = true                    # flags dead branches

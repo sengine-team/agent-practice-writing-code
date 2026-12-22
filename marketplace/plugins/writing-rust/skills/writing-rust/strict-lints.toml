@@ -1,0 +1,33 @@
+# Paste this table into your crate's Cargo.toml alongside the companion `clippy.toml` baseline.
+# `strict-lints.toml` sets lint levels (Cargo.toml `[lints.clippy]`); `clippy.toml` sets
+# thresholds, test exemptions, `await-holding-invalid-types`, and `disallowed-methods`.
+#
+# Clippy defaults `avoid-breaking-exported-api = true`, which silences 15 default/pedantic lints
+# on `pub` items (see `rust-api.md` and `docs/measurements/2026-08-21-clippy-levels.md`). Pre-1.0
+# or internal crates can uncomment `avoid-breaking-exported-api = false` in `clippy.toml`.
+#
+# Each allow entry cites its measurement in `docs/measurements/2026-08-21-clippy-levels.md`
+# (source repository only, not installed with the plugin). Keep `# reason:` comments directly
+# above entries; Cargo's `[lints]` table accepts only `level` and `priority`.
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# docs/measurements/2026-08-21-clippy-levels.md: fired on 15 of 17 corpus functions and on a
+# minimal `pub fn add` crate; forces `#[must_use]` onto ordinary doc examples.
+# reason: fires on nearly every small, side-effect-free function; docs/measurements/2026-08-21-clippy-levels.md records it as corpus-wide noise excluded from every defect's attribution
+must_use_candidate = { level = "allow", priority = 0 }
+
+# Deterministic restriction-group guardrails (promoted to errors by `-D warnings`).
+# Presence-only: catches missing `// SAFETY:` comments before `unsafe` blocks; reviewer still checks the invariant.
+undocumented_unsafe_blocks = { level = "warn", priority = 0 }
+# Bans `.unwrap()` in non-test code; pair with `allow-unwrap-in-tests = true` in `clippy.toml`.
+unwrap_used = { level = "warn", priority = 0 }
+# Bans panicking slice/Vec indexing in non-test code; pair with `allow-indexing-slicing-in-tests = true` in `clippy.toml`.
+indexing_slicing = { level = "warn", priority = 0 }
+# Catches silently discarded `Result` and other `#[must_use]` values via `let _ = ...`.
+let_underscore_must_use = { level = "warn", priority = 0 }
+# Requires `#[expect(...)]` instead of `#[allow(...)]` so stale suppressions fail the build.
+allow_attributes = { level = "warn", priority = 0 }
+# Requires every `#[allow]` / `#[expect]` attribute to carry an explicit `reason = "..."`.
+allow_attributes_without_reason = { level = "warn", priority = 0 }

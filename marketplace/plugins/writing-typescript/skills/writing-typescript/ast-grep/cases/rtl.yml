@@ -1,0 +1,36 @@
+id: rtl-no-testid-query
+valid:
+  - |
+    const button = screen.getByRole("button", { name: "Save" });
+  - |
+    const input = screen.getByLabelText("Password");
+invalid:
+  - |
+    const button = screen.getByTestId("save-btn");
+  - |
+    const panel = await screen.findByTestId("status-panel");
+---
+id: rtl-no-fire-event
+valid:
+  - |
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+  - |
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Ada");
+invalid:
+  - |
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  - |
+    fireEvent.change(input, { target: { value: "Ada" } });
+---
+id: rtl-no-unawaited-user-event
+valid:
+  - |
+    await user.click(button);
+  - |
+    await user.type(input, "Ada");
+invalid:
+  - |
+    user.click(button);
+  - |
+    user.type(input, "Ada");

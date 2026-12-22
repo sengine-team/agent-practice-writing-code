@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/grok_post_edit.sh.tmpl
+# Regenerate with: just hooks
+# grok_post_edit.sh — Grok PostToolUse adapter → shared post_edit.sh
+#
+# The global ~/.grok/hooks/ gate is the installed route today (always trusted),
+# installed via hooks/grok/install_grok_hooks.sh. It is also the only route that
+# works: Grok 1.0.5 finds a plugin's hooks/hooks.json, lists it in `grok inspect`
+# as hookType "file", and never loads a handler out of it. Confirmed 2026-08-26
+# by firing test, with a control hook in ~/.grok/hooks/ firing on the same runs.
+# Do not move this gate into the plugin without repeating that test on a newer
+# Grok.
+#
+# Stdin is camelCase (toolName, toolInput) with native tools write|search_replace.
+# PostToolUse is passive on Grok: stdout is ignored for model injection; on-disk
+# format autofix from post_edit still applies. We still emit Claude-shaped JSON
+# for scrollback / tests / future host support.
+set -euo pipefail
+trap 'exit 0' ERR
+here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=hook_lib.sh
+source "$here/hook_lib.sh" 2>/dev/null
+hook_adapter_init grok POST_BODY post_edit.sh
+post="$hook_body"
+
+input_file="" child_file=""
+trap hook_tmp_cleanup EXIT
+hook_tmp_new input_file child_file
+cat >"$input_file"
+
+payload="$(
+  python3 - "$input_file" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+raw = Path(sys.argv[1]).read_text(encoding="utf-8")
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    raise SystemExit(0)
+
+
+def pick(obj: object, *keys: str) -> object:
+    if not isinstance(obj, dict):
+        return None
+    for key in keys:
+        if key in obj and obj[key] is not None:
+            return obj[key]
+    return None
+
+
+tool_input = pick(data, "toolInput", "tool_input")
+if not isinstance(tool_input, dict):
+    tool_input = {}
+
+path = pick(
+    tool_input,
+    "file_path",
+    "filePath",
+    "path",
+    "target_file",
+    "targetFile",
+)
+if not isinstance(path, str):
+    raise SystemExit(0)
+file_predicate = ""
+path_for_checks = path if file_predicate else path.strip()
+if not path_for_checks or (not file_predicate and not path_for_checks.endswith(".rs")):
+    raise SystemExit(0)
+
+try:
+    abs_path = str(Path(path).absolute() if file_predicate else Path(path).expanduser().resolve())
+except OSError:
+    abs_path = path
+
+payload = {"tool_input": {"file_path": abs_path}}
+session_id = pick(data, "sessionId", "session_id")
+if isinstance(session_id, str):
+    payload["sessionId"] = session_id
+print(json.dumps(payload))
+PY
+)" || exit 0
+
+if [[ -z "${payload:-}" ]]; then
+  hook_debug "skip: adapter found no owned file path in the Grok edit event"
+  exit 0
+fi
+if ! printf '%s' "$payload" | bash "$post" >"$child_file"; then
+  hook_debug "skip: post-edit body exited nonzero; failing open"
+  exit 0
+fi
+cat "$child_file"
+exit 0

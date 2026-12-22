@@ -1,0 +1,84 @@
+@startuml deployment
+' Question: after install, which files does each host run, where do they live, and what in the
+' project do the plugins read?
+' Sources:
+'   README.md install steps; docs/manual.md (opt-in marker, conventions files, Grok installer)
+'   Observed on a machine with the plugins installed (2026-12-01):
+'     ~/.claude/plugins/known_marketplaces.json registers the dist/claude-local folder by path
+'     ~/.claude/plugins/cache/agent-practice-writing-code-local/<plugin>/<version>/
+'     ~/.codex/plugins/cache/agent-practice-writing-code-local/<plugin>/<version>/
+'     ~/.claude/plugins/data/<plugin>-agent-practice-writing-code-local/<lang>-touches/
+'     ~/.codex/plugins/data/<plugin>-agent-practice-writing-code-local/<lang>-touches/
+'     ~/.codex/config.toml [hooks.state."<plugin>@...:hooks/codex/hooks.json:..."] trusted hashes
+'   .codex-plugin/plugin.json "hooks": "./hooks/codex/hooks.json"
+'   install_codex_hooks.sh.tmpl: copies agents/*.toml into ${CODEX_HOME:-~/.codex}/agents,
+'     keeps a copy whose digest is not in agent-hashes.txt, removes the legacy config block
+'     (IN FLIGHT on 2026-12-01; README still documents a manual cp)
+'   install_grok_hooks.sh.tmpl: writes ${GROK_HOME:-~/.grok}/hooks/<plugin>-gate.json whose
+'     commands point at the plugin folder the installer ran from
+'   touch_ledger.py.tmpl: markers in the host's plugin data dir, else
+'     $XDG_RUNTIME_DIR/<plugin>/<lang>-touches; lock and .current files in /tmp/<plugin>-<uid>/touch-control
+'   opt_in.sh.tmpl, gate_discovery.py.tmpl and resolve_gate.sh: what is read in the project
+!include style.iuml
+title Where the files live after install (writing-python shown)
+
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 60
+
+node "Developer's machine" as machine {
+
+  folder "Checkout of this repository" as checkout {
+    folder "dist/claude-local/\nplugins/writing-python/" as distClaude
+    folder "dist/codex-local/\nplugins/writing-python/" as distCodex
+  }
+
+  node "Claude Code" as claude {
+    folder "<U+007E>/.claude/plugins/cache/\nagent-practice-writing-code-local/\nwriting-python/<version>/" as claudeCache {
+      file "skills/writing-python/\nSKILL.md, resolve_gate.sh,\ngate_*.py" as claudeSkill
+      file "agents/*.md" as claudeAgents
+      file "hooks/hooks.json\nhooks/common/*.sh" as claudeHooks
+    }
+    folder "<U+007E>/.claude/plugins/data/\nwriting-python-agent-practice-\nwriting-code-local/python-touches/" as claudeData
+  }
+
+  node "Codex" as codex {
+    folder "<U+007E>/.codex/plugins/cache/\nagent-practice-writing-code-local/\nwriting-python/<version>/" as codexCache {
+      file "skills/writing-python/" as codexSkill
+      file "hooks/codex/hooks.json\nhooks/common/*.sh" as codexHooks
+      file "agents/*.toml\nagents/agent-hashes.txt" as codexAgentSrc
+    }
+    folder "<U+007E>/.codex/agents/\npython-implementer.toml\npython-reviewer.toml" as codexAgents
+    file "<U+007E>/.codex/config.toml\n(hook trust; legacy hook block\nremoved by the installer)" as codexConfig
+    folder "<U+007E>/.codex/plugins/data/\n.../python-touches/" as codexData
+  }
+
+  node "Grok" as grok {
+    file "<U+007E>/.grok/hooks/\nwriting-python-gate.json" as grokGate
+  }
+
+  folder "Ledger fallback and lock, shared by all hosts" as fallback {
+    folder "$XDG_RUNTIME_DIR/writing-python/\npython-touches/" as runtimeDir
+    folder "/tmp/writing-python-<uid>/touch-control/\nledger.lock, <key>.current" as controlDir
+  }
+
+  folder "Your project" as project {
+    file "<b>Opt-in marker</b>\n.claude/writing-python-gate.local\n(empty, untracked: turns hooks on)" as marker
+    file "<b>Read to find the gate, in order</b>\n1. python-conventions.toml [gate]\n2. Makefile, justfile, mise.toml, Taskfile.yml,\n    noxfile.py, tox.ini, pyproject.toml\n3. scripts/, bin/, tools/\nCI files and README: candidates only, never run" as gatefiles
+  }
+}
+
+distClaude --> claudeCache : claude plugin install\ncopies a versioned snapshot
+distCodex --> codexCache : codex plugin add\ncopies a versioned snapshot
+codexAgentSrc --> codexAgents : install_codex_hooks.sh copies\n(keeps files you edited)
+codexHooks ..> codexConfig : approved with /hooks
+distClaude --> grokGate : install_grok_hooks.sh writes;\ncommands run scripts here
+
+claudeHooks --> claudeData : touch ledger
+codexHooks --> codexData : touch ledger
+grokGate --> runtimeDir : touch ledger when no\nplugin data folder is set
+
+claude --> project : resolver and hooks read;\nhooks may format the edited file
+codex --> project
+grok --> project
+@enduml

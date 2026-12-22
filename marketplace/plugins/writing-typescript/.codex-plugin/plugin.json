@@ -1,0 +1,20 @@
+{
+  "name": "writing-typescript",
+  "version": "0.1.0",
+  "description": "Strict TypeScript conventions, package-aware lint/type/test gates, and lightweight review.",
+  "author": { "name": "Agent Practice Writing Code Contributors" },
+  "license": "MIT",
+  "keywords": ["typescript", "react", "typing", "linting", "testing"],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex/hooks.json",
+  "interface": {
+    "displayName": "Writing TypeScript",
+    "shortDescription": "Strict TypeScript skills with advisory hook checks.",
+    "longDescription": "TypeScript, React, and application-state skills with package-aware lint, type, and test gates plus advisory PostToolUse and Stop hooks.",
+    "developerName": "Agent Practice Writing Code Contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "defaultPrompt": ["Follow the strict TypeScript skills and run the package-aware lint, type, and test gate on what you touched"],
+    "brandColor": "#3178C6"
+  }
+}

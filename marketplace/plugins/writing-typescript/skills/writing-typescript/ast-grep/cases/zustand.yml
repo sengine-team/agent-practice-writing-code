@@ -1,0 +1,35 @@
+id: zustand-no-whole-store-subscription
+valid:
+  - |
+    const name = useProfileStore((state) => state.name);
+  - |
+    const theme = useSettingsStore((s) => s.theme);
+invalid:
+  - |
+    const store = useProfileStore();
+  - |
+    const { theme } = useSettingsStore();
+---
+id: zustand-no-object-literal-selector
+valid:
+  - |
+    const name = useProfileStore((state) => state.name);
+  - |
+    const summary = useProfileStore(useShallow((state) => ({ name: state.name, role: state.role })));
+invalid:
+  - |
+    const summary = useProfileStore((state) => ({ name: state.name, role: state.role }));
+  - |
+    const pair = useFilterStore((s) => ({ page: s.page, sort: s.sort }));
+---
+id: zustand-no-replace-true
+valid:
+  - |
+    set((state) => ({ profile: { ...state.profile, name } }));
+  - |
+    store.setState({ count: 2 });
+invalid:
+  - |
+    set({ count: 2 }, true);
+  - |
+    store.setState({ count: 2 }, true);

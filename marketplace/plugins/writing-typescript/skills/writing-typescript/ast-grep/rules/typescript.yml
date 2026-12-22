@@ -1,0 +1,29 @@
+id: ts-no-env-nonnull
+language: typescript
+severity: error
+message: Validate environment variables in executable startup code instead of using a non-null assertion.
+note: Deployment guarantees are not runtime guards; parse and throw on missing values at startup.
+rule:
+  any:
+    - pattern: process.env.$KEY!
+    - pattern: import.meta.env.$KEY!
+---
+id: ts-no-unbounded-promise-all-map
+language: typescript
+severity: warning
+message: Bound concurrency instead of fanning out unbounded async work with Promise.all(items.map(...)).
+note: Use a bounded worker pool or semaphore with explicit queue limits and per-call deadlines.
+rule:
+  pattern: Promise.all($ITEMS.map($$$ARGS))
+---
+id: ts-no-disconnected-abort-controller
+language: typescript
+severity: error
+message: Thread the caller's AbortSignal or combined deadline instead of passing a fresh unowned AbortController().signal.
+note: An inline AbortController cannot be cancelled by the caller or owning lifecycle.
+rule:
+  kind: call_expression
+  has:
+    field: arguments
+    has:
+      pattern: new AbortController().signal

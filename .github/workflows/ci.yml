@@ -1,0 +1,219 @@
+# Ubuntu runs the full Python gate and all nine plugin suites.
+# macOS and Windows run the cross-platform Python tests and CLI checks.
+# Windows leaves out the POSIX installer and the hook tests that need Unix modes.
+name: ci
+
+"on":
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            suite: full
+          - os: macos-latest
+            suite: cross
+          - os: windows-latest
+            suite: windows
+    steps:
+      - name: Keep committed line endings
+        if: matrix.suite == 'windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Sync the locked Python tools
+        run: uv sync --locked
+
+      - name: Put uv's Python 3.12 on PATH
+        if: matrix.suite != 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv python install 3.12
+          python_bin=$(uv python find 3.12)
+          echo "${python_bin%/*}" >> "$GITHUB_PATH"
+
+      - name: Install just
+        if: matrix.suite == 'full'
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+
+      - name: Install the pinned mise tools
+        if: matrix.suite == 'full'
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
+
+      - name: Install system packages for the plugin suites
+        if: matrix.suite == 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          # clang 22 knows the tidy check the skill subtracts. g++ 16 and its
+          # libstdc++ provide nodiscard std::expected and std::start_lifetime_as.
+          # The unversioned clang package is 21 and is left uninstalled.
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            busybox \
+            clang-22 \
+            clang-format-22 \
+            clang-tidy-22 \
+            clang-tools-22 \
+            cmake \
+            dash \
+            g++-16 \
+            libstdc++-16-dev \
+            ninja-build \
+            ripgrep
+          bin="${RUNNER_TEMP}/toolchain/bin"
+          mkdir -p "$bin"
+          set -- /usr/lib/gcc/*-linux-gnu/16
+          if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+            echo "expected one gcc 16 install, found: $*" >&2
+            exit 1
+          fi
+          gcc_install=$1
+          link_tool() {
+            src=$(command -v "$1") || {
+              echo "missing $1" >&2
+              exit 1
+            }
+            ln -sfn "$src" "$bin/$2"
+          }
+          link_tool clang-format-22 clang-format
+          link_tool clang-tidy-22 clang-tidy
+          link_tool run-clang-tidy-22 run-clang-tidy
+          link_tool g++-16 g++
+          link_tool gcc-16 gcc
+          clangxx=$(command -v clang++-22) || {
+            echo "missing clang++-22" >&2
+            exit 1
+          }
+          clang=$(command -v clang-22) || {
+            echo "missing clang-22" >&2
+            exit 1
+          }
+          # Point clang at gcc 16's libstdc++. The newest-gcc search is not
+          # enough when the image also has the default gcc 15 headers.
+          printf '%s\n' '#!/bin/sh' \
+            "exec ${clangxx} --gcc-install-dir=${gcc_install} \"\$@\"" \
+            > "$bin/clang++"
+          printf '%s\n' '#!/bin/sh' \
+            "exec ${clang} --gcc-install-dir=${gcc_install} \"\$@\"" \
+            > "$bin/clang"
+          chmod 755 "$bin/clang++" "$bin/clang"
+          echo "$bin" >> "$GITHUB_PATH"
+          export PATH="$bin:${PATH}"
+          # A discarded constructor is silent on g++. A discarded call is not.
+          printf '%s\n' \
+            '#include <expected>' \
+            'auto parse(int value) -> std::expected<int, int> { return value; }' \
+            'void discarded() { parse(-1); }' \
+            > "${RUNNER_TEMP}/nodiscard.cpp"
+          printf '%s\n' \
+            '#include <memory>' \
+            'static_assert(requires(void* p) { std::start_lifetime_as<unsigned int>(p); });' \
+            > "${RUNNER_TEMP}/lifetime.cpp"
+          for compiler in clang++ g++; do
+            if "$compiler" -std=c++23 -Wall -Wextra -Werror -fsyntax-only "${RUNNER_TEMP}/nodiscard.cpp"; then
+              echo "${compiler} did not treat std::expected as nodiscard" >&2
+              exit 1
+            fi
+            "$compiler" -std=c++23 -fsyntax-only "${RUNNER_TEMP}/lifetime.cpp"
+          done
+          clang-tidy --verify-config \
+            --config-file=marketplace/plugins/writing-cpp/skills/writing-cpp/strict-tidy.yaml
+
+      - name: Ruff format
+        if: matrix.suite == 'full'
+        run: just format-check-py
+
+      - name: Ruff lint
+        if: matrix.suite == 'full'
+        run: just lint-py
+
+      - name: basedpyright
+        if: matrix.suite == 'full'
+        run: just typecheck
+
+      - name: Check rendered hooks
+        if: matrix.suite == 'full'
+        run: just hooks-check
+
+      - name: Build the marketplaces
+        if: matrix.suite == 'full'
+        run: just build
+
+      - name: Check the agent hash registry
+        if: matrix.suite == 'full'
+        run: python3 scripts/build_agent_hash_registry.py --check
+
+      - name: Validate the marketplaces
+        if: matrix.suite == 'full'
+        run: python3 scripts/validate_marketplace.py
+
+      - name: Install writing-css gate tools
+        if: matrix.suite == 'full'
+        run: npm ci --prefix marketplace/plugins/writing-css/skills/writing-css
+
+      - name: Test all nine plugins and the build scripts
+        if: matrix.suite == 'full'
+        run: just test
+
+      - name: Cross-platform Python tests
+        if: matrix.suite == 'cross'
+        shell: bash
+        run: uv run --locked pytest scripts/tests -q
+
+      - name: Cross-platform Python tests without POSIX shell and hook tests
+        if: matrix.suite == 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # install.sh, fcntl, and Unix hook modes do not run on Windows.
+          # The umask assertion is the POSIX permission check in an otherwise
+          # cross-platform build test.
+          uv run --locked pytest scripts/tests -q \
+            --ignore=scripts/tests/test_install_cli.py \
+            --ignore=scripts/tests/test_install_hosts.py \
+            --ignore=scripts/tests/test_install_stage.py \
+            --ignore=scripts/tests/test_claude_hooks.py \
+            --ignore=scripts/tests/test_render_hooks.py \
+            -k 'not test_built_tree_has_umask_permissions'
+
+      - name: Cross-platform CLI checks
+        if: matrix.suite != 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --locked python scripts/components.py
+          uv run --locked python scripts/build_marketplace.py --help
+          uv run --locked python scripts/build_agent_hash_registry.py --help
+          uv run --locked python scripts/render_hooks.py --help
+
+      - name: Install CLI check
+        if: matrix.suite == 'cross'
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --locked python scripts/install.py --help
+          sh ./install.sh --help
