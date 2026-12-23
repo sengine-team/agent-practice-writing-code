@@ -91,7 +91,7 @@ check: format-check lint typecheck hooks-check build
     python3 scripts/build_agent_hash_registry.py --check
     python3 scripts/validate_marketplace.py
     @just docs
-    @just agent-practice-sprawl
+    @just sprawl
 
 # Full local and CI gate.
 ci: check test
@@ -102,13 +102,17 @@ docs:
     agent-practice-docs check --repo . --strict
 
 # Compare growth with the Sprawl baseline. Forwards options such as --format json.
-agent-practice-sprawl *ARGS:
+sprawl *args:
     @agent-practice-sprawl check --root . --no-update "$@"
 
+# Run read-only Sprawl audit against per-language base standards and integration-point complexity.
+sprawl-audit *args:
+    @agent-practice-sprawl audit "$@"
+
 # Run every plugin's tests, then the build scripts' tests, in a private scratch TMPDIR.
-test:
+test *args:
     scripts/with-build-scratch bash scripts/test_tools.bash 'just test' python3 scripts/components.py --run-tests
-    scripts/with-build-scratch uv run --locked pytest scripts/tests -q
+    scripts/with-build-scratch uv run --locked pytest scripts/tests -q "$@"
 
 # agent-practice-builds: pytest
 [doc("Run pytest on part of the tests with the pinned tools and a private scratch TMPDIR.")]
