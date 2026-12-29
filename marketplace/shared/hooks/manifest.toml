@@ -285,6 +285,55 @@ writing-bash = "hooks/common/bash_touch_ledger.py"
 writing-posix-shell = "hooks/common/posix_shell_touch_ledger.py"
 writing-js = "hooks/common/js_touch_ledger.py"
 
+# The ledger's own modules, imported from the same folder.
+[[files]]
+template = "ledger_files.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/ledger_files.py"
+writing-rust = "hooks/common/ledger_files.py"
+writing-cpp = "hooks/common/ledger_files.py"
+writing-typescript = "hooks/common/ledger_files.py"
+writing-bash = "hooks/common/ledger_files.py"
+writing-posix-shell = "hooks/common/ledger_files.py"
+writing-js = "hooks/common/ledger_files.py"
+
+[[files]]
+template = "ledger_settings.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/ledger_settings.py"
+writing-rust = "hooks/common/ledger_settings.py"
+writing-cpp = "hooks/common/ledger_settings.py"
+writing-typescript = "hooks/common/ledger_settings.py"
+writing-bash = "hooks/common/ledger_settings.py"
+writing-posix-shell = "hooks/common/ledger_settings.py"
+writing-js = "hooks/common/ledger_settings.py"
+
+[[files]]
+template = "ledger_records.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/ledger_records.py"
+writing-rust = "hooks/common/ledger_records.py"
+writing-cpp = "hooks/common/ledger_records.py"
+writing-typescript = "hooks/common/ledger_records.py"
+writing-bash = "hooks/common/ledger_records.py"
+writing-posix-shell = "hooks/common/ledger_records.py"
+writing-js = "hooks/common/ledger_records.py"
+
+[[files]]
+template = "ledger_prune.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "hooks/common/ledger_prune.py"
+writing-rust = "hooks/common/ledger_prune.py"
+writing-cpp = "hooks/common/ledger_prune.py"
+writing-typescript = "hooks/common/ledger_prune.py"
+writing-bash = "hooks/common/ledger_prune.py"
+writing-posix-shell = "hooks/common/ledger_prune.py"
+writing-js = "hooks/common/ledger_prune.py"
+
 # The ledger test suite follows its implementation into the template: one
 # ledger rendered six ways deserves one test suite rendered six ways. The shell
 # plugins render theirs beside their own test_*_touch_ledger.py, which covers the

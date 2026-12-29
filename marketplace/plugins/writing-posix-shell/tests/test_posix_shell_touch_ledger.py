@@ -129,10 +129,12 @@ def test_forget_does_not_load_predicate_for_deleted_path(tmp_path: Path) -> None
     fake_gate(tmp_path, env)
     invoke(repo, env, "post_edit.sh", event(path))
     path.unlink()
-    # Copy only the ledger: forget must work without the predicate payload.
+    # Copy only the ledger and its modules: forget must work without the predicate payload.
     isolated = tmp_path / "payload/hooks/common/posix_shell_touch_ledger.py"
     isolated.parent.mkdir(parents=True)
     shutil.copyfile(PLUGIN_DIR / "hooks/common/posix_shell_touch_ledger.py", isolated)
+    for module in (PLUGIN_DIR / "hooks/common").glob("ledger_*.py"):
+        shutil.copyfile(module, isolated.with_name(module.name))
     result = subprocess.run(
         [sys.executable, str(isolated), "forget", str(repo)],
         env=env,
