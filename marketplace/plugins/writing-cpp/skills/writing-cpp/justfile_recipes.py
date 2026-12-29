@@ -31,6 +31,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 _TIMEOUT_SECONDS = 15
 _STRING = re.compile(
@@ -73,56 +77,64 @@ def _blank_strings(line: str) -> str:
 def _usable_from_text(text: str) -> set[str]:
     """Best-effort recipe names from justfile source, for use without `just`."""
     usable: set[str] = set()
-    lines = text.splitlines()
-    open_triple = ""
     private_next = False
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        index += 1
+    for code in _logical_lines(text):
+        private_here, rest = _split_attributes(code)
+        private_here = private_here or private_next
+        # An attribute line on its own applies to the recipe that follows.
+        private_next = private_here and not rest
+        header = _HEADER.match(rest)
+        if header is None or private_here or header["name"].startswith("_"):
+            continue
+        if not _needs_argument(header["rest"]):
+            usable.add(header["name"])
+    return usable
+
+
+def _logical_lines(text: str) -> Iterator[str]:
+    """Yield unindented code: continuations joined, strings blanked, comments dropped."""
+    lines = iter(text.splitlines())
+    open_triple = ""
+    for line in lines:
         if open_triple:
             if open_triple in line:
                 open_triple = ""
             continue
         if not line or line[0] in " \t#":
             continue
-        while line.rstrip().endswith("\\") and index < len(lines):
-            line = line.rstrip()[:-1] + " " + lines[index].strip()
-            index += 1
-        code = _blank_strings(line)
+        code = _joined(line, lines)
         # An unterminated triple quote starts a multi-line string.
-        opener = _TRIPLE_OPEN.search(line)
-        if opener is not None and line.count(opener.group()) % 2 == 1:
+        opener = _TRIPLE_OPEN.search(code)
+        if opener is not None and code.count(opener.group()) % 2 == 1:
             open_triple = opener.group()
-            continue
-        private_here = private_next
-        stripped = code
-        while True:
-            group = _ATTRIBUTE_GROUP.match(stripped)
-            if group is None:
-                break
-            if re.search(r"\bprivate\b", group.group()):
-                private_here = True
-            stripped = stripped[group.end() :]
-        if not stripped.strip():
-            # An attribute line on its own applies to the recipe that follows.
-            private_next = private_here
-            continue
-        private_next = False
-        header = _HEADER.match(stripped.lstrip())
-        if header is None:
-            continue
-        name = header.group("name")
-        if private_here or name.startswith("_"):
-            continue
-        required = False
-        for parameter in _PARAMETER.finditer(header.group("rest")):
-            kind = parameter.group("kind")
-            if kind == "+" or (kind == "" and parameter.group("default") is None):
-                required = True
-        if not required:
-            usable.add(name)
-    return usable
+        else:
+            yield _blank_strings(code)
+
+
+def _joined(line: str, following: Iterator[str]) -> str:
+    """Append the lines that a trailing backslash continues onto."""
+    while line.rstrip().endswith("\\"):
+        more = next(following, None)
+        if more is None:
+            break
+        line = line.rstrip()[:-1] + " " + more.strip()
+    return line
+
+
+def _split_attributes(code: str) -> tuple[bool, str]:
+    """Return whether a [private] attribute leads the line, and what follows them all."""
+    private = False
+    while group := _ATTRIBUTE_GROUP.match(code):
+        private = private or re.search(r"\bprivate\b", group.group()) is not None
+        code = code[group.end() :]
+    return private, code.strip()
+
+
+def _needs_argument(parameters: str) -> bool:
+    return any(
+        found["kind"] == "+" or (not found["kind"] and found["default"] is None)
+        for found in _PARAMETER.finditer(parameters)
+    )
 
 
 class JustRejected(Exception):
