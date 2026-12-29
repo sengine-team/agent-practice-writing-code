@@ -2,7 +2,9 @@
 set -euo pipefail
 
 fail() { printf 'error: %s\n' "$1" >&2; exit 2; }
-gate_temporary=''
+# Run mode state. The run-mode functions set these in the main shell, so fail ends the script.
+gate_temporary='' gate_anchor='' gate_root='' gate_config=''
+gate_files=() gate_sources=()
 
 nearest_file() {
   local cursor=$1 name=$2 boundary=${3:-/}
@@ -13,11 +15,14 @@ nearest_file() {
   done
 }
 
-run_gate() {
-  local anchor='' trusted=false argument canonical root='' file_root='' config='' selected_config=''
-  local -a files=()
+is_typescript_source() {
+  case $1 in *.ts|*.tsx|*.mts|*.cts) return 0 ;; *) return 1 ;; esac
+}
+
+parse_run_arguments() {
+  local trusted=false
   [[ $# -gt 0 ]] || fail 'usage: resolve_gate.sh --run <path> --trusted-repo --file <path> [...]'
-  anchor=$1
+  gate_anchor=$1
   shift
   while (($#)); do
     case $1 in
@@ -26,83 +31,99 @@ run_gate() {
         trusted=true; shift ;;
       --file)
         [[ $# -ge 2 && -n "$2" ]] || fail '--file requires a path'
-        files+=("$2"); shift 2 ;;
+        gate_files+=("$2"); shift 2 ;;
       *) fail 'unsupported run-mode argument' ;;
     esac
   done
   $trusted || fail 'ESLint config executes trusted repository code; pass --trusted-repo only for a trusted repository'
-  ((${#files[@]})) || fail 'run mode requires at least one --file'
-  [[ -e "$anchor" ]] || fail 'run path does not exist'
-  canonical=$(realpath -e -- "$anchor") || fail 'cannot resolve run path'
+  ((${#gate_files[@]})) || fail 'run mode requires at least one --file'
+}
+
+find_run_root() {
+  local canonical
+  [[ -e "$gate_anchor" ]] || fail 'run path does not exist'
+  canonical=$(realpath -e -- "$gate_anchor") || fail 'cannot resolve run path'
   [[ -d "$canonical" ]] || canonical=$(dirname -- "$canonical")
-  root=$(nearest_file "$canonical" package.json 2>/dev/null) || fail 'no package root found for run path'
-  root=$(dirname -- "$root")
+  gate_root=$(nearest_file "$canonical" package.json 2>/dev/null) || fail 'no package root found for run path'
+  gate_root=$(dirname -- "$gate_root")
+}
 
-  local -a resolved_files=()
-  for argument in "${files[@]}"; do
-    [[ -e "$argument" ]] || fail 'source file does not exist'
-    canonical=$(realpath -e -- "$argument") || fail 'cannot resolve source file'
-    [[ -f "$canonical" ]] || fail 'source path must be a file'
-    case $canonical in *.ts|*.tsx|*.mts|*.cts) ;; *) fail 'unsupported source extension' ;; esac
-    case $canonical in "$root"/*) ;; *) fail 'source file escapes package root' ;; esac
-    file_root=$(nearest_file "$(dirname -- "$canonical")" package.json "$root" 2>/dev/null) || fail 'source file has no package root'
-    [[ "$(dirname -- "$file_root")" == "$root" ]] || fail 'source files have mixed package roots'
-    config=$(nearest_file "$(dirname -- "$canonical")" tsconfig.json "$root" 2>/dev/null) || fail 'no tsconfig.json selected for source file'
-    if [[ -z "$selected_config" ]]; then selected_config=$config; elif [[ "$config" != "$selected_config" ]]; then fail 'source files select different nearest tsconfig.json files'; fi
-    resolved_files+=("$canonical")
+# Check one --file path, add it to gate_sources and select its tsconfig.json.
+add_source_file() {
+  local canonical file_root config
+  [[ -e "$1" ]] || fail 'source file does not exist'
+  canonical=$(realpath -e -- "$1") || fail 'cannot resolve source file'
+  [[ -f "$canonical" ]] || fail 'source path must be a file'
+  is_typescript_source "$canonical" || fail 'unsupported source extension'
+  case $canonical in "$gate_root"/*) ;; *) fail 'source file escapes package root' ;; esac
+  file_root=$(nearest_file "$(dirname -- "$canonical")" package.json "$gate_root" 2>/dev/null) || fail 'source file has no package root'
+  [[ "$(dirname -- "$file_root")" == "$gate_root" ]] || fail 'source files have mixed package roots'
+  config=$(nearest_file "$(dirname -- "$canonical")" tsconfig.json "$gate_root" 2>/dev/null) || fail 'no tsconfig.json selected for source file'
+  [[ -n "$gate_config" ]] || gate_config=$config
+  [[ "$config" == "$gate_config" ]] || fail 'source files select different nearest tsconfig.json files'
+  gate_sources+=("$canonical")
+}
+
+run_eslint() {
+  local status output
+  set +e
+  (cd -- "$gate_root" && "$1" --no-error-on-unmatched-pattern "${gate_sources[@]}") >"$gate_temporary/eslint.out" 2>&1
+  status=$?
+  set -e
+  ((status != 0)) || return 0
+  ((status < 128)) || fail 'eslint terminated by signal'
+  output=$(<"$gate_temporary/eslint.out")
+  ((status == 1)) || fail 'eslint infrastructure failure'
+  printf '%s\n' "$output" >&2
+  exit 1
+}
+
+# Succeed when tsc reported at least one error and every error names a TypeScript file that exists.
+has_only_source_diagnostics() {
+  local line reported diagnostic_path found=false
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^(.+)\([0-9]+,[0-9]+\):\ error\ TS[0-9]+: ]]; then
+      reported=${BASH_REMATCH[1]}
+      [[ "$reported" == /* ]] || reported=$gate_root/$reported
+      diagnostic_path=$(realpath -e -- "$reported" 2>/dev/null) || return 1
+      [[ -f "$diagnostic_path" ]] || return 1
+      is_typescript_source "$diagnostic_path" || return 1
+      found=true
+    elif [[ "$line" =~ ^error\ TS[0-9]+: ]]; then
+      return 1
+    fi
+  done <"$1"
+  $found
+}
+
+run_tsc() {
+  local status output
+  set +e
+  (cd -- "$gate_root" && "$1" --noEmit --pretty false -p "$gate_config" --incremental true --tsBuildInfoFile "$gate_temporary/gate.tsbuildinfo") >"$gate_temporary/tsc.out" 2>&1
+  status=$?
+  set -e
+  ((status != 0)) || return 0
+  ((status < 128)) || fail 'tsc terminated by signal'
+  output=$(<"$gate_temporary/tsc.out")
+  has_only_source_diagnostics "$gate_temporary/tsc.out" || fail 'tsc failed without recognized source diagnostics'
+  printf '%s\n' "$output" >&2
+  exit 1
+}
+
+run_gate() {
+  local argument eslint tsc
+  parse_run_arguments "$@"
+  find_run_root
+  for argument in "${gate_files[@]}"; do
+    add_source_file "$argument"
   done
-
-  local eslint="$root/node_modules/.bin/eslint" tsc="$root/node_modules/.bin/tsc" status output
+  eslint="$gate_root/node_modules/.bin/eslint" tsc="$gate_root/node_modules/.bin/tsc"
   [[ -x "$eslint" && -f "$eslint" ]] || fail 'package-local eslint binary is missing'
   [[ -x "$tsc" && -f "$tsc" ]] || fail 'package-local tsc binary is missing'
   gate_temporary=$(mktemp -d) || fail 'cannot create temporary output directory'
   trap 'rm -rf -- "$gate_temporary"' EXIT HUP INT TERM
-  set +e
-  (cd -- "$root" && "$eslint" --no-error-on-unmatched-pattern "${resolved_files[@]}") >"$gate_temporary/eslint.out" 2>&1
-  status=$?
-  set -e
-  if ((status != 0)); then
-    ((status < 128)) || fail 'eslint terminated by signal'
-    output=$(<"$gate_temporary/eslint.out")
-    if ((status == 1)); then
-      printf '%s\n' "$output" >&2
-      exit 1
-    fi
-    fail 'eslint infrastructure failure'
-  fi
-  set +e
-  (cd -- "$root" && "$tsc" --noEmit --pretty false -p "$selected_config" --incremental true --tsBuildInfoFile "$gate_temporary/gate.tsbuildinfo") >"$gate_temporary/tsc.out" 2>&1
-  status=$?
-  set -e
-  if ((status != 0)); then
-    ((status < 128)) || fail 'tsc terminated by signal'
-    output=$(<"$gate_temporary/tsc.out")
-    local line reported diagnostic_path found=false invalid_diagnostic=false
-    while IFS= read -r line; do
-      [[ -n "$line" ]] || continue
-      if [[ "$line" =~ ^(.+)\([0-9]+,[0-9]+\):\ error\ TS[0-9]+: ]]; then
-        reported=${BASH_REMATCH[1]}
-        [[ "$reported" == /* ]] || reported=$root/$reported
-        if diagnostic_path=$(realpath -e -- "$reported" 2>/dev/null) &&
-          [[ -f "$diagnostic_path" ]]; then
-          case $diagnostic_path in
-            *.ts|*.tsx|*.mts|*.cts) found=true ;;
-            *) invalid_diagnostic=true ;;
-          esac
-        else
-          invalid_diagnostic=true
-        fi
-      elif [[ "$line" =~ ^error\ TS[0-9]+: ]]; then
-        invalid_diagnostic=true
-      fi
-    done <"$gate_temporary/tsc.out"
-    if $found && ! $invalid_diagnostic; then
-      printf '%s\n' "$output" >&2
-      exit 1
-    fi
-    fail 'tsc failed without recognized source diagnostics'
-  fi
-  return 0
+  run_eslint "$eslint"
+  run_tsc "$tsc"
 }
 
 if [[ ${1:-} == --run ]]; then
