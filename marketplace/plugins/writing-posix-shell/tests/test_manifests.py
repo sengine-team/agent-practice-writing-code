@@ -87,12 +87,14 @@ def test_standalone_build_and_runtime_without_bash_source(
     target = tmp_path / "staged"
     build_marketplace.build_marketplace(
         host=host,
-        mode=mode,
         target=target,
         source_root=source,
-        repo_url="https://github.com/example/example-repo",
-        repo_ref="v0.1.0",
-        cachebuster="test",
+        release=build_marketplace.Release(
+            mode,
+            repo_url="https://github.com/example/example-repo",
+            repo_ref="v0.1.0",
+            cachebuster="test",
+        ),
     )
     staged = target / "plugins/writing-posix-shell"
     assert sorted(path.name for path in (target / "plugins").iterdir()) == [

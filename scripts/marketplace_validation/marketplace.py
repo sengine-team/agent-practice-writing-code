@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from build_marketplace import BUILD_MARKER, MARKETPLACE_BASENAME
 from components import load_components
+from marketplace_layout import BUILD_MARKER, MARKETPLACE_BASENAME
 
 from .common import expect, json_list, json_object, read_json
 from .plugins import validate_claude_plugin_entry, validate_codex_plugin_entry

@@ -64,12 +64,14 @@ def test_independently_staged_payload_contains_the_rendered_helper(
     target = tmp_path / f"{host}-local"
     build_marketplace.build_marketplace(
         host=host,
-        mode="local",
         target=target,
         source_root=REPO_ROOT,
-        repo_url="https://github.com/example/example-repo",
-        repo_ref="v0.1.0",
-        cachebuster="test",
+        release=build_marketplace.Release(
+            "local",
+            repo_url="https://github.com/example/example-repo",
+            repo_ref="v0.1.0",
+            cachebuster="test",
+        ),
     )
 
     staged = target / "plugins" / "writing-bash"

@@ -188,7 +188,7 @@ def test_failed_grok_restage_keeps_published_plugin(
     def boom(*_args: object, **_kwargs: object) -> None:
         raise OSError("interrupted grok stage")
 
-    monkeypatch.setattr(install_hosts.shutil, "copytree", boom)
+    monkeypatch.setattr(shutil, "copytree", boom)
     monkeypatch.setenv("PATH", environment["PATH"])
     monkeypatch.setenv("HOME", environment["HOME"])
     with pytest.raises(OSError, match="interrupted grok stage"):

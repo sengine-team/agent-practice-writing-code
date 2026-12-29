@@ -11,6 +11,8 @@ from pathlib import Path
 import pytest
 
 import build_marketplace as bm
+import marketplace_agy
+from marketplace_files import IGNORED_NAMES
 
 SHA = "a" * 40
 
@@ -47,12 +49,9 @@ def _build(
 ) -> None:
     bm.build_marketplace(
         host=host,
-        mode=mode,
         target=target,
         source_root=source,
-        repo_url=repo_url,
-        repo_ref=repo_ref,
-        cachebuster=None,
+        release=bm.Release(mode, repo_url, repo_ref),
     )
 
 
@@ -72,7 +71,7 @@ def test_builds_and_writes_marker(source: Path, tmp_path: Path) -> None:
 def test_version_ignores_cache_dirs(source: Path, tmp_path: Path) -> None:
     _build(source, tmp_path / "one")
     skills = source / "marketplace" / "plugins" / "demo" / "skills" / "demo"
-    for name in bm.IGNORED_NAMES:
+    for name in IGNORED_NAMES:
         if "*" not in name:
             (skills / name).mkdir()
             (skills / name / "junk").write_text("x")
@@ -399,7 +398,7 @@ def test_agy_generated_metadata_changes_the_version(
     source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _build(source, tmp_path / "one", host="agy")
-    monkeypatch.setattr(bm, "_agy_logo", lambda: "<svg>changed</svg>\n")
+    monkeypatch.setattr(marketplace_agy, "_agy_logo", lambda: "<svg>changed</svg>\n")
     _build(source, tmp_path / "two", host="agy")
 
     def version(target: Path) -> str:

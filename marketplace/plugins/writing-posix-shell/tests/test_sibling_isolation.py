@@ -38,12 +38,14 @@ def payloads(tmp_path: Path) -> dict[str, Path]:
         target = tmp_path / f"installed-{name}"
         build_marketplace.build_marketplace(
             host="codex",
-            mode="local",
             target=target,
             source_root=source,
-            repo_url="https://github.com/example/example-repo",
-            repo_ref="v0.1.0",
-            cachebuster="test",
+            release=build_marketplace.Release(
+                "local",
+                repo_url="https://github.com/example/example-repo",
+                repo_ref="v0.1.0",
+                cachebuster="test",
+            ),
         )
         shutil.rmtree(source)
         assert [path.name for path in (target / "plugins").iterdir()] == [name]

@@ -12,15 +12,11 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from build_marketplace import (
-    MARKETPLACE_BASENAME,
-    ROOT,
-    build_marketplace,
-    content_token,
-    enumerate_plugins,
-)
-from install_host_cli import preview_host
+from build_marketplace import Release, build_marketplace, enumerate_plugins
 from install_hosts import register
+from install_preview import preview_host
+from marketplace_files import content_token
+from marketplace_layout import MARKETPLACE_BASENAME, ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -67,13 +63,7 @@ def publish(stage: Path, host: str) -> None:
         temp = Path(work)
         build = temp / link.name
         build_marketplace(
-            host=host,
-            mode="local",
-            target=build,
-            source_root=ROOT,
-            repo_url="",
-            repo_ref="",
-            cachebuster=None,
+            host=host, target=build, source_root=ROOT, release=Release("local")
         )
         release = releases / f"{host}-{content_token(build)}"
         if not release.exists():

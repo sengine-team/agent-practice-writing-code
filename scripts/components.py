@@ -105,54 +105,29 @@ def _parse_plugin_entry(
 
     test_command = _parse_test_command(
         entry.get("test"),
-        index=index,
-        name=name,
-        registry_path=registry_path,
+        label=f"{registry_path}: plugin[{index}] ({name}) test",
         repo_root=repo_root,
     )
     return Component(name=name, root=root, test_command=test_command)
 
 
 def _parse_test_command(
-    test_val: object,
-    *,
-    index: int,
-    name: str,
-    registry_path: Path,
-    repo_root: Path,
+    test_val: object, *, label: str, repo_root: Path
 ) -> tuple[str, ...]:
     if not is_object_list(test_val) or not test_val:
-        raise ValueError(
-            f"{registry_path}: plugin[{index}] ({name}) test must be a non-empty array"
-        )
+        raise ValueError(f"{label} must be a non-empty array")
     command: list[str] = []
     for item_index, item in enumerate(test_val):
         if not isinstance(item, str) or not item:
-            raise ValueError(
-                f"{registry_path}: plugin[{index}] ({name}) test[{item_index}] "
-                "must be a non-empty string"
-            )
+            raise ValueError(f"{label}[{item_index}] must be a non-empty string")
         _reject_command_outside_repo(
-            item,
-            index=index,
-            name=name,
-            item_index=item_index,
-            registry_path=registry_path,
-            repo_root=repo_root,
+            item, label=f"{label}[{item_index}]", repo_root=repo_root
         )
         command.append(item)
     return tuple(command)
 
 
-def _reject_command_outside_repo(
-    item: str,
-    *,
-    index: int,
-    name: str,
-    item_index: int,
-    registry_path: Path,
-    repo_root: Path,
-) -> None:
+def _reject_command_outside_repo(item: str, *, label: str, repo_root: Path) -> None:
     """Reject path-like command items that resolve outside the repository."""
     if item in {".", ".."} or "/" in item or "\\" in item or item.startswith("~"):
         candidate = Path(item).expanduser()
@@ -164,10 +139,7 @@ def _reject_command_outside_repo(
         try:
             resolved.relative_to(repo_root.resolve())
         except ValueError as exc:
-            raise ValueError(
-                f"{registry_path}: plugin[{index}] ({name}) test[{item_index}] "
-                f"path outside repository: {item}"
-            ) from exc
+            raise ValueError(f"{label} path outside repository: {item}") from exc
 
 
 def _require_nonempty_str(value: object, *, label: str) -> str:
