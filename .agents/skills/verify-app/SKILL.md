@@ -95,7 +95,7 @@ Use `just pytest` for the pinned test tools and private fixtures. Use `just chec
 
 | Feature | Source paths relative to the repository root |
 | --- | --- |
-| [Install plugins](../../../docs/features/install-plugins.md) | `install.sh`, `scripts/install.py`, `scripts/install_hosts.py`, `scripts/install_host_cli.py`, `scripts/build_marketplace.py`, `marketplace/plugins/*/.claude-plugin/`, `marketplace/plugins/*/.codex-plugin/`, `marketplace/shared/hooks/` |
+| [Install plugins](../../../docs/features/install-plugins.md) | `install.sh`, `scripts/install.py`, `scripts/install_hosts.py`, `scripts/host_install/`, `scripts/build_marketplace.py`, `marketplace/plugins/*/.claude-plugin/`, `marketplace/plugins/*/.codex-plugin/`, `marketplace/shared/hooks/` |
 | [Choose project checks](../../../docs/features/choose-project-checks.md) | `marketplace/plugins/*/skills/`, `marketplace/shared/hooks/`, `marketplace/plugins/writing-python/tests/test_client_contract.py`, `marketplace/plugins/writing-typescript/tests/proofs/` |
 | [Hand off a change](../../../docs/features/hand-off-a-change.md) | `marketplace/plugins/*/agents/`, `marketplace/plugins/*/skills/`, `marketplace/plugins/*/review-policy.json`, `scripts/build_marketplace.py` |
 | [Check edits](../../../docs/features/check-edits.md) | `marketplace/plugins/*/hooks/`, `marketplace/shared/hooks/`, `marketplace/plugins/*/skills/`, `scripts/build_marketplace.py` |

@@ -10,10 +10,11 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from install_host_cli import run_command, run_json, verify_installed
-from install_records import records
 from json_io import is_object_dict
-from marketplace_files import content_token
+from marketplace_build.files import content_token
+
+from .host_cli import run_command, run_json, verify_installed
+from .records import records
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

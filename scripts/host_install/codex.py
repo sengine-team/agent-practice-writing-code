@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from build_marketplace import write_agent_hash_manifest
-from install_host_cli import run_command, run_json, verify_installed
-from install_marketplaces import reconcile_marketplace, remove_marketplace_if_unused
-from install_records import MARKETPLACE, marketplace_plugins
-from marketplace_layout import ROOT
+from marketplace_build.layout import ROOT
+
+from .host_cli import run_command, run_json, verify_installed
+from .marketplaces import reconcile_marketplace, remove_marketplace_if_unused
+from .records import MARKETPLACE, marketplace_plugins
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

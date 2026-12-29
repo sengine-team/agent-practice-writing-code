@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from marketplace_layout import BUILD_MARKER, ROOT
+from .layout import BUILD_MARKER, ROOT
 
 
 def check_target(target: Path, *, source_root: Path = ROOT) -> None:

@@ -11,15 +11,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from json_io import read_json_object
-from marketplace_agy import stage_agy_plugin, write_agy_metadata
-from marketplace_files import content_token, copy_plugin_root_resources, copy_tree
-from marketplace_layout import BUILD_MARKER, MARKETPLACE_BASENAME, ROOT
-from marketplace_manifests import (
+from marketplace_build.agy import stage_agy_plugin, write_agy_metadata
+from marketplace_build.files import content_token, copy_plugin_root_resources, copy_tree
+from marketplace_build.layout import BUILD_MARKER, MARKETPLACE_BASENAME, ROOT
+from marketplace_build.manifests import (
     stage_claude_plugin,
     stage_codex_plugin,
     write_marketplace,
 )
-from marketplace_target import (
+from marketplace_build.target import (
     apply_umask_mode,
     check_target,
     swap_into_place,

@@ -5,7 +5,7 @@ from __future__ import annotations
 import shlex
 from typing import TYPE_CHECKING
 
-from marketplace_layout import MARKETPLACE_BASENAME
+from marketplace_build.layout import MARKETPLACE_BASENAME
 
 if TYPE_CHECKING:
     from pathlib import Path

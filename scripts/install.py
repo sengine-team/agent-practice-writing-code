@@ -13,10 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from build_marketplace import Release, build_marketplace, enumerate_plugins
+from host_install.preview import preview_host
 from install_hosts import register
-from install_preview import preview_host
-from marketplace_files import content_token
-from marketplace_layout import MARKETPLACE_BASENAME, ROOT
+from marketplace_build.files import content_token
+from marketplace_build.layout import MARKETPLACE_BASENAME, ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Generator

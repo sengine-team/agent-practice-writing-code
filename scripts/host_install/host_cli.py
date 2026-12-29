@@ -7,7 +7,7 @@ import subprocess
 import sys
 from typing import TYPE_CHECKING
 
-from install_records import installed_names, marketplace_plugins
+from .records import installed_names, marketplace_plugins
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

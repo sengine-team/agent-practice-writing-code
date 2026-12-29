@@ -6,7 +6,8 @@ import shutil
 from typing import TYPE_CHECKING
 
 from json_io import JsonObject, read_json_object, write_json
-from marketplace_files import copy_tree
+
+from .files import copy_tree
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from json_io import JsonObject, JsonValue, read_json_object, write_json
-from marketplace_layout import MARKETPLACE_AUTHOR
+
+from .layout import MARKETPLACE_AUTHOR
 
 if TYPE_CHECKING:
     from pathlib import Path

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from install_codex import register_codex
-from install_grok import register_grok
-from install_host_cli import run_command, run_json, verify_installed
-from install_marketplaces import reconcile_marketplace, remove_marketplace_if_unused
-from install_records import (
+from host_install.codex import register_codex
+from host_install.grok import register_grok
+from host_install.host_cli import run_command, run_json, verify_installed
+from host_install.marketplaces import (
+    reconcile_marketplace,
+    remove_marketplace_if_unused,
+)
+from host_install.records import (
     MARKETPLACE,
     installed_names,
     marketplace_plugins,

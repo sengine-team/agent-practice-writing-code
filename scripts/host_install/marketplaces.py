@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from install_host_cli import run_command, run_json
-from install_records import MARKETPLACE, marketplace_paths, marketplace_plugins
+from .host_cli import run_command, run_json
+from .records import MARKETPLACE, marketplace_paths, marketplace_plugins
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

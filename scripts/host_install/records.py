@@ -6,7 +6,7 @@ from functools import cache
 
 from build_marketplace import enumerate_plugins
 from json_io import is_object_dict, is_object_list
-from marketplace_layout import ROOT
+from marketplace_build.layout import ROOT
 
 MARKETPLACE = "agent-practice-writing-code-local"
 

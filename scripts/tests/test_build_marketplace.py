@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 import build_marketplace as bm
-import marketplace_agy
-from marketplace_files import IGNORED_NAMES
+from marketplace_build import agy as marketplace_agy
+from marketplace_build.files import IGNORED_NAMES
 
 SHA = "a" * 40
 
