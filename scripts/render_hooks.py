@@ -46,18 +46,6 @@ if TYPE_CHECKING:
 _TOKEN = re.compile(r"@([A-Z_]+)@")
 _MALFORMED_TOKEN = re.compile(r"@[A-Za-z][A-Za-z_]*@")
 
-__all__ = [
-    "DEFAULT_MODE",
-    "HEADER",
-    "MissingTemplate",
-    "Rendered",
-    "UnknownToken",
-    "check",
-    "main",
-    "render",
-    "render_all",
-]
-
 
 def _substitute(text: str, tokens: dict[str, str], template: str) -> str:
     def swap(match: re.Match[str]) -> str:

@@ -52,7 +52,7 @@ def test_review_policy_is_owned_by_posix_and_bounds_reviewers() -> None:
 
 
 def test_rendered_support_is_identical_to_shared_source() -> None:
-    from render_hooks import HEADER
+    from render_manifest import HEADER
 
     template = REPO_ROOT / "marketplace/shared/hooks/shell_support.py.tmpl"
     helper = PLUGIN_DIR / "skills/writing-posix-shell/shell_support.py"

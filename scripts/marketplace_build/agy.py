@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import shutil
 from typing import TYPE_CHECKING
 
@@ -15,9 +16,8 @@ if TYPE_CHECKING:
 
 def stage_agy_plugin(plugin_dir: Path, plugin_root: Path) -> None:
     """Convert a host-neutral plugin into Antigravity's standalone layout."""
-    hooks_dir = plugin_root / "hooks"
-    if hooks_dir.exists():
-        shutil.rmtree(hooks_dir)
+    with contextlib.suppress(FileNotFoundError):
+        shutil.rmtree(plugin_root / "hooks")
     copy_tree(plugin_dir / "hooks" / "common", plugin_root / "hooks" / "common")
     _adapt_agy_agents(plugin_root / "agents")
     _trim_agy_skills(plugin_root / "skills")
