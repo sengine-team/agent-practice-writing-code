@@ -158,11 +158,22 @@ hook_stop_prepare() {
   hook_require_opt_in
 }
 
+# hook_report_unreadable GATE: name a conventions file the resolver cannot read, even without
+# debugging. The user has to fix it, and silence would read as "no findings".
+hook_report_unreadable() {
+  local message=""
+  if ! message="$(bash "$1" "$hook_repo" 2>&1 >/dev/null)"; then
+    printf '%s\n' "$message" |
+      sed -n 's/^resolve_gate\.sh: cannot read /writing-cpp hook: &/p' >&2
+  fi
+}
+
 # hook_stop_resolve GATE LABEL: set hook_print_out to the gate's print and hook_line to its
 # first LABEL: line, cleaned. Stops silently when either is missing.
 hook_stop_resolve() {
   local gate="$1" label="$2"
   hook_print_out="$(bash "$gate" "$hook_repo" 2>/dev/null)" || {
+    hook_report_unreadable "$gate"
     hook_debug "skip: gate resolver could not print the gate for $hook_repo"
     exit 0
   }

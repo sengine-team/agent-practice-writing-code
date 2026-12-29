@@ -334,8 +334,9 @@ environment that starts your agent, for example `WRITING_PYTHON_HOOK_DEBUG=1`. T
 `writing-python hook: skip: not opted in (marker .claude/writing-python-gate.local missing)` or
 `skip: path outside project`. Hook output and exit status do not change, and the hooks still
 never block the host. Where your host shows hook stderr, the line names the failing condition.
-Without the switch the hooks print nothing extra. If the lines do not show, or you want to check
-by hand, go through each condition in turn:
+Without the switch the hooks print nothing extra, with one exception: the end-of-turn hooks of
+Python, Rust and C++ name a conventions file that the resolver cannot read. If the lines do not
+show, or you want to check by hand, go through each condition in turn:
 
 1. The marker `.claude/<plugin>-gate.local` exists at the project root and Git does not track it.
 2. The project has the configuration the hook needs; see

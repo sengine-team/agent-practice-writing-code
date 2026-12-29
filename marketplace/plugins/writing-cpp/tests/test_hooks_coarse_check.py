@@ -822,3 +822,13 @@ def test_generic_lint_runs_when_its_tools_answer(tmp_path: Path) -> None:
     assert r.returncode == 0, r.stderr
     assert "additionalContext" in r.stdout
     assert "cmake -S . -B build/gate" in log.read_text(encoding="utf-8")
+
+
+def test_unreadable_conventions_file_is_named_without_debug(tmp_path: Path) -> None:
+    repo = make_repo(tmp_path, "clean-cmake")
+    (repo / "cpp-conventions.toml").write_bytes(b'[tools]\nx = "\xff"\n')
+    result = _run_coarse(repo)
+    assert (result.returncode, result.stdout) == (0, "")
+    assert result.stderr.startswith("writing-cpp hook: resolve_gate.sh: cannot read ")
+    assert str(repo / "cpp-conventions.toml") in result.stderr
+    assert "Traceback" not in result.stderr
