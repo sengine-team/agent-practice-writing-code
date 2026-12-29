@@ -212,7 +212,7 @@ max_unpushed_commits = 30
 # Boundary charter 2026-12-20: layers follow the current layout.
 # App tools call library scripts. Plugin hooks and skills use the shared
 # measured copies. Library modules do not import app or plugin modules.
-# The shared gate and shell modules and the scripts-build modules set no public list. Their importers
+# The shared-gate-runners, shared shell and scripts-build modules set no public list. Their importers
 # are flat Python files that Sprawl cannot follow, so may_import states those
 # imports without exempting anything.
 [layers]
@@ -249,6 +249,7 @@ owns = "Shared gate discovery: explicit gate settings, the order runners are tri
 capabilities = ["subprocess"]
 consumers = ["shared-shell-gate", "writing-cpp-project", "writing-cpp-skills", "writing-python-skills"]
 may_import = ["shared-gate-runners", "shared-shell"]
+public = ["marketplace/plugins/writing-python/skills/writing-python/gate_discover.sh", "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py"]
 layer = "library"
 
 [[module]]
