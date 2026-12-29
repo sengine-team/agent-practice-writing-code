@@ -15,7 +15,8 @@ out="$(bash "$gate" --run "$repo" 2>&1)" || status=$?
 if [[ "$status" -eq 0 ]]; then
 	exit 0
 fi
-python3 -I - "$out" "$status" <<'PY' || exit 0
+advice_status=0
+python3 -I - "$out" "$status" <<'PY' || advice_status=$?
 import json
 import sys
 
@@ -35,4 +36,8 @@ json.dump(
 )
 sys.stdout.write("\n")
 PY
+if [[ "$advice_status" -ne 0 ]]; then
+	printf 'writing-html hook: the gate exited %d, but its advice could not be formatted (exit %d):\n%s\n' \
+		"$status" "$advice_status" "$out" >&2
+fi
 exit 0

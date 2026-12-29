@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-trap 'exit 0' ERR
+# An advisory hook never blocks the host, but it says when it broke.
+trap 'printf "writing-css hook: %s stopped at line %d (exit %d)\n" "${0##*/}" "$LINENO" "$?" >&2; exit 0' ERR
 here="$(cd "$(dirname "$0")" && pwd)"
 payload="$(cat)"
 path="$(printf '%s' "$payload" | sed -n 's/.*"file_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
@@ -39,7 +40,11 @@ state_dir="${TMPDIR:-/tmp}/writing-css-$(id -u)"
 mkdir -p "$state_dir"
 chmod 700 "$state_dir"
 printf '%s\n' "$path" >> "$state_dir/${repo_key}-${session}.txt"
-findings="$(awk -f "$here/css_fast_check.awk" "$path" || exit 0)"
+awk_status=0
+findings="$(awk -f "$here/css_fast_check.awk" "$path")" || awk_status=$?
+if [[ "$awk_status" -ne 0 ]]; then
+  printf 'writing-css hook: css_fast_check.awk exited %d; %s was not fully checked\n' "$awk_status" "$path" >&2
+fi
 [[ -n "$findings" ]] || exit 0
 escaped="${findings//\\/\\\\}"
 escaped="${escaped//\"/\\\"}"

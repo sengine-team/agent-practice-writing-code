@@ -30,8 +30,12 @@ if path is None:
     raise SystemExit(0)
 print(json.dumps({"tool_input": {"file_path": path}}))
 PY
-)" || exit 0
+)" || {
+	printf 'writing-html hook: the edit event could not be read (exit %d)\n' "$?" >&2
+	exit 0
+}
 [[ -n "${mapped}" ]] || exit 0
 # Advisory hook: a failed body must not block the host.
-printf '%s' "$mapped" | bash "$here/post_edit.sh" || exit 0
+printf '%s' "$mapped" | bash "$here/post_edit.sh" ||
+	printf 'writing-html hook: post_edit.sh exited %d; the file was not checked\n' "$?" >&2
 exit 0

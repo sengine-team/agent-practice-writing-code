@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-trap 'exit 0' ERR
+# An advisory hook never blocks the host, but it says when it broke.
+trap 'printf "writing-css hook: %s stopped at line %d (exit %d)\n" "${0##*/}" "$LINENO" "$?" >&2; exit 0' ERR
 here="$(cd "$(dirname "$0")" && pwd)"
 payload="$(cat)"
 session="$(printf '%s' "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
@@ -33,7 +34,12 @@ gate="$here/../../skills/writing-css/resolve_gate.sh"
 findings=""
 while IFS= read -r path; do
   [[ -f "$path" ]] || continue
-  out="$(bash "$gate" --run "$repo" "$path" 2>&1 || exit 0)"
+  gate_status=0
+  out="$(bash "$gate" --run "$repo" "$path" 2>&1)" || gate_status=$?
+  # Exit 1 with output is a finding. Any other failure means the check did not finish.
+  if [[ "$gate_status" -gt 1 || ("$gate_status" -eq 1 && -z "$out") ]]; then
+    printf 'writing-css hook: the gate exited %d; %s was not fully checked\n' "$gate_status" "$path" >&2
+  fi
   if [[ -n "$out" ]]; then
     findings+="$out"$'\n'
   fi

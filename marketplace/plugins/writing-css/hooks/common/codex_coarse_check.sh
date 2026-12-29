@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-trap 'exit 0' ERR
+# An advisory hook never blocks the host, but it says when it broke.
+trap 'printf "writing-css hook: %s stopped at line %d (exit %d)\n" "${0##*/}" "$LINENO" "$?" >&2; exit 0' ERR
 here="$(cd "$(dirname "$0")" && pwd)"
 input_file="$(mktemp)"
 trap 'rm -f "$input_file"; exit 0' EXIT

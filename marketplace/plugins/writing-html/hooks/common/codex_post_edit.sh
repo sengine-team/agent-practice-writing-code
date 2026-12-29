@@ -68,6 +68,7 @@ for path in paths:
         capture_output=True,
         text=True,
     )
+    sys.stderr.write(result.stderr)
     if not result.stdout.strip():
         continue
     try:
