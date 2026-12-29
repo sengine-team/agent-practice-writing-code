@@ -11,6 +11,7 @@ from conftest import SKILL_DIR
 from doc_markers import parse_document
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable
     from pathlib import Path
 
 
@@ -23,7 +24,7 @@ class Transport(Protocol):
 class DocumentedClient(Protocol):
     """The tested shape exported by the marked documentation example."""
 
-    async def fetch(self, item: str, *, timeout: float) -> str: ...
+    def fetch(self, item: str, *, timeout: float) -> Awaitable[str]: ...
 
 
 class DocumentedClientFactory(Protocol):
@@ -105,10 +106,10 @@ class FakeTransport:
                 await self.changed.wait()
 
 
-async def ignores_timeout(transport: Transport, item: str, timeout: float) -> str:
+async def ignores_timeout(transport: Transport, item: str, limit: float) -> str:
     """Faulty control that returns before cancelling its still-active task."""
     task = asyncio.create_task(transport.fetch(item))
-    done, _ = await asyncio.wait({task}, timeout=timeout)
+    done, _ = await asyncio.wait({task}, timeout=limit)
     if done:
         return task.result()
     return item
@@ -175,7 +176,7 @@ def test_ignored_timeout_leaves_a_call_active_without_cancellation() -> None:
     async def scenario() -> None:
         transport = FakeTransport()
         async with asyncio.timeout(0.5):
-            assert await ignores_timeout(transport, "one", timeout=0.01) == "one"
+            assert await ignores_timeout(transport, "one", limit=0.01) == "one"
 
             assert transport.active == 1
             assert transport.cancelled == 0

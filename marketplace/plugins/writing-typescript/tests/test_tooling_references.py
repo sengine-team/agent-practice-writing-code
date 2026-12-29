@@ -66,7 +66,7 @@ TOOLCHAIN = {
 TOOLCHAINS = Path(__file__).parent / "toolchains"
 
 
-def _execute_reference(document: Path) -> tuple[GeneratedModule, ...]:
+def _assert_examples_run(document: Path) -> tuple[GeneratedModule, ...]:
     expected = sum(
         example.kind != "illustrative" for example in parse_document(document)
     )
@@ -136,7 +136,7 @@ def test_core_tooling_references_exclude_framework_and_orm_guidance(name: str) -
 
 @pytest.mark.parametrize("name", REFERENCES)
 def test_non_illustrative_examples_run_through_document_gate(name: str) -> None:
-    _execute_reference(SKILL / name)
+    _assert_examples_run(SKILL / name)
 
 
 def test_broken_executable_example_fails_the_document_gate(tmp_path: Path) -> None:
@@ -150,4 +150,4 @@ def test_broken_executable_example_fails_the_document_gate(tmp_path: Path) -> No
     )
 
     with pytest.raises(DocumentExampleError, match="unexpected diagnostics"):
-        _execute_reference(document)
+        _assert_examples_run(document)

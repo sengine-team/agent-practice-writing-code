@@ -107,6 +107,21 @@ def route(
     )
 
 
+def _fake_gate(tmp_path: Path, name: str, env: dict[str, str]) -> Path:
+    """Point one plugin at a gate that logs its arguments and fails; return the log."""
+    log = tmp_path / (name + "-log")
+    log.touch()
+    gate = tmp_path / (name + "-resolver")
+    gate.write_text(
+        '#!/bin/bash\nset -euo pipefail\nprintf "%s\\0" "$@" >>'
+        + repr(str(log))
+        + '\necho "static finding"\nexit 1\n'
+    )
+    prefix = "WRITING_BASH" if name == "writing-bash" else "WRITING_POSIX_SHELL"
+    env[prefix + "_GATE_RESOLVER"] = str(gate)
+    return log
+
+
 @pytest.mark.parametrize("host", ["claude", "codex", "grok"])
 def test_staged_plugins_route_mixed_repo_without_cross_touches(
     tmp_path: Path, payloads: dict[str, Path], host: str
@@ -130,20 +145,13 @@ def test_staged_plugins_route_mixed_repo_without_cross_touches(
     (repo / "shell-conventions.toml").write_text(
         '[bash]\nlibraries=["bash-library"]\n[posix]\nlibraries=["posix-library"]\n'
     )
+    logs = {name: _fake_gate(tmp_path, name, env) for name in payloads}
     for filename, (source, owner) in cases.items():
         path = repo / filename
         path.write_text(source)
         for name, plugin in payloads.items():
-            prefix = "WRITING_BASH" if name == "writing-bash" else "WRITING_POSIX_SHELL"
-            log = tmp_path / (name + "-log")
-            safe_gate = tmp_path / (name + "-resolver")
-            safe_gate.write_text(
-                '#!/bin/bash\nset -euo pipefail\nprintf "%s\\0" "$@" >>'
-                + repr(str(log))
-                + '\necho "static finding"\nexit 1\n'
-            )
-            env[prefix + "_GATE_RESOLVER"] = str(safe_gate)
-            before = log.read_bytes() if log.exists() else b""
+            log = logs[name]
+            before = log.read_bytes()
             session = filename
             post = route(plugin, repo, env, host, path, session)
             assert post.returncode == 0
@@ -160,7 +168,7 @@ def test_staged_plugins_route_mixed_repo_without_cross_touches(
                 assert log.read_bytes() == before + expected * 2
             else:
                 assert ("routing" in post.stdout) == (filename == "ambiguous.sh")
-                assert (log.read_bytes() if log.exists() else b"") == before
+                assert log.read_bytes() == before
             assert route(plugin, repo, env, host, None, session).stdout == ""
             assert path.read_text() == source
 

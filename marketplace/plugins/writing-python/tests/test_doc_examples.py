@@ -105,8 +105,7 @@ def test_shipped_docs_parse() -> None:
     paths = _existing_doc_paths()
     if not paths:
         pytest.skip("no marked reference documents exist yet")
-    for path in paths:
-        parse_document(path)
+    assert _examples(paths), "no marked examples in the reference documents"
 
 
 def test_shipped_illustrative_blocks_stay_under_cap() -> None:

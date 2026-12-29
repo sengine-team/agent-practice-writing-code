@@ -68,7 +68,7 @@ def test_skill_does_not_claim_reverse_order_breaks_the_gate() -> None:
 
 
 def test_skill_states_last_mention_wins_for_repeated_lints() -> None:
-    assert re.search(r"last mention wins", _SKILL_TEXT, re.I), (
+    assert re.search(r"last mention wins", _SKILL_TEXT, re.IGNORECASE), (
         "SKILL.md must state that repeating the same lint/group is the case that IS order-sensitive"
     )
 
@@ -137,7 +137,7 @@ def test_skill_names_resolve_gate_contract() -> None:
 
 def test_skill_names_hooks_opt_in_marker() -> None:
     assert ".claude/writing-rust-gate.local" in _SKILL_TEXT
-    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.I)
+    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.IGNORECASE)
 
 
 def test_skill_names_strict_lints_toml_is_not_a_clippy_toml() -> None:

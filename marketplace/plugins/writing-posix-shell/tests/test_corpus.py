@@ -97,6 +97,58 @@ def run_child(
     )
 
 
+TOOL_VARIABLES = {
+    "utility-portability": ("TEST_SED", CORPUS / "modeled-bsd-tools" / "sed"),
+    "cleanup-failure": ("TEST_RM", CORPUS / "failing-tools" / "rm"),
+}
+PUBLISHES_ITS_OUTPUT = {"option-argument", "command-construction", "utility-portability"}
+
+
+def prepare(
+    case: Case, work: Path, target: tuple[str, ...]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Fill *work* for the case; return its extra environment and its starting files."""
+    extra: dict[str, str] = {}
+    initial: dict[str, str] = {}
+    if case.name == "filenames":
+        initial = dict.fromkeys(
+            ("two words", "line\nbreak", "literal*", "literalX"), "payload\n"
+        )
+    elif case.name == "enumeration":
+        initial = dict.fromkeys(("two words", "line\nbreak"), "payload\n")
+        adapter = work.parent / "selected interpreter"
+        adapter.write_text("#!/bin/sh\nexec " + shlex.join(target) + ' "$@"\n')
+        adapter.chmod(0o755)
+        extra["TEST_INTERPRETER"] = str(adapter)
+    elif case.name == "option-argument":
+        initial = {"-source": "payload\n"}
+    elif case.name in TOOL_VARIABLES:
+        key, executable = TOOL_VARIABLES[case.name]
+        extra[key] = str(executable)
+    for name, content in initial.items():
+        (work / name).write_text(content)
+    return extra, initial
+
+
+def check_error(case: Case, expected: Expected, stderr: str) -> None:
+    if not expected.error:
+        assert stderr == ""
+        return
+    folded = stderr.casefold()
+    loose = case.name == "option-argument" and ("option" in folded or "unexpected argument" in folded)
+    assert expected.error in stderr or loose, stderr  # uutils or GNU cat
+
+
+def check_published(case: Case, variant: str, out: str, published: Path) -> None:
+    """Check the published file, for the cases where its content or mode is the point."""
+    if case.name == "publication":
+        assert published.read_text() == "payload\n"
+        mode = 0o600 if variant == "faulty" else 0o644
+        assert published.stat().st_mode & 0o777 == mode
+    if case.name in PUBLISHES_ITS_OUTPUT and variant == "corrected":
+        assert published.read_text() == out
+
+
 @pytest.mark.parametrize("target", TARGETS, ids=("dash", "busybox-ash"))
 @pytest.mark.parametrize("variant", ["faulty", "corrected"])
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
@@ -106,34 +158,7 @@ def test_runtime_pairs(
     work = tmp_path / "work"
     work.mkdir()
     (work / ".nobackup").touch()
-    extra: dict[str, str] = {}
-    initial: dict[str, str] = {}
-    if case.name == "filenames":
-        initial = dict.fromkeys(
-            ("two words", "line\nbreak", "literal*", "literalX"), "payload\n"
-        )
-    if case.name == "enumeration":
-        initial = dict.fromkeys(("two words", "line\nbreak"), "payload\n")
-        adapter = tmp_path / "selected interpreter"
-        adapter.write_text("#!/bin/sh\nexec " + shlex.join(target) + ' "$@"\n')
-        adapter.chmod(0o755)
-        extra["TEST_INTERPRETER"] = str(adapter)
-    if case.name == "option-argument":
-        initial = {"-source": "payload\n"}
-    for name, content in initial.items():
-        (work / name).write_text(content)
-    if case.name in {"utility-portability", "cleanup-failure"}:
-        tools = (
-            "modeled-bsd-tools"
-            if case.name == "utility-portability"
-            else "failing-tools"
-        )
-        key, executable = (
-            ("TEST_SED", "sed")
-            if case.name == "utility-portability"
-            else ("TEST_RM", "rm")
-        )
-        extra[key] = str(CORPUS / tools / executable)
+    extra, initial = prepare(case, work, target)
     result = run_child(
         CORPUS / case.name / f"{variant}.sh", work, target, *case.arguments, extra=extra
     )
@@ -145,12 +170,7 @@ def test_runtime_pairs(
         )
     else:
         assert result.stdout == expected.out
-    if expected.error:
-        folded = result.stderr.casefold()
-        loose = case.name == "option-argument" and ("option" in folded or "unexpected argument" in folded)
-        assert expected.error in result.stderr or loose, result.stderr  # uutils or GNU cat
-    else:
-        assert result.stderr == ""
+    check_error(case, expected, result.stderr)
     effects = tuple(
         sorted(
             path.name
@@ -161,16 +181,7 @@ def test_runtime_pairs(
     assert effects == expected.files
     for name, content in initial.items():
         assert (work / name).read_text() == content
-    if case.name == "publication":
-        assert (work / "published").read_text() == "payload\n"
-        assert (work / "published").stat().st_mode & 0o777 == (
-            0o600 if variant == "faulty" else 0o644
-        )
-    if (
-        case.name in {"option-argument", "command-construction", "utility-portability"}
-        and variant == "corrected"
-    ):
-        assert (work / "published").read_text() == expected.out
+    check_published(case, variant, expected.out, work / "published")
 
 
 @pytest.mark.parametrize("target", TARGETS, ids=("dash", "busybox-ash"))

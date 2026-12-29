@@ -200,10 +200,10 @@ def test_no_claudeism_in_subagent_section() -> None:
     start = _SKILL_TEXT.find(marker)
     assert start != -1, "subagent section not found"
     section = _SKILL_TEXT[start:]
-    forbidden = re.compile(
-        r"\b(Task|Skill|Bash|Glob|Read|Write|Edit|WebFetch|WebSearch|Computer) tool\b"
+    match = re.search(
+        r"\b(Task|Skill|Bash|Glob|Read|Write|Edit|WebFetch|WebSearch|Computer) tool\b",
+        section,
     )
-    match = forbidden.search(section)
     assert not match, (
         f"forbidden Claude-only token in subagent section: {match.group()!r}"
     )
@@ -211,14 +211,14 @@ def test_no_claudeism_in_subagent_section() -> None:
 
 def test_skill_silence_not_green() -> None:
     """Hooks/silence must never read as a green pass — unknown, not green, never satisfy DONE."""
-    assert re.search(r"unknown|not green|never satisfy", _SKILL_TEXT, re.I), (
+    assert re.search(r"unknown|not green|never satisfy", _SKILL_TEXT, re.IGNORECASE), (
         "SKILL.md must say hook silence/exit-2 is unknown/not green, or hooks never satisfy DONE"
     )
 
 
 def test_skill_config_as_spec() -> None:
     """Project settings win; skill must not invent a second policy."""
-    assert re.search(r"project.*(gate|settings)|config-as-spec", _SKILL_TEXT, re.I), (
+    assert re.search(r"project.*(gate|settings)|config-as-spec", _SKILL_TEXT, re.IGNORECASE), (
         "SKILL.md must state config-as-spec / project gate or settings win"
     )
 
@@ -230,7 +230,7 @@ def test_skill_run_not_sole_done() -> None:
     assert re.search(
         r"backstop|not (sufficient|DONE)|alone is not DONE",
         _SKILL_TEXT,
-        re.I,
+        re.IGNORECASE,
     ), "--run must be demoted to backstop / not sole DONE"
 
 
@@ -239,10 +239,10 @@ def test_skill_hooks_opt_in_marker() -> None:
     assert ".claude/writing-python-gate.local" in _SKILL_TEXT, (
         "SKILL.md must name the opt-in marker .claude/writing-python-gate.local"
     )
-    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.I), (
+    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.IGNORECASE), (
         "SKILL.md must say refuse if the opt-in marker is tracked"
     )
-    assert re.search(r"advisory|PostToolUse|style-autofix|format", _SKILL_TEXT, re.I), (
+    assert re.search(r"advisory|PostToolUse|style-autofix|format", _SKILL_TEXT, re.IGNORECASE), (
         "SKILL.md must describe hooks as PostToolUse / style-autofix / advisory"
     )
 
@@ -252,12 +252,12 @@ def test_skill_documents_plugin_owned_codex_hooks() -> None:
     assert "plugin-owned" in _SKILL_TEXT
     assert "hooks/codex/hooks.json" in _SKILL_TEXT
     assert "systemMessage" in _SKILL_TEXT
-    assert re.search(r"UI|event-stream", _SKILL_TEXT, re.I)
-    assert re.search(r"not model-visible", _SKILL_TEXT, re.I)
+    assert re.search(r"UI|event-stream", _SKILL_TEXT, re.IGNORECASE)
+    assert re.search(r"not model-visible", _SKILL_TEXT, re.IGNORECASE)
     assert not re.search(
         r"install(?: the)? managed block.*install_codex_hooks\.sh.*into",
         _SKILL_TEXT,
-        re.I | re.S,
+        re.IGNORECASE | re.DOTALL,
     )
 
 
@@ -271,11 +271,11 @@ def test_skill_documents_cross_host_python_touch_guard() -> None:
     """Every host must keep Stop silent until this session touched Python."""
     if not _HAS_ARCHITECTURE:
         pytest.skip("architecture doc not present in filtered product seed")
-    assert re.search(r"same (host|host,).*repo.*session", _SKILL_TEXT, re.I | re.S)
-    assert re.search(r"existing .*\.py|existing Python", _SKILL_TEXT, re.I)
-    assert re.search(r"one[- ]shot", _SKILL_TEXT, re.I)
-    assert re.search(r"Bash[- ]only.*silent", _SKILL_TEXT, re.I | re.S)
-    assert re.search(r"Claude.*Grok", _SKILL_TEXT, re.I | re.S)
+    assert re.search(r"same (host|host,).*repo.*session", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
+    assert re.search(r"existing .*\.py|existing Python", _SKILL_TEXT, re.IGNORECASE)
+    assert re.search(r"one[- ]shot", _SKILL_TEXT, re.IGNORECASE)
+    assert re.search(r"Bash[- ]only.*silent", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
+    assert re.search(r"Claude.*Grok", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
 
 
 @pytest.mark.parametrize(
@@ -479,9 +479,9 @@ def test_python_fastapi_covers_phrase(phrase: str) -> None:
 
 def test_python_fastapi_hard_non_goals_section() -> None:
     text = (SKILL_DIR / "python-fastapi.md").read_text()
-    assert re.search(r"hard non-goals", text, re.I)
-    assert re.search(r"scaffold", text, re.I)
-    assert re.search(r"auth", text, re.I)
+    assert re.search(r"hard non-goals", text, re.IGNORECASE)
+    assert re.search(r"scaffold", text, re.IGNORECASE)
+    assert re.search(r"auth", text, re.IGNORECASE)
     assert re.search(r"\bORM\b", text)
 
 
@@ -503,10 +503,10 @@ def test_python_cli_covers_phrase(phrase: str) -> None:
 
 def test_python_cli_hard_non_goals_section() -> None:
     text = (SKILL_DIR / "python-cli.md").read_text()
-    assert re.search(r"hard non-goals", text, re.I)
-    assert re.search(r"craft only", text, re.I)
-    assert re.search(r"app framework|framework product", text, re.I)
-    assert re.search(r"packag", text, re.I)
+    assert re.search(r"hard non-goals", text, re.IGNORECASE)
+    assert re.search(r"craft only", text, re.IGNORECASE)
+    assert re.search(r"app framework|framework product", text, re.IGNORECASE)
+    assert re.search(r"packag", text, re.IGNORECASE)
 
 
 @pytest.mark.parametrize("name", ["python-contracts.md", "python-premortem.md", "python-astral.md"])
@@ -521,20 +521,20 @@ def test_sibling_lazy_doc_exists(name: str) -> None:
 
 def test_python_contracts_non_goals() -> None:
     text = (SKILL_DIR / "python-contracts.md").read_text()
-    assert re.search(r"hard non-goals", text, re.I)
+    assert re.search(r"hard non-goals", text, re.IGNORECASE)
     assert "precondition" in text.lower()
 
 
 def test_python_premortem_five_questions() -> None:
     text = (SKILL_DIR / "python-premortem.md").read_text()
-    assert re.search(r"hard non-goals", text, re.I)
+    assert re.search(r"hard non-goals", text, re.IGNORECASE)
     assert "roll back" in text.lower() or "rollback" in text.lower()
 
 
 def test_python_astral_not_second_gate() -> None:
     text = (SKILL_DIR / "python-astral.md").read_text()
     assert "docs.astral.sh" in text
-    assert re.search(r"not a second gate|second gate", text, re.I)
+    assert re.search(r"not a second gate|second gate", text, re.IGNORECASE)
 
 
 @pytest.mark.parametrize(

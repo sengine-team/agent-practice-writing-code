@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 DEFAULT_STD: Final = 20
@@ -110,37 +111,65 @@ def _parse_marker_line(where: str, line: str) -> _Marker:
     match = _MARKER_KIND_RE.match(line)
     if match is None:
         raise _fail(where, f"bad or missing marker: {line!r}")
-    kind = match.group("kind")
-    rest = match.group("rest")
+    values = _modifiers(where, line, match.group("rest"))
+    marker = _Marker(
+        kind=match.group("kind"),
+        std=_checked_std(where, values.get("std")),
+        slug=values.get("slug"),
+        gate=values.get("gate"),
+        sanitizer=values.get("sanitizer"),
+    )
+    problem = _marker_problem(marker)
+    if problem is not None:
+        raise _fail(where, problem)
+    return marker
+
+
+def _modifiers(where: str, line: str, rest: str) -> dict[str, str]:
+    """Read the ` key=value` tokens that follow the marker kind."""
     values: dict[str, str] = {}
-    if rest:
-        if rest[0] != " ":
-            raise _fail(where, f"bad or missing marker: {line!r}")
-        for token in rest[1:].split(" "):
-            token_match = _TOKEN_RE.match(token)
-            if token_match is None:
-                raise _fail(where, f"unrecognized marker token {token!r} in {line!r}")
-            key = token_match.group("key")
-            if key in values:
-                raise _fail(where, f"duplicate modifier {key}= in {line!r}")
-            values[key] = token_match.group("value")
-    std = _checked_std(where, values.get("std"))
-    slug = values.get("slug")
-    if slug is not None and _SLUG_RE.match(slug) is None:
-        raise _fail(where, f"malformed slug {slug!r}")
-    gate = values.get("gate")
-    if gate is not None and gate not in GATE_LAYERS:
-        raise _fail(where, f"gate={gate} is not one of {sorted(GATE_LAYERS)}")
-    sanitizer = values.get("sanitizer")
-    if sanitizer is not None and sanitizer not in SANITIZERS:
-        raise _fail(where, f"sanitizer={sanitizer} is not one of {sorted(SANITIZERS)}")
-    if kind == "bad-gate" and gate is None:
-        raise _fail(where, "bad-gate requires gate=compiler|tidy|format")
-    if gate is not None and kind != "bad-gate":
-        raise _fail(where, "gate= is only valid on bad-gate")
-    if sanitizer is not None and kind != "bad-behavior":
-        raise _fail(where, "sanitizer= is only valid on bad-behavior")
-    return _Marker(kind, std, slug, gate, sanitizer)
+    if not rest:
+        return values
+    if rest[0] != " ":
+        raise _fail(where, f"bad or missing marker: {line!r}")
+    for token in rest[1:].split(" "):
+        match = _TOKEN_RE.match(token)
+        if match is None:
+            raise _fail(where, f"unrecognized marker token {token!r} in {line!r}")
+        key = match.group("key")
+        if key in values:
+            raise _fail(where, f"duplicate modifier {key}= in {line!r}")
+        values[key] = match.group("value")
+    return values
+
+
+def _marker_problem(marker: _Marker) -> str | None:
+    """Return the first thing wrong with the marker's modifiers, or None."""
+    slug, gate, sanitizer = marker.slug, marker.gate, marker.sanitizer
+    problems = (
+        (slug is not None and not _SLUG_RE.match(slug), f"malformed slug {slug!r}"),
+        (
+            gate is not None and gate not in GATE_LAYERS,
+            f"gate={gate} is not one of {sorted(GATE_LAYERS)}",
+        ),
+        (
+            sanitizer is not None and sanitizer not in SANITIZERS,
+            f"sanitizer={sanitizer} is not one of {sorted(SANITIZERS)}",
+        ),
+        (
+            marker.kind == "bad-gate" and gate is None,
+            "bad-gate requires gate=compiler|tidy|format",
+        ),
+        (
+            gate is not None and marker.kind != "bad-gate",
+            "gate= is only valid on bad-gate",
+        ),
+        (
+            sanitizer is not None and marker.kind != "bad-behavior",
+            "sanitizer= is only valid on bad-behavior",
+        ),
+    )
+    return next((detail for wrong, detail in problems if wrong), None)
 
 
 def _checked_std(where: str, raw: str | None) -> int | None:
@@ -196,6 +225,31 @@ def _parse_block(
     )
 
 
+def _cpp_blocks(doc_name: str, lines: list[str]) -> Iterator[list[str]]:
+    """Yield the lines inside each ```cpp fence, rejecting any other C++ fence."""
+    block: list[str] | None = None
+    count = 0
+    for line in lines:
+        stripped = line.strip()
+        if block is not None:
+            if stripped == _CLOSE_FENCE:
+                yield block
+                block = None
+                count += 1
+            else:
+                block.append(line)
+        elif stripped == _OPEN_FENCE:
+            block = []
+        elif _FENCE_FAMILY_RE.match(stripped):
+            raise _fail(
+                f"{doc_name} block {count}",
+                f"fence {stripped!r} is not exactly ```cpp; use a marker kind "
+                f"instead of a fence attribute",
+            )
+    if block is not None:
+        raise _fail(f"{doc_name} block {count}", "unterminated ```cpp fence")
+
+
 def parse_document(path: Path) -> list[DocExample]:
     """Return every marked C++ block in *path*, in document order.
 
@@ -210,35 +264,10 @@ def parse_document(path: Path) -> list[DocExample]:
     """
     text = path.read_text(encoding="utf-8")
     default_std = _document_default_std(path.name, text)
-    lines = text.splitlines()
-    examples: list[DocExample] = []
-    i = 0
-    n = len(lines)
-    while i < n:
-        stripped = lines[i].strip()
-        if stripped == _OPEN_FENCE:
-            index = len(examples)
-            body_lines: list[str] = []
-            i += 1
-            closed = False
-            while i < n:
-                if lines[i].strip() == _CLOSE_FENCE:
-                    closed = True
-                    i += 1
-                    break
-                body_lines.append(lines[i])
-                i += 1
-            if not closed:
-                raise _fail(f"{path.name} block {index}", "unterminated ```cpp fence")
-            examples.append(_parse_block(path.name, index, body_lines, default_std))
-            continue
-        if _FENCE_FAMILY_RE.match(stripped):
-            raise _fail(
-                f"{path.name} block {len(examples)}",
-                f"fence {stripped!r} is not exactly ```cpp; use a marker kind "
-                f"instead of a fence attribute",
-            )
-        i += 1
+    examples = [
+        _parse_block(path.name, index, block, default_std)
+        for index, block in enumerate(_cpp_blocks(path.name, text.splitlines()))
+    ]
     seen: set[str] = set()
     for example in examples:
         if example.slug in seen:

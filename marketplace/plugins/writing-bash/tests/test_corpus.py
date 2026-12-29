@@ -149,26 +149,47 @@ def run_child(
     )
 
 
-@pytest.mark.parametrize("variant", ["faulty", "corrected"])
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_child_corpus(tmp_path: Path, case: Case, variant: str) -> None:
-    work = tmp_path / "work"
-    work.mkdir()
-    (work / ".nobackup").touch()
+TOOL_FOLDERS = {"utility-portability": "bsd-tools", "cleanup-failure": "failing-tools"}
+PUBLISHES_ITS_OUTPUT = {"option-argument", "command-construction", "utility-portability"}
+
+
+def prepare(case: Case, work: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """Fill *work* for the case; return its extra environment and its starting files."""
     extra: dict[str, str] = {}
     initial: dict[str, str] = {}
     if case.name == "filenames":
         initial = dict.fromkeys(
             ("two words", "line\nbreak", "literal*", "literalX"), "payload\n"
         )
-        for name, value in initial.items():
-            (work / name).write_text(value)
-    if case.name == "option-argument":
-        (work / "-source").write_text("payload\n")
-    if case.name == "utility-portability":
-        extra["PATH"] = f"{CORPUS / 'bsd-tools'}:{controlled_environment()['PATH']}"
-    if case.name == "cleanup-failure":
-        extra["PATH"] = f"{CORPUS / 'failing-tools'}:{controlled_environment()['PATH']}"
+    elif case.name == "option-argument":
+        initial = {"-source": "payload\n"}
+    elif case.name in TOOL_FOLDERS:
+        tools = CORPUS / TOOL_FOLDERS[case.name]
+        extra["PATH"] = f"{tools}:{controlled_environment()['PATH']}"
+    for name, value in initial.items():
+        (work / name).write_text(value)
+    return extra, initial
+
+
+def check_published(case: Case, variant: str, out: str, published: Path) -> None:
+    """Check the published file, for the cases where its content or mode is the point."""
+    if case.name == "utility-portability" and variant == "faulty":
+        assert published.read_text() == "old\n"
+    if case.name == "publication":
+        assert published.read_text() == "payload\n"
+        mode = 0o600 if variant == "faulty" else 0o644
+        assert published.stat().st_mode & 0o777 == mode
+    if case.name in PUBLISHES_ITS_OUTPUT and variant == "corrected":
+        assert published.read_text() == out
+
+
+@pytest.mark.parametrize("variant", ["faulty", "corrected"])
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
+def test_child_corpus(tmp_path: Path, case: Case, variant: str) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / ".nobackup").touch()
+    extra, initial = prepare(case, work)
     result = run_child(
         CORPUS / case.name / f"{variant}.bash", work, *case.arguments, extra=extra
     )
@@ -183,24 +204,13 @@ def test_child_corpus(tmp_path: Path, case: Case, variant: str) -> None:
         sorted(
             path.name
             for path in work.iterdir()
-            if path.name not in {".nobackup", "-source", *initial}
+            if path.name not in {".nobackup", *initial}
         )
     )
     assert effects == expected.files
     for name, value in initial.items():
         assert (work / name).read_text() == value
-    if case.name == "utility-portability" and variant == "faulty":
-        assert (work / "published").read_text() == "old\n"
-    if case.name == "publication":
-        assert (work / "published").read_text() == "payload\n"
-        assert (work / "published").stat().st_mode & 0o777 == (
-            0o600 if variant == "faulty" else 0o644
-        )
-    if (
-        case.name in {"option-argument", "command-construction", "utility-portability"}
-        and variant == "corrected"
-    ):
-        assert (work / "published").read_text() == expected.out
+    check_published(case, variant, expected.out, work / "published")
 
 
 def old_bash() -> Path:

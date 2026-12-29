@@ -47,7 +47,7 @@ def load_toml(path: Path) -> dict:  # type: ignore[type-arg]
 def python_blocks(md_path: Path) -> list[str]:
     """Return all ```python ... ``` code blocks from a Markdown file."""
     text = md_path.read_text()
-    return re.findall(r"```python\n(.*?)```", text, re.S)
+    return re.findall(r"```python\n(.*?)```", text, re.DOTALL)
 
 
 @pytest.fixture

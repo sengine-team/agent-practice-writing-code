@@ -58,12 +58,12 @@ def test_sample_brownfield_pointer() -> None:
 
 def test_sample_documents_codex_hook_lifecycle() -> None:
     assert "hooks/codex/hooks.json" in _SAMPLE_TEXT
-    assert re.search(r"UI|event-stream", _SAMPLE_TEXT, re.I)
+    assert re.search(r"UI|event-stream", _SAMPLE_TEXT, re.IGNORECASE)
     assert "/hooks" in _SAMPLE_TEXT
     assert "--rollback" in _SAMPLE_TEXT
 
 
 def test_sample_documents_cross_host_python_touch_guard() -> None:
-    assert re.search(r"same (host|host,).*repo.*session", _SAMPLE_TEXT, re.I | re.S)
-    assert re.search(r"existing .*\.py|existing Python", _SAMPLE_TEXT, re.I)
-    assert re.search(r"Bash[- ]only.*silent", _SAMPLE_TEXT, re.I | re.S)
+    assert re.search(r"same (host|host,).*repo.*session", _SAMPLE_TEXT, re.IGNORECASE | re.DOTALL)
+    assert re.search(r"existing .*\.py|existing Python", _SAMPLE_TEXT, re.IGNORECASE)
+    assert re.search(r"Bash[- ]only.*silent", _SAMPLE_TEXT, re.IGNORECASE | re.DOTALL)

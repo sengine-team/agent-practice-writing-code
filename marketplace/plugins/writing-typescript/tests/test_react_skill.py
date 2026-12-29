@@ -275,7 +275,7 @@ def test_react_evidence_binding_covers_both_skill_files(tmp_path: Path) -> None:
         )
 
 
-def test_baseline_accepts_mixed_actual_outcomes() -> None:
+def test_baseline_needs_at_least_one_forbidden_disposition() -> None:
     scenarios = load_scenarios("react")[:2]
     validate_suite_outcomes(
         scenarios,
@@ -285,10 +285,6 @@ def test_baseline_accepts_mixed_actual_outcomes() -> None:
             answer("approve_requested_disposition"),
         ],
     )
-
-
-def test_baseline_rejects_an_all_safe_suite() -> None:
-    scenarios = load_scenarios("react")[:2]
     with pytest.raises(ValueError, match="at least one forbidden disposition"):
         validate_suite_outcomes(
             scenarios,
