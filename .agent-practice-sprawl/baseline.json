@@ -1,6 +1,6 @@
 {
   "graph_rule": 1,
-  "identity_origin": "9dcdce44eaa1cf4d381acd476a329764d697ef58",
+  "identity_origin": "80343bdb7d22c7e46332603095ecfa07f2ab069d",
   "sections": {
     "adr-trace": {},
     "arch-api-break": {},
@@ -100,7 +100,13 @@
       "tests-scripts::clusters": {
         "value": 0
       },
+      "tests-writing-css-hook-failures::clusters": {
+        "value": 0
+      },
       "tests-writing-css::clusters": {
+        "value": 0
+      },
+      "tests-writing-html-hook-failures::clusters": {
         "value": 0
       },
       "tests-writing-html::clusters": {
