@@ -3,33 +3,24 @@
 from __future__ import annotations
 
 import shlex
-import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
-SKILL_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SKILL_DIR))
+# The launcher runs this file with python3 -I, which leaves its folder off the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from css_check import check_text  # noqa: E402
+from css_check import check_text
+from css_profile import css_files, project_profile
+from css_tools import config_for, tool_command, tool_path
 
 STYLELINT_FLAGS = (
     "--report-needless-disables",
     "--report-invalid-scope-disables",
     "--report-descriptionless-disables",
 )
-_SKIP_DIRS = frozenset({"node_modules", ".git", "dist", "vendor", "coverage"})
-_PROFILE_ALIASES = {
-    "web": "web-app",
-    "web-app": "web-app",
-    "epub": "epub-standard-ebooks",
-    "epub-standard-ebooks": "epub-standard-ebooks",
-    "print": "print-static",
-    "print-static": "print-static",
-    "print/static": "print-static",
-}
-_EPUB_MARKERS = ("epub|type", "@namespace epub")
+UNREADABLE = (OSError, UnicodeError, tomllib.TOMLDecodeError)
 
 
 def main(argv: list[str]) -> int:
@@ -46,19 +37,19 @@ def _print_gate(root: Path) -> int:
         print(f"error: path does not exist: {root}", file=sys.stderr)
         return 2
     try:
-        profile = _profile(root)
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        profile = project_profile(root)
+    except UNREADABLE as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    config = _config_for(profile)
-    targets = [str(path) for path in _css_files(root)] or [str(root)]
+    config = config_for(profile)
+    targets = [str(path) for path in css_files(root)] or [str(root)]
     print(f"root: {root.resolve()}")
     print(f"profile: {profile}")
     print(
         "lint: "
         + " ".join(
             [
-                shlex.quote(_stylelint_bin()),
+                shlex.quote(tool_command("stylelint")),
                 "--config",
                 shlex.quote(str(config)),
                 *STYLELINT_FLAGS,
@@ -70,7 +61,7 @@ def _print_gate(root: Path) -> int:
         "format: "
         + " ".join(
             [
-                shlex.quote(_biome_bin()),
+                shlex.quote(tool_command("biome")),
                 "check",
                 *[shlex.quote(item) for item in targets],
             ]
@@ -96,14 +87,14 @@ def _prepare_run(argv: list[str]) -> tuple[list[Path], str, int] | int:
     if not root.exists():
         print(f"error: path does not exist: {root}", file=sys.stderr)
         return 2
-    files = [Path(item) for item in argv[1:]] or _css_files(root)
+    files = [Path(item) for item in argv[1:]] or css_files(root)
     if not files:
         print("error: no CSS files", file=sys.stderr)
         return 2
     try:
-        profile = _profile(root)
+        profile = project_profile(root)
         status = _fallback(files, profile)
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+    except UNREADABLE as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if status == 2:
@@ -112,23 +103,23 @@ def _prepare_run(argv: list[str]) -> tuple[list[Path], str, int] | int:
 
 
 def _run_tools(files: list[Path], profile: str, status: int) -> int:
-    stylelint = _stylelint_cmd()
-    biome = _biome_cmd()
+    stylelint = tool_path("stylelint")
+    biome = tool_path("biome")
     if stylelint is None or biome is None:
         print("error: stylelint v18+ and biome are required for --run", file=sys.stderr)
         return 2 if status == 0 else status
     lint = subprocess.run(
         [
-            *stylelint,
+            stylelint,
             "--config",
-            str(_config_for(profile)),
+            str(config_for(profile)),
             *STYLELINT_FLAGS,
             *[str(path) for path in files],
         ],
         check=False,
     )
     fmt = subprocess.run(
-        [*biome, "check", *[str(path) for path in files]],
+        [biome, "check", *[str(path) for path in files]],
         check=False,
     )
     return _map_tool_status(lint.returncode, fmt.returncode, status)
@@ -153,111 +144,6 @@ def _fallback(files: list[Path], profile: str) -> int:
             print(f"{path}:{finding.line}: {finding.code}: {finding.message}")
             failed = True
     return 1 if failed else 0
-
-
-def _css_files(root: Path) -> list[Path]:
-    if root.is_file():
-        return [root]
-    found: list[Path] = []
-    for path in root.rglob("*.css"):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(root)
-        if _SKIP_DIRS.isdisjoint(relative.parts):
-            found.append(path)
-    return sorted(found)
-
-
-def _canonical_profile(value: str) -> str | None:
-    return _PROFILE_ALIASES.get(value.strip().lower())
-
-
-def _profile(root: Path) -> str:
-    start = root if root.is_dir() else root.parent
-    for folder in (start, *start.parents):
-        conventions = folder / "css-conventions.toml"
-        if conventions.is_file():
-            data = tomllib.loads(conventions.read_text(encoding="utf-8"))
-            value = data.get("profile")
-            if isinstance(value, str):
-                canonical = _canonical_profile(value)
-                if canonical is not None:
-                    return canonical
-        if (folder / ".git").exists():
-            detected = _detect_profile(root, folder)
-            if detected is not None:
-                return detected
-            return "web-app"
-    detected = _detect_profile(root, start)
-    return detected if detected is not None else "web-app"
-
-
-def _detect_profile(root: Path, folder: Path) -> str | None:
-    resolved = Path(root).resolve()
-    parts = {part.lower() for part in resolved.parts}
-    try:
-        relative = resolved.relative_to(folder.resolve())
-    except ValueError:
-        relative = resolved
-    parts.update(part.lower() for part in relative.parts)
-    if parts & {"epub", "standard-ebooks", "standardebooks"}:
-        return "epub-standard-ebooks"
-    if parts & {"print", "print-static"}:
-        return "print-static"
-    for path in _css_files(root):
-        text = path.read_text(encoding="utf-8")
-        if any(marker in text for marker in _EPUB_MARKERS):
-            return "epub-standard-ebooks"
-    return None
-
-
-def _config_for(profile: str) -> Path:
-    if profile == "epub-standard-ebooks":
-        return SKILL_DIR / "stylelint.epub.mjs"
-    if profile == "print-static":
-        return SKILL_DIR / "stylelint.print.mjs"
-    return SKILL_DIR / "stylelint.config.mjs"
-
-
-def _stylelint_bin() -> str:
-    local = _local_bin("stylelint")
-    if local is not None:
-        return str(local)
-    found = shutil.which("stylelint")
-    return found if found else "npx --no-install stylelint"
-
-
-def _biome_bin() -> str:
-    local = _local_bin("biome")
-    if local is not None:
-        return str(local)
-    found = shutil.which("biome")
-    return found if found else "npx --no-install biome"
-
-
-def _local_bin(name: str) -> Path | None:
-    candidate = SKILL_DIR / "node_modules" / ".bin" / name
-    return candidate if candidate.is_file() else None
-
-
-def _stylelint_cmd() -> list[str] | None:
-    local = _local_bin("stylelint")
-    if local is not None:
-        return [str(local)]
-    found = shutil.which("stylelint")
-    if found:
-        return [found]
-    return None
-
-
-def _biome_cmd() -> list[str] | None:
-    local = _local_bin("biome")
-    if local is not None:
-        return [str(local)]
-    found = shutil.which("biome")
-    if found:
-        return [found]
-    return None
 
 
 if __name__ == "__main__":

@@ -5,6 +5,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from css_scan import (
+    blank_comments_and_strings,
+    blocks,
+    closing_parenthesis,
+    line_of,
+    own_declarations,
+)
+
 _VAR = re.compile(r"var\(", re.IGNORECASE)
 _IMPORTANT = re.compile(r"!important\b", re.IGNORECASE)
 _VH = re.compile(r"\d*\.?\d+(vh|vw|dvh|dvw|svh|svw|lvh|lvw)\b", re.IGNORECASE)
@@ -21,7 +29,7 @@ class Finding:
 
 
 def check_text(text: str, *, profile: str) -> list[Finding]:
-    cleaned = _strip_comments_and_strings(text)
+    cleaned = blank_comments_and_strings(text)
     findings: list[Finding] = []
     findings.extend(_important(cleaned))
     findings.extend(_duplicates(cleaned))
@@ -43,44 +51,9 @@ def _family(profile: str) -> str:
     return "web"
 
 
-def _strip_comments_and_strings(text: str) -> str:
-    out: list[str] = []
-    index = 0
-    length = len(text)
-    while index < length:
-        if text.startswith("/*", index):
-            end = text.find("*/", index + 2)
-            chunk = text[index:] if end < 0 else text[index : end + 2]
-            out.append("".join("\n" if char == "\n" else " " for char in chunk))
-            index = length if end < 0 else end + 2
-            continue
-        char = text[index]
-        if char in {"'", '"'}:
-            cursor = index + 1
-            while cursor < length:
-                if text[cursor] == "\\":
-                    cursor += 2
-                    continue
-                if text[cursor] == char:
-                    cursor += 1
-                    break
-                cursor += 1
-            chunk = text[index:cursor]
-            out.append("".join("\n" if item == "\n" else " " for item in chunk))
-            index = cursor
-            continue
-        out.append(char)
-        index += 1
-    return "".join(out)
-
-
-def _line_of(text: str, index: int) -> int:
-    return text.count("\n", 0, index) + 1
-
-
 def _important(text: str) -> list[Finding]:
     return [
-        Finding("important", _line_of(text, match.start()), "avoid !important")
+        Finding("important", line_of(text, match.start()), "avoid !important")
         for match in _IMPORTANT.finditer(text)
     ]
 
@@ -88,88 +61,51 @@ def _important(text: str) -> list[Finding]:
 def _broken_vars(text: str) -> list[Finding]:
     findings: list[Finding] = []
     for match in _VAR.finditer(text):
-        start = match.end()
-        depth = 1
-        index = start
-        while index < len(text) and depth:
-            char = text[index]
-            if char == "(":
-                depth += 1
-            elif char == ")":
-                depth -= 1
-            index += 1
-        if depth != 0:
-            findings.append(
-                Finding("var", _line_of(text, match.start()), "unclosed var()")
-            )
+        end = closing_parenthesis(text, match.end())
+        if end is None:
+            problem = "unclosed var()"
+        elif _is_custom_property(text[match.end() : end].split(",", 1)[0].strip()):
             continue
-        inner = text[start : index - 1].strip()
-        name = inner.split(",", 1)[0].strip()
-        if not name.startswith("--") or name == "--":
-            findings.append(
-                Finding("var", _line_of(text, match.start()), "broken var() name")
-            )
+        else:
+            problem = "broken var() name"
+        findings.append(Finding("var", line_of(text, match.start()), problem))
     return findings
+
+
+def _is_custom_property(name: str) -> bool:
+    return name.startswith("--") and name != "--"
 
 
 def _duplicates(text: str) -> list[Finding]:
-    findings: list[Finding] = []
-    for block, offset in _blocks(text):
-        seen: dict[str, int] = {}
-        own = _own_declarations(block)
-        for raw, rel in own:
-            if ":" not in raw:
-                continue
-            name = raw.split(":", 1)[0].strip().lower()
-            if not name or name.startswith("@"):
-                continue
-            line = _line_of(text, offset + rel)
-            if name in seen:
-                findings.append(
-                    Finding("duplicate", line, f"duplicate property {name}")
-                )
-            else:
-                seen[name] = line
-    return findings
+    return [
+        Finding("duplicate", line_of(text, offset + rel), f"duplicate property {name}")
+        for block, offset in blocks(text)
+        for name, rel in _repeated_properties(block)
+    ]
 
 
-def _own_declarations(block: str) -> list[tuple[str, int]]:
-    items: list[tuple[str, int]] = []
-    depth = 0
-    start = 0
-    for index, char in enumerate(block):
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth = max(depth - 1, 0)
-        elif char == ";" and depth == 0:
-            items.append((block[start:index], start))
-            start = index + 1
-    tail = block[start:]
-    if tail.strip():
-        items.append((tail, start))
-    return items
-
-
-def _blocks(text: str) -> list[tuple[str, int]]:
-    blocks: list[tuple[str, int]] = []
-    starts: list[int] = []
-    for index, char in enumerate(text):
-        if char == "{":
-            starts.append(index + 1)
-        elif char == "}" and starts:
-            start = starts.pop()
-            blocks.append((text[start:index], start))
-    return blocks
+def _repeated_properties(block: str) -> list[tuple[str, int]]:
+    """Return each property after its first use in the block, with its offset."""
+    seen: set[str] = set()
+    repeated: list[tuple[str, int]] = []
+    for raw, rel in own_declarations(block):
+        name, colon, _value = raw.partition(":")
+        name = name.strip().lower()
+        if not colon or not name or name.startswith("@"):
+            continue
+        if name in seen:
+            repeated.append((name, rel))
+        seen.add(name)
+    return repeated
 
 
 def _epub(text: str) -> list[Finding]:
     findings = [
-        Finding("epub-fixed", _line_of(text, match.start()), "EPUB cannot use fixed")
+        Finding("epub-fixed", line_of(text, match.start()), "EPUB cannot use fixed")
         for match in _FIXED.finditer(text)
     ]
     findings.extend(
-        Finding("epub-vh", _line_of(text, match.start()), "EPUB viewport unit")
+        Finding("epub-vh", line_of(text, match.start()), "EPUB viewport unit")
         for match in _VH.finditer(text)
     )
     return findings
@@ -180,7 +116,7 @@ def _print_profile(text: str) -> list[Finding]:
     if _PRINT.search(text) and _PAGE.search(text) is None:
         findings.append(Finding("print-page", 1, "print CSS needs an @page rule"))
     findings.extend(
-        Finding("print-vh", _line_of(text, match.start()), "print viewport unit")
+        Finding("print-vh", line_of(text, match.start()), "print viewport unit")
         for match in _VH.finditer(text)
     )
     return findings
