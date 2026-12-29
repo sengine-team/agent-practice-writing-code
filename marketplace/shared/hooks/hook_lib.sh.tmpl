@@ -40,11 +40,44 @@ hook_require_opt_in() {
   fi
 }
 
+# hook_find_repo DIR: set hook_repo to the Git root above DIR, else to the project folder when it
+# holds the edited file. Exits when the file belongs to neither.
+hook_find_repo() {
+  local repo_candidate=""
+  hook_repo=""
+  if repo_candidate="$("$hook_git" -C "$1" rev-parse --show-toplevel 2>/dev/null)"; then
+    hook_repo="$repo_candidate"
+  fi
+  if [[ -z "$hook_repo" ]]; then
+    if [[ "$hook_cwd" == "/" || "$hook_abs" == "$hook_cwd" || "$hook_abs" == "$hook_cwd/"* ]]; then
+      hook_repo="$hook_cwd"
+    else
+      # Git identity is unknown and the edit is outside this hook invocation's
+      # project. Never let an external edit act on the current repository.
+      hook_debug "skip: path outside project ($hook_abs)"
+      exit 0
+    fi
+  fi
+}
+
+# hook_record_touch: note the edit in the ledger for the end-of-turn check.
+hook_record_touch() {
+  if [[ -f "$hook_ledger" ]]; then
+    # A ledger failure only skips the later end-of-turn check; it must not stop this hook.
+    # Reported through hook_debug only when the record itself fails.
+    hook_ledger_status=0
+    printf '%s' "$hook_input" | python3 "$hook_ledger" record "$hook_repo" >/dev/null 2>&1 || hook_ledger_status=$?
+    if ((hook_ledger_status != 0)); then
+      hook_debug "ledger record failed (exit $hook_ledger_status) for $hook_repo"
+    fi
+  fi
+}
+
 # hook_post_prepare: the front half of a PostToolUse body. The caller defines hook_path_owned
 # PATH (status 0 for an owned file) and hook_not_owned (the skip reason). Sets hook_input,
 # hook_abs and hook_repo, records the edit in the touch ledger, stops unless opted in.
 hook_post_prepare() {
-  local file_path="" file_path_for_checks="" abs_dir="" repo_candidate=""
+  local file_path="" file_path_for_checks="" abs_dir=""
   hook_input="$(cat)"
   # Empty / invalid JSON is a silent no-op (never surface infra as lint).
   exec 8< <(
@@ -100,32 +133,10 @@ for field in (value, value.strip(), resolved, parent):
     hook_debug "skip: could not resolve $file_path"
     exit 0
   fi
-  hook_repo=""
-  if repo_candidate="$("$hook_git" -C "$abs_dir" rev-parse --show-toplevel 2>/dev/null)"; then
-    hook_repo="$repo_candidate"
-  fi
-  if [[ -z "$hook_repo" ]]; then
-    if [[ "$hook_cwd" == "/" || "$hook_abs" == "$hook_cwd" || "$hook_abs" == "$hook_cwd/"* ]]; then
-      hook_repo="$hook_cwd"
-    else
-      # Git identity is unknown and the edit is outside this hook invocation's
-      # project. Never let an external edit act on the current repository.
-      hook_debug "skip: path outside project ($hook_abs)"
-      exit 0
-    fi
-  fi
-
+  hook_find_repo "$abs_dir"
   # Record before opt-in or gate work. Stop is eligible after any real edit,
   # while ledger failures remain advisory and cannot block PostToolUse.
-  if [[ -f "$hook_ledger" ]]; then
-    # A ledger failure only skips the later end-of-turn check; it must not stop this hook.
-    # Reported through hook_debug only when the record itself fails.
-    hook_ledger_status=0
-    printf '%s' "$hook_input" | python3 "$hook_ledger" record "$hook_repo" >/dev/null 2>&1 || hook_ledger_status=$?
-    if ((hook_ledger_status != 0)); then
-      hook_debug "ledger record failed (exit $hook_ledger_status) for $hook_repo"
-    fi
-  fi
+  hook_record_touch
   hook_require_opt_in
 }
 
