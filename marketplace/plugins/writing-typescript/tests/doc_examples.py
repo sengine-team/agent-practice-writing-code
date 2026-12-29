@@ -30,6 +30,9 @@ _IMPORT_RE: Final = re.compile(
     ["'](?P<specifier>[^"']+)["']
     """
 )
+_IMPORT_KEYWORDS: Final = frozenset({"import", "export", "require"})
+_SPACE_OR_COMMENT_RE: Final = re.compile(r"\s+|//[^\n]*|/\*.*?(?:\*/|\Z)", re.DOTALL)
+_NAME_RE: Final = re.compile(r"(?:[^\W\d]|\$)[\w$]*")
 _ESLINT_RULE_RE: Final = re.compile(r'"ruleId":"(?P<rule>[^"]+)"')
 _ESLINT_FILE_RULE_RE: Final = re.compile(
     r'"filePath":"(?P<path>[^"]+)".*?"ruleId":"(?P<rule>[^"]+)"', re.DOTALL
@@ -516,32 +519,33 @@ def _parse_importer_dependencies(
     values: dict[str, _ImporterDependency] = {}
     index = 2
     while index < len(lines):
-        entry = lines[index]
-        if not entry.startswith("      ") or not entry.endswith(":"):
-            return None
-        raw_name = entry[6:-1]
-        name = (
-            raw_name[1:-1]
-            if raw_name.startswith("'") and raw_name.endswith("'")
-            else raw_name
+        name = _dependency_name(lines[index])
+        requested, resolved = (
+            _dependency_field(lines, index + offset, label)
+            for offset, label in ((1, "specifier"), (2, "version"))
         )
-        if not name or name in values or index + 2 >= len(lines):
-            return None
-        specifier = lines[index + 1]
-        if not specifier.startswith("        specifier: "):
-            return None
-        requested = specifier.removeprefix("        specifier: ")
-        resolution = lines[index + 2]
-        if not resolution.startswith("        version: "):
-            return None
-        resolved = resolution.removeprefix("        version: ")
-        if not requested or not resolved:
+        if not name or name in values or not requested or not resolved:
             return None
         values[name] = _ImporterDependency(requested, resolved)
         index += 3
         while index < len(lines) and lines[index].startswith("        "):
             index += 1
     return values
+
+
+def _dependency_name(line: str) -> str:
+    """Return the package a lockfile entry line names, or "" for any other line."""
+    if not line.startswith("      ") or not line.endswith(":"):
+        return ""
+    name = line[6:-1]
+    return name[1:-1] if name.startswith("'") and name.endswith("'") else name
+
+
+def _dependency_field(lines: Sequence[str], index: int, label: str) -> str:
+    prefix = f"        {label}: "
+    if index >= len(lines) or not lines[index].startswith(prefix):
+        return ""
+    return lines[index].removeprefix(prefix)
 
 
 def _split_runner(test_runner: str) -> tuple[str, str]:
@@ -597,45 +601,41 @@ def _import_specifiers(source: str) -> tuple[str, ...]:
     specifiers: list[str] = []
     index = 0
     while index < len(tokens):
-        token = tokens[index]
-        if token.kind != "identifier" or token.value not in {
-            "import",
-            "export",
-            "require",
-        }:
+        found = _specifier_at(tokens, index)
+        if found is None:
             index += 1
-            continue
-        if (
-            token.value in {"import", "require"}
-            and _token_value(tokens, index + 1) == "("
-        ):
-            literal = _token(tokens, index + 2)
-            if (
-                literal is None
-                or literal.kind != "string"
-                or _token_value(tokens, index + 3) != ")"
-            ):
-                raise DocumentExampleError(
-                    f"{token.value}() requires a literal module specifier"
-                )
-            specifiers.append(literal.value)
-            index += 4
-            continue
-        if token.value == "import" and _token(tokens, index + 1) is not None:
-            direct = _token(tokens, index + 1)
-            if direct is not None and direct.kind == "string":
-                specifiers.append(direct.value)
-                index += 2
-                continue
-        from_index = _next_from(tokens, index + 1)
-        if from_index is not None:
-            literal = _token(tokens, from_index + 1)
-            if literal is not None and literal.kind == "string":
-                specifiers.append(literal.value)
-                index = from_index + 2
-                continue
-        index += 1
+        else:
+            specifier, index = found
+            specifiers.append(specifier)
     return tuple(specifiers)
+
+
+def _specifier_at(tokens: tuple[_Token, ...], index: int) -> tuple[str, int] | None:
+    """Read the module named by an import that starts at *index*, and where it ends."""
+    keyword = tokens[index]
+    if keyword.kind != "identifier" or keyword.value not in _IMPORT_KEYWORDS:
+        return None
+    if keyword.value != "export" and _token_value(tokens, index + 1) == "(":
+        specifier = _string_value(tokens, index + 2)
+        if specifier is None or _token_value(tokens, index + 3) != ")":
+            raise DocumentExampleError(
+                f"{keyword.value}() requires a literal module specifier"
+            )
+        return specifier, index + 4
+    if keyword.value == "import":
+        specifier = _string_value(tokens, index + 1)
+        if specifier is not None:
+            return specifier, index + 2
+    from_index = _next_from(tokens, index + 1)
+    if from_index is None:
+        return None
+    specifier = _string_value(tokens, from_index + 1)
+    return None if specifier is None else (specifier, from_index + 2)
+
+
+def _string_value(tokens: tuple[_Token, ...], index: int) -> str | None:
+    token = _token(tokens, index)
+    return token.value if token is not None and token.kind == "string" else None
 
 
 def _token(tokens: tuple[_Token, ...], index: int) -> _Token | None:
@@ -660,29 +660,16 @@ def _tokens(source: str) -> tuple[_Token, ...]:
     output: list[_Token] = []
     index = 0
     while index < len(source):
-        character = source[index]
-        following = source[index + 1] if index + 1 < len(source) else ""
-        if character.isspace():
-            index += 1
-        elif character == "/" and following == "/":
-            newline = source.find("\n", index + 2)
-            index = len(source) if newline < 0 else newline + 1
-        elif character == "/" and following == "*":
-            closing = source.find("*/", index + 2)
-            index = len(source) if closing < 0 else closing + 2
-        elif character in {"'", '"'}:
+        if skipped := _SPACE_OR_COMMENT_RE.match(source, index):
+            index = skipped.end()
+        elif name := _NAME_RE.match(source, index):
+            output.append(_Token("identifier", name.group()))
+            index = name.end()
+        elif source[index] in {"'", '"'}:
             value, index = _string_token(source, index)
             output.append(_Token("string", value))
-        elif character.isalpha() or character in {"_", "$"}:
-            end = index + 1
-            while end < len(source) and (
-                source[end].isalnum() or source[end] in {"_", "$"}
-            ):
-                end += 1
-            output.append(_Token("identifier", source[index:end]))
-            index = end
         else:
-            output.append(_Token("punctuation", character))
+            output.append(_Token("punctuation", source[index]))
             index += 1
     return tuple(output)
 

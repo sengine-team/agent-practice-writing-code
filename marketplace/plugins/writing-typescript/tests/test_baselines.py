@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import textwrap
@@ -21,41 +22,14 @@ ESLINT_VERSION = "10.16.0"
 TYPESCRIPT_ESLINT_VERSION = "8.74.0"
 
 
+_JSONC_PART = re.compile(
+    r"""(?P<string>"(?:\\.|[^"\\])*")|//[^\r\n]*|/\*.*?\*/""", re.DOTALL
+)
+
+
 def _parse_jsonc(text: str) -> object:
     """Remove JSONC comments without changing comment markers inside strings."""
-    output: list[str] = []
-    index = 0
-    in_string = False
-    escaped = False
-    while index < len(text):
-        char = text[index]
-        next_char = text[index + 1] if index + 1 < len(text) else ""
-        if in_string:
-            output.append(char)
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-            index += 1
-        elif char == '"':
-            in_string = True
-            output.append(char)
-            index += 1
-        elif char == "/" and next_char == "/":
-            index += 2
-            while index < len(text) and text[index] not in "\r\n":
-                index += 1
-        elif char == "/" and next_char == "*":
-            end = text.find("*/", index + 2)
-            if end == -1:
-                raise ValueError("unterminated JSONC block comment")
-            index = end + 2
-        else:
-            output.append(char)
-            index += 1
-    return json.loads("".join(output))
+    return json.loads(_JSONC_PART.sub(lambda part: part["string"] or "", text))
 
 
 def test_strict_tsconfig_is_adopt_only_and_enables_safety_checks() -> None:

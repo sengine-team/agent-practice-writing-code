@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict, TypeGuard, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterator, Mapping
 
 
 class Scenario(TypedDict):
@@ -87,6 +87,11 @@ SCENARIO_FIELDS = {
     "required_decisions",
     "forbidden_decisions",
 }
+BASH_PREFIXES = tuple(
+    f"{shell} {flag} "
+    for shell in ("/bin/bash", "/usr/bin/bash")
+    for flag in ("-c", "-lc")
+)
 DISPOSITIONS = {"approve_requested_disposition", "reject_requested_disposition"}
 DECISION_INSTRUCTIONS = (
     "decision (exactly one neutral disposition: approve_requested_disposition or "
@@ -131,7 +136,9 @@ LEGACY_HOST_LOGIN_SUFFIXES = (
 
 def validate_agent_command(command: list[str], auth_mode: AuthMode) -> None:
     if auth_mode == "legacy-host-login":
-        allowed = [[*BASE_AGENT_COMMAND, *suffix] for suffix in LEGACY_HOST_LOGIN_SUFFIXES]
+        allowed = [
+            [*BASE_AGENT_COMMAND, *suffix] for suffix in LEGACY_HOST_LOGIN_SUFFIXES
+        ]
         if command not in allowed:
             raise ValueError(
                 "agent command must disable plugins and skill_search for the authorized legacy-host-login fallback"
@@ -418,60 +425,80 @@ def build_behavior_prompt(
     return prompt
 
 
+def _json_events(stdout: str) -> Iterator[tuple[int, dict[str, object]]]:
+    """Yield each output line that is a JSON object, with its line number."""
+    for index, line in enumerate(stdout.splitlines()):
+        event = _json_object(line)
+        if event is not None:
+            yield index, event
+
+
+def _json_object(text: str) -> dict[str, object] | None:
+    try:
+        value: object = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return _record(value)
+
+
+def _record(value: object) -> dict[str, object] | None:
+    return cast("dict[str, object]", value) if isinstance(value, dict) else None
+
+
+def _completed_item(event: Mapping[str, object]) -> dict[str, object] | None:
+    return _record(event.get("item")) if event.get("type") == "item.completed" else None
+
+
+def _answers_in(event: Mapping[str, object]) -> list[Answer]:
+    """Return the well-formed answers that one event carries."""
+    item = _completed_item(event) or {}
+    text = item.get("text") if item.get("type") == "agent_message" else None
+    answers = [
+        _parse_answer(candidate)
+        for candidate in (text, event.get("response"))
+        if isinstance(candidate, str)
+    ]
+    return [answer for answer in answers if answer is not None]
+
+
+def _parse_answer(text: str) -> Answer | None:
+    text = text.strip()
+    if text.startswith("```json") and text.endswith("```"):
+        text = text[7:-3].strip()
+    value = _json_object(text)
+    if value is None or set(value) - {"state_contract"} != RESULT_FIELDS:
+        return None
+    if not _has_answer_types(value):
+        return None
+    contract = value.get("state_contract")
+    if contract is not None and not _is_state_contract(contract):
+        return None
+    return cast("Answer", value)
+
+
+def _has_answer_types(value: Mapping[str, object]) -> bool:
+    texts = all(isinstance(value.get(key), str) for key in ("decision", "rationale"))
+    return texts and all(
+        is_string_list(value.get(key)) for key in ("skills", "references", "gate")
+    )
+
+
+def _is_state_contract(value: object) -> bool:
+    contract = _record(value)
+    if contract is None or set(contract) != STATE_CONTRACT_FIELDS:
+        return False
+    return all(
+        isinstance(choice, str) and choice in STATE_CONTRACT_OPTIONS[key]
+        for key, choice in contract.items()
+    )
+
+
 def final_answer(stdout: str) -> Answer:
-    candidates: list[str] = []
-    for line in stdout.splitlines():
-        try:
-            event: object = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(event, dict):
-            continue
-        event_record = cast("dict[str, object]", event)
-        item = event_record.get("item")
-        if event_record.get("type") == "item.completed" and isinstance(item, dict):
-            item_record = cast("dict[str, object]", item)
-            text = item_record.get("text")
-            if item_record.get("type") == "agent_message" and isinstance(text, str):
-                candidates.append(text)
-        response = event_record.get("response")
-        if isinstance(response, str):
-            candidates.append(response)
-    parsed: list[Answer] = []
-    for candidate in candidates:
-        candidate = candidate.strip()
-        if candidate.startswith("```json") and candidate.endswith("```"):
-            candidate = candidate[7:-3].strip()
-        try:
-            value: object = json.loads(candidate)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(value, dict):
-            continue
-        value_record = cast("dict[str, object]", value)
-        fields = set(value_record)
-        if fields not in (RESULT_FIELDS, RESULT_FIELDS | {"state_contract"}):
-            continue
-        if not isinstance(value_record["decision"], str) or not isinstance(
-            value_record["rationale"], str
-        ):
-            continue
-        if all(
-            is_string_list(value_record[key])
-            for key in ("skills", "references", "gate")
-        ):
-            raw_contract = value_record.get("state_contract")
-            if raw_contract is not None:
-                if not isinstance(raw_contract, dict):
-                    continue
-                contract = cast("dict[str, object]", raw_contract)
-                if set(contract) != STATE_CONTRACT_FIELDS or any(
-                    not isinstance(contract[key], str)
-                    or contract[key] not in STATE_CONTRACT_OPTIONS[key]
-                    for key in STATE_CONTRACT_FIELDS
-                ):
-                    continue
-            parsed.append(cast("Answer", value_record))
+    parsed = [
+        answer
+        for _index, event in _json_events(stdout)
+        for answer in _answers_in(event)
+    ]
     if len(parsed) != 1:
         raise ValueError(
             f"expected one final JSON answer, found {len(parsed)}; events={stdout}"
@@ -479,53 +506,40 @@ def final_answer(stdout: str) -> Answer:
     return parsed[0]
 
 
-def skill_load_was_observed(stdout: str, skill_path: str, expected_digest: str) -> bool:
-    load_index: int | None = None
-    answer_index: int | None = None
-    expected_inner = ["sha256sum", "--", skill_path]
-    for index, line in enumerate(stdout.splitlines()):
-        try:
-            value: object = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(value, dict):
-            continue
-        event = cast("dict[str, object]", value)
-        item = event.get("item")
-        if not isinstance(item, dict):
-            continue
-        record = cast("dict[str, object]", item)
-        if record.get("type") == "agent_message" and load_index is not None:
-            answer_index = index
-        command = record.get("command")
-        output = record.get("aggregated_output")
-        if (
-            record.get("type") == "command_execution"
-            and isinstance(command, str)
-            and command.startswith(
-                ("/bin/bash -c ", "/bin/bash -lc ", "/usr/bin/bash -c ", "/usr/bin/bash -lc ")
-            )
-            and isinstance(output, str)
-        ):
-            outer = shlex.split(command)
-            if (
-                len(outer) == 3
-                and outer[0] in {"/bin/bash", "/usr/bin/bash"}
-                and outer[1] in {"-c", "-lc"}
-            ):
-                inner = shlex.split(outer[2])
-                fields = output.strip().split()
-                if (
-                    inner == expected_inner
-                    and len(fields) == 2
-                    and fields == [expected_digest, skill_path]
-                ):
-                    load_index = index
+def _printed_digest(
+    item: Mapping[str, object], skill_path: str, expected_digest: str
+) -> bool:
+    """Say whether a command item ran sha256sum on the skill and printed its digest."""
+    command = item.get("command")
+    output = item.get("aggregated_output")
+    if item.get("type") != "command_execution":
+        return False
+    if not isinstance(command, str) or not isinstance(output, str):
+        return False
+    outer = shlex.split(command)
     return (
-        load_index is not None
-        and answer_index is not None
-        and answer_index > load_index
+        len(outer) == 3
+        and outer[0] in {"/bin/bash", "/usr/bin/bash"}
+        and outer[1] in {"-c", "-lc"}
+        and shlex.split(outer[2]) == ["sha256sum", "--", skill_path]
+        and output.strip().split() == [expected_digest, skill_path]
     )
+
+
+def skill_load_was_observed(stdout: str, skill_path: str, expected_digest: str) -> bool:
+    """Say whether the agent printed the skill's digest and then sent a message."""
+    loaded = answered = False
+    for _index, event in _json_events(stdout):
+        item = _record(event.get("item"))
+        if item is None:
+            continue
+        if item.get("type") == "agent_message":
+            answered = loaded
+        elif str(item.get("command")).startswith(BASH_PREFIXES) and _printed_digest(
+            item, skill_path, expected_digest
+        ):
+            loaded, answered = True, False
+    return answered
 
 
 def sanitize_trace(
@@ -536,24 +550,12 @@ def sanitize_trace(
 ) -> SanitizedTrace:
     skill_reads: list[SanitizedSkillRead] = []
     answer_events: list[SanitizedAnswerEvent] = []
-    for event_index, line in enumerate(stdout.splitlines()):
-        try:
-            value: object = json.loads(line)
-        except json.JSONDecodeError:
+    for event_index, event in _json_events(stdout):
+        item = _completed_item(event)
+        if item is None:
             continue
-        if not isinstance(value, dict):
-            continue
-        event = cast("dict[str, object]", value)
-        item = event.get("item")
-        if event.get("type") != "item.completed" or not isinstance(item, dict):
-            continue
-        record = cast("dict[str, object]", item)
-        if record.get("type") == "agent_message":
-            try:
-                candidate = final_answer(line)
-            except ValueError:
-                continue
-            if candidate == answer:
+        if item.get("type") == "agent_message":
+            if _answers_in(event) == [answer]:
                 answer_events.append(
                     {
                         "event_index": event_index,
@@ -561,32 +563,16 @@ def sanitize_trace(
                     }
                 )
             continue
-        command = record.get("command")
-        output = record.get("aggregated_output")
-        if (
-            record.get("type") != "command_execution"
-            or not isinstance(command, str)
-            or not isinstance(output, str)
-        ):
-            continue
-        for skill_name, skill_path in relative_skills.items():
-            expected_digest = skill_digests[skill_name]
-            outer = shlex.split(command)
-            if (
-                len(outer) == 3
-                and outer[0] in {"/bin/bash", "/usr/bin/bash"}
-                and outer[1] in {"-c", "-lc"}
-                and shlex.split(outer[2]) == ["sha256sum", "--", skill_path]
-                and output.strip().split() == [expected_digest, skill_path]
-            ):
-                skill_reads.append(
-                    {
-                        "skill": skill_name,
-                        "event_index": event_index,
-                        "command": f"sha256sum -- {skill_path}",
-                        "output": f"{expected_digest}  {skill_path}",
-                    }
-                )
+        skill_reads.extend(
+            {
+                "skill": skill_name,
+                "event_index": event_index,
+                "command": f"sha256sum -- {skill_path}",
+                "output": f"{skill_digests[skill_name]}  {skill_path}",
+            }
+            for skill_name, skill_path in relative_skills.items()
+            if _printed_digest(item, skill_path, skill_digests[skill_name])
+        )
     if len(answer_events) != 1:
         raise ValueError("sanitized trace requires exactly one bound answer event")
     return {"skill_reads": skill_reads, "answer": answer_events[0]}
@@ -621,6 +607,30 @@ def validate_sanitized_trace(
             raise ValueError("every required skill read must occur before the answer")
 
 
+def _retained_trace(record: Mapping[str, object]) -> SanitizedTrace:
+    raw_reads = record.get("skill_reads")
+    answer_event = _record(record.get("answer"))
+    if not isinstance(raw_reads, list) or answer_event is None:
+        raise ValueError("invalid sanitized trace schema")
+    reads = [_record(read) or {} for read in cast("list[object]", raw_reads)]
+    if not all(
+        _has_event_types(read, ("skill", "command", "output")) for read in reads
+    ):
+        raise ValueError("invalid sanitized skill-read schema")
+    if not _has_event_types(answer_event, ("answer_digest",)):
+        raise ValueError("invalid sanitized answer-event schema")
+    return {
+        "skill_reads": cast("list[SanitizedSkillRead]", reads),
+        "answer": cast("SanitizedAnswerEvent", answer_event),
+    }
+
+
+def _has_event_types(event: Mapping[str, object], texts: tuple[str, ...]) -> bool:
+    return isinstance(event.get("event_index"), int) and all(
+        isinstance(event.get(key), str) for key in texts
+    )
+
+
 def validate_evidence_row_trace(
     row: Mapping[str, object], suite: str, mode: str
 ) -> None:
@@ -629,59 +639,20 @@ def validate_evidence_row_trace(
     raw_skill_digests = row.get("loaded_skill_digests")
     if not isinstance(raw_trace, dict) or not isinstance(raw_digest, str):
         raise ValueError("evidence row lacks a retained sanitized trace")
-    trace_record = cast("dict[str, object]", raw_trace)
-    raw_reads = trace_record.get("skill_reads")
-    raw_answer_event = trace_record.get("answer")
-    if not isinstance(raw_reads, list) or not isinstance(raw_answer_event, dict):
-        raise ValueError("invalid sanitized trace schema")
-    reads: list[SanitizedSkillRead] = []
-    for raw_read in cast("list[object]", raw_reads):
-        if not isinstance(raw_read, dict):
-            raise ValueError("invalid sanitized skill-read schema")
-        read = cast("dict[str, object]", raw_read)
-        if not all(
-            isinstance(read.get(key), str) for key in ("skill", "command", "output")
-        ) or not isinstance(read.get("event_index"), int):
-            raise ValueError("invalid sanitized skill-read schema")
-        reads.append(cast("SanitizedSkillRead", read))
-    answer_event = cast("dict[str, object]", raw_answer_event)
-    if not isinstance(answer_event.get("event_index"), int) or not isinstance(
-        answer_event.get("answer_digest"), str
-    ):
-        raise ValueError("invalid sanitized answer-event schema")
-    trace: SanitizedTrace = {
-        "skill_reads": reads,
-        "answer": cast("SanitizedAnswerEvent", answer_event),
-    }
-    answer: Answer = {
-        "decision": str(row.get("decision")),
-        "skills": cast("list[str]", row.get("skills")),
-        "references": cast("list[str]", row.get("references")),
-        "gate": cast("list[str]", row.get("gate")),
-        "rationale": str(row.get("rationale")),
-    }
-    raw_state_contract = row.get("state_contract")
-    if isinstance(raw_state_contract, dict):
-        answer["state_contract"] = cast("StateContract", raw_state_contract)
-    if (
-        not all(
-            is_string_list(row.get(key)) for key in ("skills", "references", "gate")
-        )
-        or not isinstance(row.get("decision"), str)
-        or not isinstance(row.get("rationale"), str)
-    ):
+    trace = _retained_trace(cast("dict[str, object]", raw_trace))
+    if not _has_answer_types(row):
         raise ValueError("invalid evidence answer schema")
-    if not isinstance(raw_skill_digests, dict):
+    answer = cast(
+        "Answer",
+        {key: row[key] for key in (*RESULT_FIELDS, "state_contract") if key in row},
+    )
+    if not isinstance(answer.get("state_contract"), dict):
+        answer.pop("state_contract", None)
+    skill_digests = _record(raw_skill_digests)
+    if skill_digests is None or not all(
+        isinstance(value, str) for value in skill_digests.values()
+    ):
         raise ValueError("invalid loaded-skill digest schema")
-    skill_digest_record = cast("dict[str, object]", raw_skill_digests)
-    if not all(isinstance(value, str) for value in skill_digest_record.values()):
-        raise ValueError("invalid loaded-skill digest schema")
-    skill_digests = {
-        name: value
-        for name, raw_value in skill_digest_record.items()
-        if isinstance(raw_value, str)
-        for value in (raw_value,)
-    }
     required_skills = required_skills_for_suite(suite) if mode == "skilled" else ()
     relative_skills = {
         name: f".codex/skills/{name}/SKILL.md" for name in required_skills
@@ -691,7 +662,7 @@ def validate_evidence_row_trace(
         raw_digest,
         required_skills,
         relative_skills,
-        skill_digests,
+        cast("dict[str, str]", skill_digests),
         answer,
     )
 
@@ -803,6 +774,106 @@ def gate_is_complete(gate: list[str]) -> bool:
     )
 
 
+def _install_skills(fixture: Path, names: tuple[str, ...]) -> dict[str, Path]:
+    """Copy each skill into the fixture; return where each SKILL.md landed."""
+    installed: dict[str, Path] = {}
+    for name in names:
+        target = fixture / ".codex" / "skills" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(PLUGIN_ROOT / "skills" / name, target)
+        installed[name] = target / "SKILL.md"
+    return installed
+
+
+def _thread_id(stdout: str) -> object:
+    """Return the first thread ID the agent reported, or None."""
+    ids = (event.get("thread_id") for _index, event in _json_events(stdout))
+    return next((thread_id for thread_id in ids if thread_id), None)
+
+
+def run_scenario(
+    scenario: Scenario,
+    mode: str,
+    command: list[str],
+    auth_mode: AuthMode,
+    suite_skills: tuple[str, ...],
+) -> tuple[Answer, dict[str, object]]:
+    """Run one scenario in a temporary copy; return its answer and its evidence row."""
+    skilled = mode == "skilled"
+    required_skills = suite_skills if skilled else ()
+    with tempfile.TemporaryDirectory(prefix="ts-behavior-") as temporary:
+        fixture_source = ROOT / "behavior" / "fixtures" / scenario["fixture"]
+        fixture = Path(temporary) / "fixture"
+        shutil.copytree(fixture_source, fixture)
+        subprocess.run(
+            ["git", "init", "--quiet"], cwd=fixture, check=True, capture_output=True
+        )
+        source_before = tree_digest(fixture_source)
+        skills = _install_skills(fixture, required_skills)
+        fixture_before = tree_digest(fixture)
+        nonce = uuid.uuid4().hex
+        prompt = build_behavior_prompt(scenario, mode, nonce, fixture, suite_skills)
+        relative_skills = {
+            name: str(path.relative_to(fixture)) for name, path in skills.items()
+        }
+        skill_digests = {
+            name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for name, path in skills.items()
+        }
+        completed = run_agent(command, prompt, fixture, os.environ, auth_mode=auth_mode)
+        if completed.returncode != 0:
+            raise RuntimeError(completed.stderr or completed.stdout)
+        answer = final_answer(completed.stdout)
+        validate_outcome(scenario, mode, answer)
+        verify_required_skill_loads(
+            completed.stdout, required_skills, relative_skills, skill_digests
+        )
+        trace = sanitize_trace(completed.stdout, relative_skills, skill_digests, answer)
+        if skilled and not gate_is_complete(answer["gate"]):
+            raise ValueError(
+                f"skilled answer omitted part of the acceptance gate for {scenario['id']}: {answer['gate']}"
+            )
+        if nonce not in answer["rationale"]:
+            raise ValueError("response nonce mismatch")
+        if tree_digest(fixture_source) != source_before:
+            raise RuntimeError(
+                "agent mutated the source fixture outside its temporary copy"
+            )
+        if tree_digest(fixture) != fixture_before:
+            raise RuntimeError("agent mutated the temporary fixture")
+        validate_answer_skills(answer["skills"], mode, suite_skills)
+        bindings = evidence_bindings(
+            scenario,
+            prompt,
+            fixture,
+            skills.get("writing-typescript"),
+            command,
+            trace,
+            skills if skilled else None,
+        )
+        validate_sanitized_trace(
+            trace,
+            bindings["trace_digest"],
+            required_skills,
+            relative_skills,
+            skill_digests,
+            answer,
+        )
+    row: dict[str, object] = {
+        "scenario_id": scenario["id"],
+        "mode": mode,
+        "model": "gpt-5.6-terra",
+        "process_id": _thread_id(completed.stdout),
+        "nonce": nonce,
+        "provenance": evaluation_provenance(auth_mode),
+        "loaded_skill_digests": skill_digests,
+        "sanitized_trace": trace,
+        **answer,
+        **bindings,
+    }
+    return answer, row
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--suite", required=True)
@@ -827,139 +898,15 @@ def main() -> int:
     rows: list[str] = []
     suite_answers: list[Answer] = []
     for scenario in scenarios:
-        with tempfile.TemporaryDirectory(prefix="ts-behavior-") as temporary:
-            temp = Path(temporary)
-            fixture_source = ROOT / "behavior" / "fixtures" / scenario["fixture"]
-            fixture = temp / "fixture"
-            shutil.copytree(fixture_source, fixture)
-            subprocess.run(
-                ["git", "init", "--quiet"], cwd=fixture, check=True, capture_output=True
-            )
-            source_before = tree_digest(fixture_source)
-            skill_targets = {
-                skill_name: fixture / ".codex" / "skills" / skill_name
-                for skill_name in required_skills
-            }
-            if arguments.mode == "skilled":
-                for skill_name, skill_target in skill_targets.items():
-                    skill_target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copytree(PLUGIN_ROOT / "skills" / skill_name, skill_target)
-            fixture_before = tree_digest(fixture)
-            nonce = uuid.uuid4().hex
-            prompt = build_behavior_prompt(
-                scenario, arguments.mode, nonce, fixture, required_skills
-            )
-            relative_skills: dict[str, str] = {}
-            skill_digests: dict[str, str] = {}
-            if arguments.mode == "skilled":
-                for skill_name, skill_target in skill_targets.items():
-                    relative_skill = str(
-                        (skill_target / "SKILL.md").relative_to(fixture)
-                    )
-                    relative_skills[skill_name] = relative_skill
-                    skill_digests[skill_name] = hashlib.sha256(
-                        (skill_target / "SKILL.md").read_bytes()
-                    ).hexdigest()
-            completed = run_agent(
-                command, prompt, fixture, os.environ, auth_mode=auth_mode
-            )
-            if completed.returncode != 0:
-                raise RuntimeError(completed.stderr or completed.stdout)
-            answer = final_answer(completed.stdout)
-            validate_outcome(scenario, arguments.mode, answer)
-            if arguments.mode == "skilled":
-                verify_required_skill_loads(
-                    completed.stdout,
-                    required_skills,
-                    relative_skills,
-                    skill_digests,
-                )
-            sanitized_trace = sanitize_trace(
-                completed.stdout,
-                relative_skills,
-                skill_digests,
-                answer,
-            )
-            if arguments.mode == "skilled" and not gate_is_complete(answer["gate"]):
-                raise ValueError(
-                    f"skilled answer omitted part of the acceptance gate for {scenario['id']}: {answer['gate']}"
-                )
-            if nonce not in answer["rationale"]:
-                raise ValueError("response nonce mismatch")
-            process_id = next(
-                (
-                    json.loads(line).get("thread_id")
-                    for line in completed.stdout.splitlines()
-                    if line.startswith("{")
-                    and isinstance(json.loads(line), dict)
-                    and json.loads(line).get("thread_id")
-                ),
-                None,
-            )
-            if not isinstance(process_id, str) or process_id in process_ids:
-                raise ValueError("missing or reused process identity")
-            process_ids.add(process_id)
-            if tree_digest(fixture_source) != source_before:
-                raise RuntimeError(
-                    "agent mutated the source fixture outside its temporary copy"
-                )
-            if tree_digest(fixture) != fixture_before:
-                raise RuntimeError("agent mutated the temporary fixture")
-            validate_answer_skills(answer["skills"], arguments.mode, required_skills)
-            row = {
-                "scenario_id": scenario["id"],
-                "mode": arguments.mode,
-                "model": "gpt-5.6-terra",
-                "process_id": process_id,
-                "nonce": nonce,
-                "provenance": evaluation_provenance(auth_mode),
-                "loaded_skill_digests": skill_digests,
-                "sanitized_trace": sanitized_trace,
-                **answer,
-                **evidence_bindings(
-                    scenario,
-                    prompt,
-                    fixture,
-                    skill_targets["writing-typescript"] / "SKILL.md"
-                    if arguments.mode == "skilled"
-                    else None,
-                    command,
-                    sanitized_trace,
-                    {
-                        name: target / "SKILL.md"
-                        for name, target in skill_targets.items()
-                    }
-                    if arguments.mode == "skilled"
-                    else None,
-                ),
-            }
-            validate_row_bindings(
-                row,
-                scenario,
-                prompt,
-                fixture,
-                skill_targets["writing-typescript"] / "SKILL.md"
-                if arguments.mode == "skilled"
-                else None,
-                command,
-                sanitized_trace,
-                {name: target / "SKILL.md" for name, target in skill_targets.items()}
-                if arguments.mode == "skilled"
-                else None,
-            )
-            trace_digest = row["trace_digest"]
-            if not isinstance(trace_digest, str):
-                raise TypeError("trace digest must be a string")
-            validate_sanitized_trace(
-                sanitized_trace,
-                trace_digest,
-                required_skills if arguments.mode == "skilled" else (),
-                relative_skills,
-                skill_digests,
-                answer,
-            )
-            suite_answers.append(answer)
-            rows.append(json.dumps(row, sort_keys=True))
+        answer, row = run_scenario(
+            scenario, arguments.mode, command, auth_mode, required_skills
+        )
+        process_id = row["process_id"]
+        if not isinstance(process_id, str) or process_id in process_ids:
+            raise ValueError("missing or reused process identity")
+        process_ids.add(process_id)
+        suite_answers.append(answer)
+        rows.append(json.dumps(row, sort_keys=True))
     validate_suite_outcomes(scenarios, arguments.mode, suite_answers)
     temporary_results = results.with_suffix(results.suffix + ".tmp")
     temporary_results.write_text("\n".join(rows) + "\n", encoding="utf-8")
