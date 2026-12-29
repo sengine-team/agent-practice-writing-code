@@ -6,7 +6,6 @@ import json
 import os
 import shutil
 import subprocess
-import time
 from typing import TYPE_CHECKING
 
 from conftest import OXLINT_CONFIG, PLUGIN_DIR, TESTS_DIR, oxlint_bin
@@ -14,6 +13,8 @@ from conftest import OXLINT_CONFIG, PLUGIN_DIR, TESTS_DIR, oxlint_bin
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
+
+    import pytest
 
 _POST = PLUGIN_DIR / "hooks" / "common" / "post_edit.sh"
 _CORPUS = TESTS_DIR / "fixtures" / "corpus"
@@ -109,31 +110,27 @@ def test_clean_edit_stays_silent(tmp_path: Path) -> None:
     assert "additionalContext" not in result.stdout
 
 
-def test_post_edit_stays_close_to_warmed_oxlint(tmp_path: Path) -> None:
-    repo = _repo(tmp_path, opt_in=True)
-    target = repo / "good.js"
-    event = {
-        "session_id": "claude-session",
-        "tool_input": {"file_path": str(target)},
-    }
-    oxlint = oxlint_bin()
-    subprocess.run(
-        [oxlint, "-c", str(OXLINT_CONFIG), "-f", "json", "--", str(target)],
-        capture_output=True,
-        check=False,
-    )
-    _post_edit(event, cwd=repo)
-    oxlint_started = time.perf_counter()
-    subprocess.run(
-        [oxlint, "-c", str(OXLINT_CONFIG), "-f", "json", "--", str(target)],
-        capture_output=True,
-        check=False,
-    )
-    oxlint_ms = (time.perf_counter() - oxlint_started) * 1000
-    started = time.perf_counter()
-    result = _post_edit(event, cwd=repo)
-    elapsed_ms = (time.perf_counter() - started) * 1000
-    assert result.returncode == 0
-    assert elapsed_ms < oxlint_ms + 400, (
-        f"post_edit took {elapsed_ms:.1f}ms; oxlint took {oxlint_ms:.1f}ms"
-    )
+def test_post_edit_starts_oxlint_once_and_no_heavy_tool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Count the programs the hook starts: elapsed time depends on the machine's load."""
+    target = _repo(tmp_path, opt_in=True) / "good.js"
+    real = {name: shutil.which(name) for name in ("python3", "git", "node", "npm")}
+    log, bin_dir = tmp_path / "log", tmp_path / "bin"
+    bin_dir.mkdir()
+    # oxlint is a Node program itself, so it runs with the PATH from before.
+    oxlint = f'env PATH="{os.environ["PATH"]}" "{oxlint_bin()}"'
+    for name, program in (real | {"oxlint": oxlint, "tsc": "false"}).items():
+        note = f'echo {name} $(echo "$@") >>"{log}"'
+        wrapper = f'#!/bin/sh\nset -f\n{note}\nexec {program} "$@"\n'
+        (bin_dir / name).write_text(wrapper, encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("WRITING_JS_OXLINT", str(bin_dir / "oxlint"))
+    event = {"session_id": "s", "tool_input": {"file_path": str(target)}}
+    assert _post_edit(event, cwd=target.parent).returncode == 0
+    started = log.read_text(encoding="utf-8").splitlines()
+    lint = f"oxlint -c {OXLINT_CONFIG} -f json -- {target}"
+    assert [line for line in started if line.startswith("oxlint -c")] == [lint]
+    names = sorted(line.split()[0] for line in started if " --version" not in line)
+    assert names == ["git"] * 2 + ["oxlint"] + ["python3"] * 3, started
