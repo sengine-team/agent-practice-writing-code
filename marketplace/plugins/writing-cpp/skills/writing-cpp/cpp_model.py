@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -54,9 +53,6 @@ class Report:
 
 def _same_bytes(left: Path, right: Path) -> bool:
     try:
-        return (
-            hashlib.sha256(left.read_bytes()).digest()
-            == hashlib.sha256(right.read_bytes()).digest()
-        )
+        return left.read_bytes() == right.read_bytes()
     except OSError:
         return False
