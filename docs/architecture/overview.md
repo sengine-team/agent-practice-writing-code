@@ -48,7 +48,7 @@ The repository has eight parts, shown in the [container diagram](../diagrams/con
 | Hook renderer | `scripts/render_hooks.py`, run by `just hooks` | Fills in each template and writes the result into each plugin. |
 | Plugin registry | `components.toml` | Lists the plugins in build order and names each plugin's test command. |
 | Agent hash registry | `release/agent-hashes.json`, kept by `scripts/build_agent_hash_registry.py` | Lists every digest each shipped Codex agent file has had. |
-| Marketplace builder | `scripts/build_marketplace.py`, run by `just build` | Copies the plugins into a marketplace for one host and one mode. |
+| Marketplace builder | `scripts/build_marketplace.py` and its steps in `scripts/marketplace_build/`, run by `just build` | Copies the plugins into a marketplace for one host and one mode. |
 | Marketplace validator | `scripts/validate_marketplace.py` | Checks the four built marketplaces. |
 | Built marketplaces | `dist/` | Build output, not committed. |
 

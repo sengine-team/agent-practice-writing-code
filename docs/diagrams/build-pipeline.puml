@@ -4,14 +4,14 @@
 '   justfile: check depends on hooks-check and build, then runs build_agent_hash_registry.py --check,
 '     validate_marketplace.py, docs, agent-practice-sprawl; build runs build_marketplace.py four times
 '   scripts/render_hooks.py --check: lists missing files and content or mode differences, exit 1
-'   scripts/build_marketplace.py build_marketplace(): _check_target refuses an unsafe target or an
+'   scripts/build_marketplace.py build_marketplace(): check_target refuses an unsafe target or an
 '     unmarked folder outside dist/; stages into a sibling .<target>.staging-* folder; per plugin in
 '     components.toml order copies skills, agents, hooks and root resources, skipping cache folders
 '     (__pycache__, .pytest_cache, .ruff_cache and others) and git-ignored files; stamps the version
 '     last (+local.<content digest>, stable across identical rebuilds); writes the host manifest;
 '     Codex also writes agents/agent-hashes.txt and stops on a digest missing from
 '     release/agent-hashes.json; then the marketplace file and the build marker;
-'     _swap_into_place renames the old target aside, renames staging in, restores the old tree if
+'     swap_into_place renames the old target aside, renames staging in, restores the old tree if
 '     that fails; a failed build deletes the staging folder and leaves the old target in place
 '   scripts/build_agent_hash_registry.py --check: fails when release/agent-hashes.json lacks a digest
 '     a fresh walk of git history finds, or is not canonical

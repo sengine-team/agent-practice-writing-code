@@ -11,16 +11,18 @@
 '   scripts, [graph] loose):
 '     writing-python hooks/common/post_edit.sh, coarse_typecheck.sh: source hook_lib.sh, run resolve_gate.sh
 '     writing-python skills/.../resolve_gate.sh: runs gate_discovery.py
-'     writing-bash hooks/common/post_edit.sh, coarse_check.sh: run bash_hooks.py; has_bash_config.sh
-'       runs file_predicate.py; bash_hooks.py runs opt_in.sh, bash_touch_ledger.py (generated)
+'     writing-bash hooks/common/post_edit.sh, coarse_check.sh: run bash_hooks.py, which
+'       imports file_predicate.py and runs opt_in.sh, bash_touch_ledger.py (generated)
 '       and resolve_gate.sh
-'     writing-bash skills/.../bash_gate.py: imports shell_gate_common, shell_support, gate_discovery
+'     writing-bash skills/.../bash_gate.py: imports bash_static, shell_gate_cli, shell_gate_common, shell_config;
+'       shell_gate_cli.py imports gate_discovery
 '     rust and cpp bodies source their hook_lib.sh copy; typescript bodies source hook_debug.sh and
 '       run opt_in.sh and ts_touch_ledger.py; posix-shell bodies run their posix_shell_hooks.py copy
-'     scripts/marketplace_validation: imports json_io, build_marketplace (BUILD_MARKER,
-'       MARKETPLACE_BASENAME) and components; build_marketplace imports json_io, components and
-'       build_agent_hash_registry
-'   Measured on 2026-12-01 with `just agent-practice-sprawl --format json` (module_lines).
+'     scripts/marketplace_validation: imports json_io, marketplace_build/layout.py
+'       (BUILD_MARKER, MARKETPLACE_BASENAME) and components; build_marketplace imports json_io,
+'       components, marketplace_build/ and build_agent_hash_registry
+'     scripts/host_install: imports build_marketplace, marketplace_build/ and json_io
+'   Module names and paths read again on 2026-12-29; first measured on 2026-12-01 with `just agent-practice-sprawl --format json` (module_lines).
 !include style.iuml
 title Agent Practice Sprawl modules: who owns which code, and what depends on what
 
@@ -40,27 +42,28 @@ skinparam database {
 skinparam nodesep 40
 skinparam ranksep 60
 
-rectangle "marketplace/shared/hooks/  (not in the measured source)\n\n**Gate templates** gate_*.py.tmpl, justfile_recipes.py.tmpl\n**Hook templates** hook_lib, hook_debug, opt_in, touch_ledger, codex_*, grok_*, install_*\n**Shell templates** shell_hooks, shell_file_predicate, shell_gate_common, shell_support\n**Test templates** gate_discovery_tests, touch_ledger_tests, hook_debug_tests\nand manifest.toml, which names each copy" as tmpl #FFFFFF
+rectangle "marketplace/shared/hooks/  (not in the measured source)\n\n**Gate templates** gate_*.py.tmpl, gate_discover.sh.tmpl, justfile_recipes.py.tmpl\n**Hook templates** hook_lib, hook_debug, opt_in, touch_ledger, ledger_*, codex_*, grok_*, install_*\n**Shell templates** shell_*.py.tmpl, shell_gate.sh.tmpl\n**Test templates** gate_discovery_tests, touch_ledger_tests, hook_debug_tests\nand manifest.toml, which names each copy" as tmpl #FFFFFF
 
 rectangle "**scripts-render**\nscripts/render_hooks.py\n(just hooks, just hooks-check)" as render
 
 package "marketplace/plugins/writing-*/" as plugins {
-  rectangle "**shared-gate**\nwriting-python's copy:\nskills/writing-python/gate_*.py,\njustfile_recipes.py" as sGate
-  rectangle "**shared-hooks**\nwriting-python's copy:\nhooks/common/hook_lib.sh, hook_debug.sh,\nopt_in.sh, python_touch_ledger.py,\ncodex_*.sh, grok_*.sh; install_*.sh" as sHooks
-  rectangle "**shared-shell**\nwriting-bash's copy:\nbash_hooks.py, file_predicate.py,\nshell_gate_common.py, shell_support.py" as sShell
-  rectangle "**Generated copies** (not measured)\n[growth] generated: the same rendered files\nin the other plugins and their tests,\n110 entries" as gen
+  rectangle "**shared-gate**\nwriting-python's copy:\ngate_discovery.py, gate_search/,\ngate_discover.sh\n**shared-gate-runners**\ngate_runners*.py, gate_cmake*.py,\ngate_profiles.py, justfile_recipes.py" as sGate
+  rectangle "**shared-hooks**\nwriting-python's copy:\nhooks/common/hook_lib.sh, hook_debug.sh,\nopt_in.sh, codex_*.sh, grok_*.sh, install_*.sh\n**shared-ledger**\npython_touch_ledger.py, ledger_*.py" as sHooks
+  rectangle "**shared-shell**\nwriting-bash's copy:\nbash_hooks.py, file_predicate.py,\nshell_config.py, shell_support.py\n**shared-shell-gate**\nresolve_gate.sh, shell_gate_*.py,\nshell_headers.py, shell_library.py" as sShell
+  rectangle "**Generated copies** (not measured)\n[growth] generated: the same rendered files\nin the other plugins and their tests,\n191 entries" as gen
 
   rectangle "**writing-python-hooks**\npost_edit.sh, coarse_typecheck.sh,\nhas_ruff_config.sh" as pyHooks
-  rectangle "**writing-python-skills**\nresolve_gate.sh" as pySkills
-  rectangle "**writing-bash-hooks**\npost_edit.sh, coarse_check.sh,\nhas_bash_config.sh" as bashHooks
-  rectangle "**writing-bash-skills**\nbash_gate.py, resolve_gate.sh" as bashSkills
-  rectangle "**8 more plugin modules**\nwriting-{rust, cpp, typescript, posix-shell}\n-hooks and -skills: hand-written hook bodies,\nresolve_gate.sh, cpp_*.py, posix_gate.py" as others
+  rectangle "**writing-python-skills**\nresolve_gate.sh\n**writing-python-ast-check**\ncheck_python_ast.py, python_ast_*.py" as pySkills
+  rectangle "**writing-bash-hooks**\npost_edit.sh, coarse_check.sh" as bashHooks
+  rectangle "**writing-bash-skills**\nbash_gate.py, bash_static.py\n**writing-bash-ast**\nbash_ast*.py" as bashSkills
+  rectangle "**Other plugin modules**\nthe other seven plugins' -hooks and -skills:\nhand-written hook bodies, resolvers and gates,\nand the parts split from them, such as\nwriting-cpp-project, writing-posix-shell-ast\nand writing-html-markup" as others
 }
 
 package "scripts/ and every test folder" as scriptsPkg {
-  rectangle "**scripts-build**\nbuild_marketplace.py, build_agent_hash_registry.py,\ncomponents.py, json_io.py, scripts/*.bash" as build
+  rectangle "**scripts-build**\nbuild_marketplace.py, build_agent_hash_registry.py,\nscripts/*.bash\n**scripts-build-steps**\nmarketplace_build/, components.py, json_io.py" as build
+  rectangle "**scripts-install**\ninstall.py, install_hosts.py\n**scripts-host-install**\nhost_install/" as install
   rectangle "**scripts-validate**\nvalidate_marketplace.py,\nmarketplace_validation/" as validate
-  rectangle "**tests**\nevery plugin's tests/ and scripts/tests/\n(writing-python's rendered test copies too)" as tests
+  rectangle "**tests, tests-scripts**\nevery plugin's tests/ and scripts/tests/\n(writing-python's rendered test copies too)" as tests
 }
 database "components.toml\nrelease/agent-hashes.json" as data
 database "dist/\n(four marketplaces)" as dist
@@ -78,10 +81,10 @@ pyHooks --> sHooks : source hook_lib.sh
 pyHooks --> pySkills : run resolve_gate.sh
 pySkills --> sGate : runs gate_discovery.py
 bashHooks --> sShell : run bash_hooks.py,\nfile_predicate.py
-sShell --> bashSkills : bash_hooks.py runs\nresolve_gate.sh
+sShell --> bashSkills : resolve_gate.sh runs\nbash_gate.py
 sShell --> gen : bash_hooks.py runs its\nopt_in.sh, ledger copy
-bashSkills --> sShell : imports shell_gate_common,\nshell_support
-bashSkills --> gen : imports its\ngate_discovery.py copy
+bashSkills --> sShell : imports shell_gate_cli,\nshell_config
+sShell --> gen : shell_gate_cli.py imports\nits gate_discovery.py copy
 others --> gen : source, run or import\ntheir own copies
 
 ' Build and validation
@@ -89,6 +92,7 @@ build -down-> data : reads
 build -up-> plugins : copies every plugin
 build --> dist : stages, then swaps in
 validate -left-> build : imports json_io, build\nconstants, components
+install --> build : runs a build, reads\nits constants
 validate --> dist : reads
 tests -up-> plugins : exercise
 tests -up-> build : exercise
