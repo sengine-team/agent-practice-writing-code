@@ -539,12 +539,28 @@ reason = "Chartered 2026-12-12 at the measured writing-js test size so the share
 owns = "JavaScript plugin tests, including hook fixtures and gate corpus cases"
 
 [[module]]
+name = "tests-writing-css-hook-failures"
+paths = []
+tests = ["marketplace/plugins/writing-css/tests/test_hook_failures.py"]
+budget_lines = 92
+reason = "Budget matches the 92 measured lines; tests-writing-css has no room for them."
+owns = "Tests that a broken CSS hook helper is reported on stderr and never blocks an edit"
+
+[[module]]
 name = "tests-writing-css"
 paths = []
 tests = ["marketplace/plugins/writing-css/tests/**"]
 budget_lines = 484
 reason = "Chartered 2026-12-12 at the measured writing-css test size so the shared tests remainder stays under its budget."
 owns = "CSS plugin tests, including profile fixtures and gate corpus cases"
+
+[[module]]
+name = "tests-writing-html-hook-failures"
+paths = []
+tests = ["marketplace/plugins/writing-html/tests/test_hook_failures.py"]
+budget_lines = 78
+reason = "Budget matches the 78 measured lines; tests-writing-html has no room for them."
+owns = "Tests that a broken HTML hook helper is reported on stderr and never blocks an edit"
 
 [[module]]
 name = "tests-writing-html"
