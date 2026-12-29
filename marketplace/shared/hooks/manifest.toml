@@ -612,3 +612,17 @@ mode = 0o644
 [files.outputs]
 writing-bash = "hooks/common/file_predicate.py"
 writing-posix-shell = "hooks/common/file_predicate.py"
+
+[[files]]
+template = "shell_gate.sh.tmpl"
+[files.outputs]
+writing-bash = "skills/writing-bash/resolve_gate.sh"
+writing-posix-shell = "skills/writing-posix-shell/resolve_gate.sh"
+
+# Sourced by resolve_gate.sh, never executed, so 0644.
+[[files]]
+template = "gate_discover.sh.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_discover.sh"
+writing-rust = "skills/writing-rust/gate_discover.sh"

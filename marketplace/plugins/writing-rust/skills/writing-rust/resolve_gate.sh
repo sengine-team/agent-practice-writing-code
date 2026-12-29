@@ -88,7 +88,8 @@ _has_lints_clippy_table() {
   local manifest="$dir/Cargo.toml"
   [ -f "$manifest" ] || return 1
   local status
-  status="$(_pedantic_group_status "$dir")" || true
+  # A parser that failed leaves the table unknown, which counts as a table.
+  status="$(_pedantic_group_status "$dir")" || status=unknown
   case "$status" in
     no-table)
       return 1
@@ -263,10 +264,10 @@ _source_group_status() {
     echo "probe-unavailable"
     return 0
   fi
-  local events
-  events="$(cargo clippy --manifest-path "$dir/Cargo.toml" --all-targets --all-features \
-    --message-format=json -- -F clippy::pedantic -F warnings 2>/dev/null)" || true
-  printf '%s\n' "$events" | python3 -c "$(_source_probe_py)"
+  # Process substitution, not a pipe: pipefail would report cargo's meaningless exit status.
+  python3 -c "$(_source_probe_py)" < <(cargo clippy --manifest-path "$dir/Cargo.toml" \
+    --all-targets --all-features --message-format=json -- -F clippy::pedantic -F warnings \
+    2>/dev/null)
 }
 
 _source_probe_py() {
@@ -343,23 +344,10 @@ if [ "$mode" = "print" ]; then
   # Builtins only: --run mode tests strip external tools such as dirname from PATH.
   script_path="${BASH_SOURCE[0]}"
   case "$script_path" in */*) script_dir="$(cd "${script_path%/*}" && pwd)" ;; *) script_dir="$(pwd)" ;; esac
-  discovery=''
-  discovery_rc=0
-  helper="$script_dir/gate_discovery.py"
-  if [ -f "$helper" ] && command -v python3 >/dev/null 2>&1; then
-    discovery="$(python3 -I "$helper" --lang rust --style plain --root "$(cd "$dir" && pwd)" 2>&1)" || discovery_rc=$?
-  else
-    discovery_rc=127
-  fi
-  if [ "$discovery_rc" -eq 2 ]; then
-    echo "resolve_gate.sh: $discovery" >&2
-    exit 2
-  fi
-  discovery_source=''
-  if [ "$discovery_rc" -eq 0 ]; then
-    discovery_source="$(printf '%s\n' "$discovery" | sed -n 's/^source:[[:space:]]*//p' | head -n 1)"
-  fi
-  if [ -n "$discovery_source" ] && [ "$discovery_source" != none ]; then
+  # shellcheck source=gate_discover.sh
+  source "$script_dir/gate_discover.sh"
+  gate_discover "$script_dir" --lang rust --style plain --root "$(cd "$dir" && pwd)"
+  if gate_found; then
     printf '%s\n' "$discovery"
     exit 0
   fi
@@ -380,13 +368,13 @@ if [ "$mode" = "print" ]; then
     echo "test: cargo test"
   fi
   if [ "$discovery_rc" -eq 0 ]; then
-    printf '%s\n' "$discovery" | grep '^note:' || true
+    gate_lines note
   else
     echo "note: gate discovery could not run (python3 3.11+ and gate_discovery.py are needed)"
   fi
   echo "note: no project gate found; using defaults"
   if [ "$discovery_rc" -eq 0 ]; then
-    printf '%s\n' "$discovery" | grep '^candidate:' || true
+    gate_lines candidate
   fi
   exit 0
 fi
@@ -402,12 +390,11 @@ fi
 
 status=0
 cargo fmt --check --manifest-path "$dir/Cargo.toml" || status=1
-# The `|| true` matters under `set -e`: a plain assignment statement propagates a failed
+# The `||` branch matters under `set -e`: a plain assignment statement propagates a failed
 # command substitution's exit status and would abort the script right here, before the case
 # statement below ever runs -- skipping the "could not run" message entirely and exiting with
-# whatever stray status the failure happened to carry. An empty pedantic_status still falls
-# through to the parse-unavailable case below either way, however the underlying command failed.
-pedantic_status="$(_pedantic_group_status "$dir")" || true
+# whatever stray status the failure happened to carry.
+pedantic_status="$(_pedantic_group_status "$dir")" || pedantic_status=parse-unavailable
 case "$pedantic_status" in
   not-group-allowed)
     cargo clippy --manifest-path "$dir/Cargo.toml" --all-targets --all-features -- \
@@ -435,9 +422,9 @@ esac
 # The manifest override above cannot reach a source-level `#![allow(clippy::pedantic)]`: a
 # source attribute outranks the `-W clippy::pedantic` it appends. So the source surface gets its
 # own check, and a group allow found there is reported as the violation it is rather than
-# overridden. `|| true` for the same reason as the assignment above: under `set -e` a failed
-# command substitution in a bare assignment would abort before the case statement runs.
-source_status="$(_source_group_status "$dir")" || true
+# overridden. The `||` branch is there for the same reason as the assignment above: under
+# `set -e` a failed command substitution would abort before the case statement runs.
+source_status="$(_source_group_status "$dir")" || source_status=probe-incomplete
 # Split token from detail lines with parameter expansion rather than `| head -n 1`: under
 # `set -o pipefail` a reader that exits before the writer finishes turns SIGPIPE into a failed
 # pipeline, and a bare assignment from a failed pipeline aborts the script under `set -e`.

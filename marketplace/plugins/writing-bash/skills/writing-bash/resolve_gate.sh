@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# GENERATED FILE. Do not edit.
+# Rendered from marketplace/shared/hooks/shell_gate.sh.tmpl
+# Regenerate with: just hooks
 set -euo pipefail
 
 if ! command -v python3 >/dev/null 2>&1; then

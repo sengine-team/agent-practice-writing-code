@@ -43,18 +43,10 @@ fi
 
 cd "$dir"
 project_root="$(pwd)"
-discovery=''
-discovery_rc=0
-helper="$script_dir/gate_discovery.py"
-if [ -f "$helper" ] && command -v python3 >/dev/null 2>&1; then
-  discovery="$(python3 -I "$helper" --lang python --root "$project_root" 2>&1)" || discovery_rc=$?
-else
-  discovery_rc=127
-fi
-[ "$discovery_rc" -ne 2 ] || { echo "resolve_gate.sh: $discovery" >&2; exit 2; }
-discovery_source=''
-[ "$discovery_rc" -ne 0 ] || discovery_source="$(printf '%s\n' "$discovery" | sed -n 's/^source:[[:space:]]*//p' | head -n 1)"
-if [ -n "$discovery_source" ] && [ "$discovery_source" != none ]; then
+# shellcheck source=gate_discover.sh
+source "$script_dir/gate_discover.sh"
+gate_discover "$script_dir" --lang python --root "$project_root"
+if gate_found; then
   printf '%s\n' "$discovery"
   exit 0
 fi
@@ -99,5 +91,5 @@ else
 fi
 for note in "${notes[@]+"${notes[@]}"}"; do echo "note:      $note"; done
 echo "note:      no project gate found; using defaults"
-printf '%s\n' "$discovery" | grep '^candidate:' || true
+gate_lines candidate
 exit 0

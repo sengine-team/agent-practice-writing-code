@@ -199,13 +199,13 @@ discover() {
   ((rc == 0)) || out=''
   printf '%s\n' "$out"
 }
-# Print what discovery found, in resolver form, when it found a gate. Exit zero.
+# Print what discovery found, in resolver form, and exit zero. Return when it found no gate.
 print_discovered() {
   local found=$1 source_name
   source_name=$(printf '%s\n' "$found" | sed -n 's/^source:[[:space:]]*//p' | head -n 1)
-  [[ -n "$source_name" && "$source_name" != none ]] || return 1
+  [[ -n "$source_name" && "$source_name" != none ]] || return 0
   printf 'root: %s\nmanager: %s\n' "$root" "$source_name"
-  printf '%s\n' "$found" | grep -vE '^source:' || true
+  printf '%s\n' "$found" | sed '/^source:/d'
   exit 0
 }
 
@@ -254,9 +254,9 @@ fi
 
 if ! $legacy_present; then
   # Rung 1: [gate] lint/typecheck/test/format commands. Rung 2: Makefile, justfile, mise, Taskfile.
-  [[ -z "$conventions" ]] || print_discovered "$(discover --stage explicit)" || true
+  [[ -z "$conventions" ]] || print_discovered "$(discover --stage explicit)"
   runner_out=$(discover --stage runners)
-  print_discovered "$runner_out" || true
+  print_discovered "$runner_out"
 fi
 
 [[ -n "$package_json" ]] || fail 'no project gate found; add [gate] to typescript-conventions.toml, or a Makefile, justfile, mise task or Taskfile with lint, typecheck and test'
@@ -285,7 +285,7 @@ defaults_used=false
 if ! $legacy_present && { [[ -z "$lint_script" ]] || [[ -z "$typecheck_script" ]] || [[ -z "$test_script" ]]; }; then
   # Rung 3: scripts, CI and README evidence, before the generic node_modules/.bin defaults.
   custom=$(discover --stage custom)
-  print_discovered "$custom" || true
+  print_discovered "$custom"
   if printf '%s\n' "$custom" | grep -q '^ask:'; then
     printf 'root: %s\nmanager: %s\n' "$root" "$manager"
     printf '%s\n' "$custom"
@@ -300,7 +300,7 @@ if [[ -n "$lint_script" ]]; then lint_command="$manager run $lint_script"; elif 
 if [[ -n "$typecheck_script" ]]; then typecheck_command="$manager run $typecheck_script"; elif [[ -x "$root/node_modules/.bin/tsc" ]]; then typecheck_command='./node_modules/.bin/tsc --noEmit'; fi
 if [[ -n "$test_script" ]]; then test_command="$manager run $test_script"; elif [[ -x "$root/node_modules/.bin/vitest" ]]; then test_command='./node_modules/.bin/vitest run'; elif [[ -x "$root/node_modules/.bin/jest" ]]; then test_command='./node_modules/.bin/jest'; fi
 if ! { [[ -n "$lint_command" && -n "$typecheck_command" && -n "$test_command" ]]; }; then
-  printf '%s\n' "${custom:-}" | grep -E '^candidate:' >&2 || true
+  printf '%s\n' "${custom:-}" | sed -n '/^candidate:/p' >&2
   fail 'required lint, typecheck, or test gate is missing'
 fi
 
@@ -308,7 +308,7 @@ printf 'root: %s\nmanager: %s\n' "$root" "$manager"
 [[ -z "$format_command" ]] || printf 'format: %s\n' "$format_command"
 printf 'lint: %s\ntypecheck: %s\ntest: %s\n' "$lint_command" "$typecheck_command" "$test_command"
 if $defaults_used; then
-  printf '%s\n' "${runner_out:-}" | grep -E '^note:' || true
+  printf '%s\n' "${runner_out:-}" | sed -n '/^note:/p'
   printf 'note: no project gate found; using defaults\n'
-  printf '%s\n' "${custom:-}" | grep -E '^candidate:' || true
+  printf '%s\n' "${custom:-}" | sed -n '/^candidate:/p'
 fi

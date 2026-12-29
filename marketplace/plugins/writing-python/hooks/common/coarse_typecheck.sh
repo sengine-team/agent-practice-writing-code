@@ -24,51 +24,33 @@ typecheck_line="$hook_line"
 # uv run <tool> [args]: require $repo/.venv/bin/<tool> executable.
 # bare basedpyright|pyright|mypy|ty: require command -v on PATH (or venv bin).
 _typecheck_tool_available() {
-  local line="$1"
+  local line="$1" tool
   case "$line" in
-    make | make\ *)
-      return 0
-      ;;
-    just | just\ *)
-      command -v just >/dev/null 2>&1
-      return
-      ;;
+    make | make\ *) return 0 ;;
+    just | just\ *) command -v just >/dev/null 2>&1; return ;;
   esac
-
-  local rest="$line"
-  local via_uv=0
-  if [[ "$rest" == "uv run "* ]]; then
-    via_uv=1
-    rest="${rest#uv run }"
-  fi
   # First argv token is the typechecker.
-  local tool="${rest%% *}"
-  [[ -n "$tool" ]] || return 1
-
+  tool="${line#uv run }"
+  tool="${tool%% *}"
   case "$tool" in
-    basedpyright | pyright | mypy | ty) ;;
+    "") return 1 ;;
+    basedpyright | pyright | mypy | ty) _checker_available "$line" "$tool" ;;
     *)
       # A project runner or script found by gate discovery (mise, task, nox, tox, poe,
       # hatch, pdm, an explicit [gate] command, a ./scripts/ file): the project owns the
       # recipe, so attempt it, but only when its executable can start. Silence = unknown.
-      command -v "$tool" >/dev/null 2>&1 && return 0
-      [[ -x "$repo/$tool" ]]
-      return
+      command -v "$tool" >/dev/null 2>&1 || [[ -x "$repo/$tool" ]]
       ;;
   esac
+}
 
-  if [[ "$via_uv" -eq 1 ]]; then
-    # Prefer project env binary; do not ask uv to resolve/fetch.
-    [[ -x "$repo/.venv/bin/$tool" ]] && return 0
-    return 1
-  fi
-
-  # Bare tool: PATH or project venv bin (if someone put it on PATH via activate).
-  if command -v "$tool" >/dev/null 2>&1; then
+# _checker_available LINE TOOL: a bare tool may run from PATH or the project venv. `uv run`
+# needs the project venv: do not ask uv to resolve/fetch.
+_checker_available() {
+  if [[ "$1" != "uv run "* ]] && command -v "$2" >/dev/null 2>&1; then
     return 0
   fi
-  [[ -x "$repo/.venv/bin/$tool" ]] && return 0
-  return 1
+  [[ -x "$repo/.venv/bin/$2" ]]
 }
 
 # Inert when uv-run class needs a project venv and none exists.
