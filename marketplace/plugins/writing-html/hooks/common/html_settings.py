@@ -69,7 +69,7 @@ def _git_root(start: Path) -> Path | None:
 def _read_configured_profile(path: Path) -> str:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise ProfileError(f"{path}: {exc}") from exc
     html = object_dict(data.get("html"))
     if html is None:

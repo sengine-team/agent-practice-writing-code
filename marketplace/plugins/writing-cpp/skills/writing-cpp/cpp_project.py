@@ -53,6 +53,10 @@ class GateError(Exception):
     """The gate cannot run as configured; exit 2 with this message."""
 
 
+class EncodingError(Exception):
+    """The conventions file is not UTF-8. Exit 1, because the post-edit hook hides exit 2."""
+
+
 # --- reading the project ------------------------------------------------------------------
 
 
@@ -123,6 +127,8 @@ def _override_items(path: Path) -> list[object]:
     try:
         with path.open("rb") as handle:
             data = tomllib.load(handle)
+    except UnicodeDecodeError as error:
+        raise EncodingError(f"{path.name}: cannot read: {error}") from error
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise GateError(f"{path.name}: cannot read: {error}") from error
     raw = data.get("overrides")

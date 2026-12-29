@@ -341,6 +341,21 @@ def test_unknown_override_key_is_an_error(
     assert "overrides" in result.stderr
 
 
+@pytest.mark.parametrize(("mode", "status"), [(["--run"], 1), ([], 2)])
+def test_undecodable_conventions_file_is_named_without_a_traceback(
+    tmp_path: Path, mode: list[str], status: int
+) -> None:
+    project = copy_fixture("clean-cmake", tmp_path)
+    _ = (project / "cpp-conventions.toml").write_bytes(b'style_guide = "\xff"\n')
+
+    result = run_gate(*mode, str(project))
+
+    assert result.returncode == status
+    assert "cpp-conventions.toml" in result.stderr
+    assert "can't decode byte 0xff" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
 def test_byte_identical_shipped_copy_is_reported_shipped(tmp_path: Path) -> None:
     formatted = copy_fixture("shipped-copy", tmp_path)
     _ = shutil.copyfile(EXAMPLE_CLANG_FORMAT, formatted / ".clang-format")

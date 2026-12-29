@@ -87,7 +87,7 @@ def load_config(root: Path) -> ShellConfig:
             try:
                 with candidate.open("rb") as handle:
                     data: object = tomllib.load(handle)
-            except tomllib.TOMLDecodeError as error:
+            except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
                 raise ValueError(f"invalid {candidate}: {error}") from error
             config = parse_config(table(data, field=_CONFIG_NAME))
             _validate_strict_overrides(root_resolved, config)

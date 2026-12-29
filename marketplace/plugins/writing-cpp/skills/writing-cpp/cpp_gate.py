@@ -28,7 +28,7 @@ import gate_discovery as gd
 from cpp_checks import run_checks, run_post_lint_checks
 from cpp_database_search import find_database
 from cpp_files import HEADER_SUFFIXES, SOURCE_SUFFIXES, is_cpp_header
-from cpp_project import GateError
+from cpp_project import EncodingError, GateError
 from cpp_report import build_report
 from cpp_resolve import Resolved, render, resolve
 from cpp_run_tools import gate_tool_problem, relative_name, require, say
@@ -132,6 +132,9 @@ def main(argv: Sequence[str]) -> int:
             return full_gate(report, resolved)
         print(render(report, resolved))
         return 0
+    except EncodingError as error:
+        print(f"resolve_gate.sh: {error}", file=sys.stderr)
+        return 1
     except (GateError, gd.ExplicitError) as error:
         print(f"resolve_gate.sh: {error}", file=sys.stderr)
         return 2
