@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from conftest import PLUGIN_DIR
-from posix_gate import SHELLCHECK_OPTIONAL
+from posix_static import SHELLCHECK_OPTIONAL
 
 GATE = PLUGIN_DIR / "skills/writing-posix-shell/resolve_gate.sh"
 TOOLS = Path(__file__).resolve().parents[4] / ".superpowers/shell-tools/bin"

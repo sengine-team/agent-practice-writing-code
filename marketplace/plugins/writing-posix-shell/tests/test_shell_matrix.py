@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 from conftest import PLUGIN_DIR
-from posix_gate import ShellTarget, resolve_shells
-from shell_support import ShellConfig
+from posix_targets import ShellTarget, resolve_shells
+from shell_config import ShellConfig
 from test_resolve_gate import GOOD, fake_env, invoke, project, real_env, records
 
 

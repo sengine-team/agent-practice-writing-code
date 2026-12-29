@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING
 import pytest
 from posix_hook_support import event, fake_gate, setup_repo
 from posix_hook_support import invoke as hook_invoke
-from shell_support import ShellConfig, classify_file, discover_files
+from shell_config import ShellConfig
+from shell_support import classify_file, discover_files
 from test_resolve_gate import GOOD, TOOLS, fake_env, invoke, project, records
 
 if TYPE_CHECKING:

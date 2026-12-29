@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from bash_gate import strict_policy
-from shell_support import ShellConfig, StrictOverride
+from bash_static import strict_policy
+from shell_config import ShellConfig, StrictOverride
 
 if TYPE_CHECKING:
     from pathlib import Path

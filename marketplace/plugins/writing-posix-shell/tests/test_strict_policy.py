@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from posix_gate import strict_policy
-from shell_support import ShellConfig, StrictOverride
+from posix_static import strict_policy
+from shell_config import ShellConfig, StrictOverride
 from test_resolve_gate import GOOD, invoke, project, real_env
 
 if TYPE_CHECKING:

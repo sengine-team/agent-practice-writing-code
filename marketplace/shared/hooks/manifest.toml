@@ -458,11 +458,53 @@ writing-bash = "skills/writing-bash/shell_support.py"
 writing-posix-shell = "skills/writing-posix-shell/shell_support.py"
 
 [[files]]
+template = "shell_values.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_values.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_values.py"
+
+[[files]]
+template = "shell_config.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_config.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_config.py"
+
+[[files]]
+template = "shell_evidence.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_evidence.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_evidence.py"
+
+[[files]]
+template = "shell_headers.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_headers.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_headers.py"
+
+[[files]]
+template = "shell_library.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_library.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_library.py"
+
+[[files]]
 template = "shell_gate_common.py.tmpl"
 mode = 0o644
 [files.outputs]
 writing-bash = "skills/writing-bash/shell_gate_common.py"
 writing-posix-shell = "skills/writing-posix-shell/shell_gate_common.py"
+
+[[files]]
+template = "shell_gate_cli.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-bash = "skills/writing-bash/shell_gate_cli.py"
+writing-posix-shell = "skills/writing-posix-shell/shell_gate_cli.py"
 
 [[files]]
 template = "shell_hooks.py.tmpl"

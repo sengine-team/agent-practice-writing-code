@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 from conftest import PLUGIN_DIR
 from posix_ast_rules import check_ast
-from posix_gate import SHELLCHECK_OPTIONAL
+from posix_static import SHELLCHECK_OPTIONAL
 from test_corpus import CORPUS, controlled_environment
 from test_resolve_gate import invoke, project, real_env
 

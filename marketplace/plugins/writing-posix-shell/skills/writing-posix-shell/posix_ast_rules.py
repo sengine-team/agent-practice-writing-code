@@ -7,41 +7,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from posix_ast_calls import (
+from posix_ast_calls import check_call_rules
+from posix_ast_globs import check_unmatched_glob
+from posix_ast_nodes import (
     AstFinding,
     WalkContext,
-    check_call_rules,
     is_dict,
     is_list,
-    node_line,
-    node_uses_param,
-    stmt_pure_assigns,
-    word_literal,
 )
+from posix_ast_status import check_and_or, check_if_negated
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 __all__ = ["AstFinding", "check_ast"]
-
-_FILE_TEST_OPS = frozenset(
-    {"-e", "-f", "-d", "-L", "-h", "-r", "-w", "-x", "-s", "-p", "-c", "-b", "-S"}
-)
-_GLOB_CHARS = frozenset({"*", "?", "["})
-
-
-def _word_has_glob(word: object) -> bool:
-    if not is_dict(word):
-        return False
-    parts = word.get("Parts")
-    if not is_list(parts):
-        return False
-    for part in parts:
-        if is_dict(part) and part.get("Type") == "Lit":
-            val = part.get("Value")
-            if isinstance(val, str) and any(ch in _GLOB_CHARS for ch in val):
-                return True
-    return False
 
 
 def _collect_functions(tree: object, funcs: dict[str, dict[str, object]]) -> None:
@@ -59,102 +38,6 @@ def _collect_functions(tree: object, funcs: dict[str, dict[str, object]]) -> Non
                 funcs[func_name] = tree
     for child in tree.values():
         _collect_functions(child, funcs)
-
-
-def _call_is_file_guard(node: dict[str, object], var: str) -> bool:
-    args = node.get("Args")
-    if not is_list(args) or not args or word_literal(args[0]) not in {"[", "test"}:
-        return False
-    has_op = any(word_literal(arg) in _FILE_TEST_OPS for arg in args[1:])
-    return has_op and any(node_uses_param(arg, var) for arg in args[1:])
-
-
-def _stmt_guards_var(node: object, var: str) -> bool:
-    if is_list(node):
-        return any(_stmt_guards_var(item, var) for item in node)
-    if not is_dict(node):
-        return False
-    kind = node.get("Type")
-    if kind == "CaseClause":
-        return node_uses_param(node.get("Word"), var)
-    if kind == "CallExpr":
-        return _call_is_file_guard(node, var)
-    if kind == "BinaryCmd":
-        return _stmt_guards_var(node.get("X"), var) or _stmt_guards_var(
-            node.get("Y"), var
-        )
-    target = node.get("Cond") if kind == "IfClause" else node.get("Cmd")
-    return _stmt_guards_var(target, var)
-
-
-def _check_unmatched_glob(clause: dict[str, object]) -> AstFinding | None:
-    loop = clause.get("Loop")
-    if not is_dict(loop) or loop.get("Type") != "WordIter":
-        return None
-    items = loop.get("Items")
-    if not is_list(items) or not any(_word_has_glob(item) for item in items):
-        return None
-    name_node = loop.get("Name")
-    var = name_node.get("Value") if is_dict(name_node) else None
-    if not isinstance(var, str):
-        return None
-    body = clause.get("Do")
-    if is_list(body) and body and _stmt_guards_var(body[0], var):
-        return None
-    return AstFinding(
-        "PSH002",
-        node_line(clause),
-        f'unmatched glob in \'for {var}\' loop; guard with \'[ -e "${var}" ] || [ -L "${var}" ] || continue\'',
-    )
-
-
-def _has_cmd_subst(node: object) -> bool:
-    if is_list(node):
-        return any(_has_cmd_subst(item) for item in node)
-    if not is_dict(node):
-        return False
-    return node.get("Type") == "CmdSubst" or any(
-        _has_cmd_subst(child) for child in node.values()
-    )
-
-
-def _is_pure_assignment(stmt: object) -> bool:
-    assigns = stmt_pure_assigns(stmt)
-    return assigns is not None and not _has_cmd_subst(assigns)
-
-
-def _check_if_negated(clause: dict[str, object]) -> AstFinding | None:
-    cond = clause.get("Cond")
-    if not is_list(cond) or not cond:
-        return None
-    last_cond = cond[-1]
-    if not is_dict(last_cond) or last_cond.get("Negated") is not True:
-        return None
-    then_stmts = clause.get("Then")
-    if not is_list(then_stmts):
-        return None
-    for stmt in then_stmts:
-        if is_dict(stmt) and node_uses_param(stmt, "?", stop_scopes=True):
-            return AstFinding(
-                "PSH008",
-                node_line(stmt),
-                "'if ! ...' resets '$?' to 0 in its then-branch; use 'if cmd; then :; else status=$?; ...; fi'",
-            )
-        if not _is_pure_assignment(stmt):
-            break
-    return None
-
-
-def _is_noop_call(stmt: object) -> bool:
-    if not is_dict(stmt):
-        return False
-    cmd = stmt.get("Cmd")
-    if not is_dict(cmd) or cmd.get("Type") != "CallExpr":
-        return False
-    if is_list(cmd.get("Assigns")) and cmd["Assigns"]:
-        return False
-    args = cmd.get("Args")
-    return is_list(args) and len(args) == 1 and word_literal(args[0]) in {"true", ":"}
 
 
 def _walk_substs(node: object, ctx: WalkContext, findings: list[AstFinding]) -> None:
@@ -203,7 +86,7 @@ def _walk_call(
 def _walk_if(
     clause: dict[str, object], ctx: WalkContext, findings: list[AstFinding]
 ) -> None:
-    neg_finding = _check_if_negated(clause)
+    neg_finding = check_if_negated(clause)
     if neg_finding is not None:
         findings.append(neg_finding)
     _walk_stmt_list(clause.get("Cond"), ctx, findings, last_checked=True)
@@ -216,35 +99,14 @@ def _walk_if(
 def _walk_binary(
     cmd: dict[str, object], ctx: WalkContext, findings: list[AstFinding]
 ) -> None:
-    op = cmd.get("Op")
-    left = cmd.get("X")
-    right = cmd.get("Y")
-    if op == "||" and _is_noop_call(right):
-        findings.append(
-            AstFinding(
-                "PSH005",
-                node_line(cmd),
-                "blanket '|| true'/'|| :' masks failures; handle expected status explicitly",
-            )
-        )
-    if (
-        op == "&&"
-        and is_dict(left)
-        and left.get("Negated") is True
-        and is_dict(right)
-        and node_uses_param(right, "?", stop_scopes=True)
-    ):
-        findings.append(
-            AstFinding(
-                "PSH008",
-                node_line(right),
-                "'! cmd && ...' resets '$?' to 0; capture '$?' in an else-branch instead",
-            )
-        )
+    findings.extend(check_and_or(cmd))
+    left, right = cmd.get("X"), cmd.get("Y")
     if is_dict(left):
         _walk_stmt(
             left,
-            WalkContext(ctx.funcs, in_func=ctx.in_func, checked=op in {"&&", "||"}),
+            WalkContext(
+                ctx.funcs, in_func=ctx.in_func, checked=cmd.get("Op") in {"&&", "||"}
+            ),
             findings,
         )
     if is_dict(right):
@@ -261,7 +123,7 @@ def _walk_while(
 def _walk_for(
     cmd: dict[str, object], ctx: WalkContext, findings: list[AstFinding]
 ) -> None:
-    glob_finding = _check_unmatched_glob(cmd)
+    glob_finding = check_unmatched_glob(cmd)
     if glob_finding is not None:
         findings.append(glob_finding)
     _walk_substs(cmd.get("Loop"), ctx, findings)

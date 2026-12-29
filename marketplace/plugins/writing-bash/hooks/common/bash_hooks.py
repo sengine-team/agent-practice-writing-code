@@ -10,10 +10,13 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from file_predicate import accepts_file, classify, config_root, owns_dialect
+
+if TYPE_CHECKING:
+    from shell_support import Classification
 
 _HERE = Path(__file__).resolve().parent
 _PLUGIN = _HERE.parents[1]
@@ -42,9 +45,7 @@ def _repo() -> Path:
 def _ledger(
     operation: str, root: Path, payload: str
 ) -> subprocess.CompletedProcess[str]:
-    helper = os.environ.get(
-        "WRITING_BASH_TOUCH_LEDGER", str(_HERE / "bash_touch_ledger.py")
-    )
+    helper = os.environ.get("WRITING_BASH_TOUCH_LEDGER", str(_HERE / "bash_touch_ledger.py"))
     return _run([sys.executable, "-I", helper, operation, str(root)], root, payload)
 
 
@@ -96,75 +97,99 @@ def _unusable_reason(root: Path, path: Path) -> str | None:
     return None if _enabled(root) else _NOT_OPTED_IN
 
 
+def _edit_event(event: object) -> tuple[Path, str] | None:
+    """Return the edited path and the event the ledger stores for it."""
+    match event:
+        case {"tool_input": {"file_path": str(value)}} if value and "\0" not in value:
+            path = Path(os.path.normpath(Path.cwd() / value))
+            # Ledger identity must use the same absolute lexical path as checks.
+            normalized = cast("dict[str, object]", event).copy()
+            normalized["tool_input"] = {"file_path": str(path)}
+            return path, json.dumps(normalized)
+        case _:
+            return None
+
+
+def _stop_path(root: Path, payload: str) -> Path | None:
+    """Return the file edited in this session, once, when it may be checked."""
+    touch = _ledger("consume", root, payload)
+    if touch.returncode:
+        _debug("skip: no edit record to consume for this session")
+        return None
+    if not _enabled(root):
+        _debug(_NOT_OPTED_IN)
+        return None
+    path = Path(touch.stdout.removesuffix("\n"))
+    if not accepts_file(root, path):
+        _debug(f"skip: {path} is not a file this plugin owns")
+        return None
+    return path
+
+
+def _edited_path(root: Path, event: object) -> Path | None:
+    """Return the edited file when it may be checked, and record the edit."""
+    edit = _edit_event(event)
+    if edit is None:
+        _debug("skip: no file_path in hook input")
+        return None
+    path, payload = edit
+    if not _inside(root, path):
+        _debug(f"skip: path outside project ({path})")
+        return None
+    reason = _unusable_reason(root, path)
+    if reason:
+        # Invalidate a matching stale touch even when the marker was removed.
+        _debug(reason)
+        _ledger("forget", root, payload)
+        return None
+    classified = classify(root, path)
+    if owns_dialect(classified.dialect):
+        _ledger("record", root, payload)
+        return path
+    _debug(
+        f"skip: {path} is not owned by writing-bash "
+        f"(dialect {classified.dialect}: {classified.reason})"
+    )
+    _ledger("forget", root, payload)
+    _advise_routing(path, classified)
+    return None
+
+
+def _advise_routing(path: Path, classified: Classification) -> None:
+    """Ask for a dialect declaration when a shell file does not state its own."""
+    shell_file = (
+        path.suffix in {".sh", ".bash", ".bats"}
+        or classified.reason != "no static shell evidence"
+    )
+    if classified.dialect == "unknown" and shell_file:
+        _advisory(
+            "routing",
+            f"{str(path)!r}: {classified.reason}; declare the dialect in shell-conventions.toml.",
+        )
+
+
+def _run_gate(root: Path, path: Path, kind: str) -> None:
+    resolver = os.environ.get(
+        "WRITING_BASH_GATE_RESOLVER",
+        str(_PLUGIN / "skills/writing-bash/resolve_gate.sh"),
+    )
+    result = _run(
+        ["bash", resolver, "--run", str(config_root(root, path)), str(path)], root
+    )
+    _debug(f"ran: static gate exited {result.returncode}")
+    if result.returncode:
+        _advisory(kind, result.stdout + result.stderr)
+
+
 def main() -> int:
     try:
         payload = sys.stdin.read()
         event: object = json.loads(payload)
         root = _repo()
-        mode = sys.argv[1]
-        if mode == "stop":
-            touch = _ledger("consume", root, payload)
-            if touch.returncode:
-                _debug("skip: no edit record to consume for this session")
-                return 0
-            if not _enabled(root):
-                _debug(_NOT_OPTED_IN)
-                return 0
-            path = Path(touch.stdout.removesuffix("\n"))
-            if not accepts_file(root, path):
-                _debug(f"skip: {path} is not a file this plugin owns")
-                return 0
-        else:
-            match event:
-                case {"tool_input": {"file_path": str(value)}} if (
-                    value and "\0" not in value
-                ):
-                    path = Path(os.path.normpath(Path.cwd() / value))
-                    # Ledger identity must use the same absolute lexical path as checks.
-                    normalized = cast("dict[str, object]", event).copy()
-                    normalized["tool_input"] = {"file_path": str(path)}
-                    payload = json.dumps(normalized)
-                case _:
-                    _debug("skip: no file_path in hook input")
-                    return 0
-            if not _inside(root, path):
-                _debug(f"skip: path outside project ({path})")
-                return 0
-            # Invalidate a matching stale touch even when the marker was removed.
-            reason = _unusable_reason(root, path)
-            if reason:
-                _debug(reason)
-                _ledger("forget", root, payload)
-                return 0
-            classified = classify(root, path)
-            if not owns_dialect(classified.dialect):
-                _debug(
-                    f"skip: {path} is not owned by writing-bash "
-                    f"(dialect {classified.dialect}: {classified.reason})"
-                )
-                _ledger("forget", root, payload)
-                if classified.dialect == "unknown" and (
-                    path.suffix in {".sh", ".bash", ".bats"}
-                    or classified.reason != "no static shell evidence"
-                ):
-                    _advisory(
-                        "routing",
-                        f"{str(path)!r}: {classified.reason}; declare the dialect in shell-conventions.toml.",
-                    )
-                return 0
-            _ledger("record", root, payload)
-        resolver = os.environ.get(
-            "WRITING_BASH_GATE_RESOLVER",
-            str(_PLUGIN / "skills/writing-bash/resolve_gate.sh"),
-        )
-        result = _run(
-            ["bash", resolver, "--run", str(config_root(root, path)), str(path)], root
-        )
-        _debug(f"ran: static gate exited {result.returncode}")
-        if result.returncode:
-            _advisory(
-                "Stop" if mode == "stop" else "static", result.stdout + result.stderr
-            )
+        stop = sys.argv[1] == "stop"
+        path = _stop_path(root, payload) if stop else _edited_path(root, event)
+        if path is not None:
+            _run_gate(root, path, "Stop" if stop else "static")
     except (
         ImportError,
         OSError,
@@ -174,7 +199,6 @@ def main() -> int:
     ) as error:
         # Hooks are advisory; deterministic completion requires the project gate.
         _debug(f"skip: hook error {error!r}")
-        return 0
     return 0
 
 
