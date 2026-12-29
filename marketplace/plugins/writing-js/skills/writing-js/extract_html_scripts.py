@@ -39,8 +39,7 @@ class _ScriptParser(HTMLParser):
         self._in_script = True
         self._start_line = self.getpos()[0]
         self._chunks = []
-        src = attr_map.get("src")
-        self._src = src if src else None
+        self._src = attr_map.get("src") or None
 
     @override
     def handle_endtag(self, tag: str) -> None:
