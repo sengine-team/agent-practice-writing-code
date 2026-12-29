@@ -1,6 +1,8 @@
 {
   "graph_rule": 1,
+  "identity_origin": "8eda30a54240e8af9a43acce4013079d3197de70",
   "sections": {
+    "adr-trace": {},
     "arch-api-break": {},
     "arch-dead-code": {},
     "arch-dead-shim": {},
@@ -11,66 +13,68 @@
     "arch-single-impl": {},
     "arch-unused-dependency": {},
     "arch-version-pair": {},
-    "boundary-edges": {},
-    "boundary-edges-full": {},
-    "clones": {
-      "marketplace/plugins/writing-bash/hooks/common/has_bash_config.sh <> marketplace/plugins/writing-posix-shell/hooks/common/has_posix_shell_config.sh": {
-        "value": 17
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py": {
-        "value": 50
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/resolve_gate.sh <> marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/resolve_gate.sh": {
-        "value": 17
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh <> marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh": {
-        "value": 16
+    "boundary-edges": {
+      "writing-python-skills->shared-gate": {
+        "value": 1
       }
     },
+    "boundary-edges-full": {},
+    "clones": {},
+    "deprecated-callers": {},
     "edges": {},
     "exceptions": {},
-    "fork-or-upstream": {},
-    "functions": {
-      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
-        "value": 18
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::run_static": {
-        "value": 21
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
+    "folder-sprawl": {
+      "dir:docs/diagrams": {
         "value": 29
       },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
-        "value": 16
+      "dir:marketplace/plugins/writing-bash/skills/writing-bash": {
+        "value": 32
       },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_parse_config": {
-        "value": 22
+      "dir:marketplace/plugins/writing-cpp/skills/writing-cpp": {
+        "value": 46
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_tidy": {
-        "value": 24
+      "dir:marketplace/plugins/writing-cpp/tests": {
+        "value": 31
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::full_gate": {
-        "value": 16
+      "dir:marketplace/plugins/writing-cpp/tests/fixtures/corpus": {
+        "value": 53
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::resolve": {
-        "value": 18
+      "dir:marketplace/plugins/writing-posix-shell/skills/writing-posix-shell": {
+        "value": 37
       },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
-        "value": 22
+      "dir:marketplace/plugins/writing-python/skills/writing-python": {
+        "value": 33
       },
-      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::run_static": {
-        "value": 17
+      "dir:marketplace/plugins/writing-python/tests": {
+        "value": 32
       },
-      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::_prune": {
-        "value": 21
+      "dir:marketplace/plugins/writing-rust/skills/writing-rust": {
+        "value": 27
       },
-      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
-        "value": 22
+      "dir:marketplace/plugins/writing-typescript/skills/writing-typescript": {
+        "value": 28
+      },
+      "dir:marketplace/plugins/writing-typescript/tests": {
+        "value": 40
+      },
+      "dir:marketplace/shared/hooks": {
+        "value": 46
       }
     },
+    "fork-or-upstream": {},
+    "functions": {},
     "module-capability": {},
     "module-cluster": {
+      "scripts-build-steps::clusters": {
+        "value": 1
+      },
       "scripts-build::clusters": {
+        "value": 0
+      },
+      "scripts-host-install::clusters": {
+        "value": 1
+      },
+      "scripts-install::clusters": {
         "value": 0
       },
       "scripts-render::clusters": {
@@ -79,13 +83,40 @@
       "scripts-validate::clusters": {
         "value": 1
       },
+      "shared-gate-runners::clusters": {
+        "value": 0
+      },
       "shared-gate::clusters": {
         "value": 0
       },
       "shared-hooks::clusters": {
         "value": 0
       },
+      "shared-ledger::clusters": {
+        "value": 0
+      },
+      "shared-shell-gate::clusters": {
+        "value": 0
+      },
       "shared-shell::clusters": {
+        "value": 0
+      },
+      "tests-scripts::clusters": {
+        "value": 0
+      },
+      "tests-writing-css::clusters": {
+        "value": 0
+      },
+      "tests-writing-html::clusters": {
+        "value": 0
+      },
+      "tests-writing-js::clusters": {
+        "value": 0
+      },
+      "tests-writing-typescript::clusters": {
+        "value": 0
+      },
+      "writing-bash-ast::clusters": {
         "value": 0
       },
       "writing-bash-hooks::clusters": {
@@ -97,13 +128,61 @@
       "writing-cpp-hooks::clusters": {
         "value": 0
       },
+      "writing-cpp-project::clusters": {
+        "value": 0
+      },
       "writing-cpp-skills::clusters": {
+        "value": 0
+      },
+      "writing-cpp-tools::clusters": {
+        "value": 0
+      },
+      "writing-css-check::clusters": {
+        "value": 0
+      },
+      "writing-css-hooks::clusters": {
+        "value": 0
+      },
+      "writing-css-host-hooks::clusters": {
+        "value": 0
+      },
+      "writing-css-skills::clusters": {
+        "value": 0
+      },
+      "writing-html-checks::clusters": {
+        "value": 0
+      },
+      "writing-html-hooks::clusters": {
+        "value": 0
+      },
+      "writing-html-markup::clusters": {
+        "value": 0
+      },
+      "writing-html-profile::clusters": {
+        "value": 0
+      },
+      "writing-html-skills::clusters": {
+        "value": 0
+      },
+      "writing-js-checks::clusters": {
+        "value": 0
+      },
+      "writing-js-hooks::clusters": {
+        "value": 0
+      },
+      "writing-js-skills::clusters": {
+        "value": 0
+      },
+      "writing-posix-shell-ast::clusters": {
         "value": 0
       },
       "writing-posix-shell-hooks::clusters": {
         "value": 0
       },
       "writing-posix-shell-skills::clusters": {
+        "value": 0
+      },
+      "writing-python-ast-check::clusters": {
         "value": 0
       },
       "writing-python-hooks::clusters": {
@@ -125,178 +204,51 @@
         "value": 0
       }
     },
+    "module-cohesion": {
+      "scripts-host-install": {
+        "value": 2
+      },
+      "shared-gate": {
+        "value": 3
+      }
+    },
     "module-consumer": {},
+    "module-cycles": {},
+    "module-fan-in": {},
+    "module-fan-out": {},
     "module-prefixes": {},
+    "module-shallow": {},
     "module-surface": {
       "scripts-validate::export": {
         "value": 8
       },
       "shared-gate::export": {
         "value": 36
-      }
-    },
-    "reimplementation": {
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_model.py::_same_bytes#file-hash": {
-        "value": 1
       },
-      "scripts/build_marketplace.py::_content_token#file-hash": {
-        "value": 1
+      "writing-posix-shell-ast::export": {
+        "value": 2
       }
     },
+    "module-weight": {},
+    "private-access": {},
+    "reimplementation": {},
+    "schema-coexistence": {},
+    "shim-without-deprecation": {},
     "smell-async": {},
     "smell-changelog-comment": {},
-    "smell-cognitive-complexity": {
-      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::_full": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::run_static": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_set_options": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_without_header_comment": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_parse_config": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_validate_config_relationships": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::classify_file": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/tests/test_corpus.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::_tidy": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::full_gate": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::resolve": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::run_checks": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/tests/cpp_doc_markers.py::<module>": {
-        "value": 2
-      },
-      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::run_static": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-posix-shell/tests/test_corpus.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-posix-shell/tests/test_sibling_isolation.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::_prune": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::ci_candidates": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::doc_candidates": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/justfile_recipes.py::_usable_from_text": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-typescript/tests/doc_examples.py::<module>": {
-        "value": 3
-      },
-      "marketplace/plugins/writing-typescript/tests/doc_markers.py::<module>": {
-        "value": 4
-      },
-      "marketplace/plugins/writing-typescript/tests/run_behavior_evals.py::<module>": {
-        "value": 5
-      },
-      "marketplace/plugins/writing-typescript/tests/test_baselines.py::<module>": {
-        "value": 1
-      }
-    },
+    "smell-cognitive-complexity": {},
     "smell-cognitive-complexity-full": {},
     "smell-commented-out-code": {},
     "smell-commented-out-code-full": {},
     "smell-complex-boolean": {},
     "smell-deep-nesting": {},
     "smell-doc-signature-mismatch": {},
-    "smell-file-complexity": {
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-cpp/skills/writing-cpp/cpp_gate.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-posix-shell/skills/writing-posix-shell/posix_gate.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/python_touch_ledger.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/skills/writing-python/gate_discovery.py::<module>": {
-        "value": 1
-      },
-      "scripts/build_marketplace.py::<module>": {
-        "value": 1
-      }
-    },
-    "smell-furb": {
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_relative_path": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/tests/conftest.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/tests/test_sample.py::<module>": {
-        "value": 4
-      },
-      "marketplace/plugins/writing-python/tests/test_skill.py::<module>": {
-        "value": 23
-      },
-      "marketplace/plugins/writing-rust/tests/test_skill.py::<module>": {
-        "value": 2
-      },
-      "marketplace/plugins/writing-typescript/tests/doc_markers.py::<module>": {
-        "value": 3
-      }
-    },
+    "smell-file-complexity": {},
+    "smell-furb": {},
     "smell-hedging-comment": {},
     "smell-narrating-comment": {},
     "smell-numbered-name": {},
-    "smell-or-true": {
-      "marketplace/plugins/writing-python/skills/writing-python/resolve_gate.sh::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::<module>": {
-        "value": 5
-      },
-      "marketplace/plugins/writing-rust/skills/writing-rust/resolve_gate.sh::_has_lints_clippy_table": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-typescript/skills/writing-typescript/resolve_gate.sh::<module>": {
-        "value": 7
-      }
-    },
+    "smell-or-true": {},
     "smell-perf": {},
     "smell-placeholder": {},
     "smell-skipped-test": {},
@@ -307,57 +259,61 @@
       }
     },
     "smell-swallowed-exception-full": {},
-    "smell-test-without-assertion": {
-      "marketplace/plugins/writing-python/tests/test_doc_examples.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-typescript/tests/test_react_skill.py::<module>": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-typescript/tests/test_tooling_references.py::<module>": {
-        "value": 1
-      }
-    },
+    "smell-test-without-assertion": {},
     "smell-todo-without-owner": {},
-    "smell-too-many-parameters": {
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::format_file": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
-        "value": 1
-      },
-      "scripts/build_marketplace.py::build_marketplace": {
-        "value": 1
-      },
-      "scripts/components.py::_reject_command_outside_repo": {
-        "value": 1
-      }
-    },
-    "smell-too-many-returns": {
-      "marketplace/plugins/writing-bash/hooks/common/bash_hooks.py::main": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/bash_gate.py::_full": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::_option_call_policy": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_gate_common.py::header_policy": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::_static_classification": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-bash/skills/writing-bash/shell_support.py::classify_file": {
-        "value": 1
-      },
-      "marketplace/plugins/writing-python/hooks/common/coarse_typecheck.sh::<module>": {
-        "value": 1
-      }
-    },
+    "smell-too-many-parameters": {},
+    "smell-too-many-returns": {},
     "smell-vague-name": {},
-    "vendor-or-clean-room": {}
+    "toctou": {},
+    "vendor-or-clean-room": {},
+    "write-capability": {
+      "scripts-build-steps::fs": {
+        "value": 18
+      },
+      "scripts-build::fs": {
+        "value": 5
+      },
+      "scripts-host-install::fs": {
+        "value": 13
+      },
+      "scripts-install::fs": {
+        "value": 5
+      },
+      "scripts-render::fs": {
+        "value": 1
+      },
+      "shared-hooks::env": {
+        "value": 11
+      },
+      "shared-hooks::fs": {
+        "value": 11
+      },
+      "shared-ledger::fs": {
+        "value": 11
+      },
+      "writing-cpp-skills::fs": {
+        "value": 11
+      },
+      "writing-css-hooks::fs": {
+        "value": 3
+      },
+      "writing-css-host-hooks::fs": {
+        "value": 4
+      },
+      "writing-html-hooks::fs": {
+        "value": 7
+      },
+      "writing-js-checks::fs": {
+        "value": 1
+      },
+      "writing-posix-shell-skills::fs": {
+        "value": 2
+      },
+      "writing-typescript-skills::fs": {
+        "value": 2
+      }
+    },
+    "write-ownership": {}
   },
   "version": 1
 }
