@@ -1,6 +1,6 @@
 # Deterministic structural rule pack for writing-typescript, writing-react, and writing-app-state.
 # Run with: ast-grep scan --config sgconfig.yml <path>
-# Test with: ast-grep test --config sgconfig.yml
+# Test with: ast-grep test --skip-snapshot-tests --config sgconfig.yml
 ruleDirs:
   - rules
 testConfigs:

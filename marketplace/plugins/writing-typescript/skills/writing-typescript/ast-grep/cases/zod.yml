@@ -18,8 +18,12 @@ valid:
     const result = await NameSchema.transform(async (v) => v.trim()).parseAsync(input);
   - |
     const result = NameSchema.transform((v) => v.trim()).parse(input);
+  - |
+    const ok = EmailSchema.refine((v) => queue(async () => v)).parse(input);
 invalid:
   - |
     const result = NameSchema.transform(async (v) => v.trim()).parse(input);
   - |
     const ok = EmailSchema.refine(async (v) => checkEmail(v)).parse(input);
+  - |
+    const ok = EmailSchema.refine(async function (v) { return checkEmail(v); }, "taken").parse(input);

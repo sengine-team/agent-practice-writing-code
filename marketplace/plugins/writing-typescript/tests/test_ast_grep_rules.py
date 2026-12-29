@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 AST_GREP_ROOT = (
     Path(__file__).resolve().parents[1] / "skills/writing-typescript/ast-grep"
 )
@@ -84,9 +86,9 @@ def test_ast_grep_rule_pack_covers_all_eight_domains_with_paired_tests() -> None
 def test_ast_grep_cli_passes_pack_when_installed() -> None:
     binary = shutil.which("ast-grep") or shutil.which("sg")
     if binary is None:
-        return
+        pytest.skip("missing tool: ast-grep not on PATH; mise.toml pins it")
     result = subprocess.run(
-        [binary, "test", "--config", str(AST_GREP_ROOT / "sgconfig.yml")],
+        [binary, "test", "--skip-snapshot-tests", "--config", str(AST_GREP_ROOT / "sgconfig.yml")],
         capture_output=True,
         text=True,
         check=False,

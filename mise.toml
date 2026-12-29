@@ -8,6 +8,8 @@
 # in mise.shell-tools.toml instead, so it never shadows the system bash here.
 
 [tools]
+# The writing-rust and writing-typescript tests run their rule packs with it.
+ast-grep = "0.51.4"
 bats = "1.14.0"
 # Node 25 and later no longer bundle corepack, so pnpm is pinned here and the
 # TypeScript tests call it directly. The test toolchains declare node in engines.
