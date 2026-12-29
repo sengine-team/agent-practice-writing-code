@@ -39,7 +39,7 @@ state_dir="${TMPDIR:-/tmp}/writing-css-$(id -u)"
 mkdir -p "$state_dir"
 chmod 700 "$state_dir"
 printf '%s\n' "$path" >> "$state_dir/${repo_key}-${session}.txt"
-findings="$(awk -f "$here/css_fast_check.awk" "$path" || true)"
+findings="$(awk -f "$here/css_fast_check.awk" "$path" || exit 0)"
 [[ -n "$findings" ]] || exit 0
 escaped="${findings//\\/\\\\}"
 escaped="${escaped//\"/\\\"}"

@@ -33,7 +33,7 @@ gate="$here/../../skills/writing-css/resolve_gate.sh"
 findings=""
 while IFS= read -r path; do
   [[ -f "$path" ]] || continue
-  out="$(bash "$gate" --run "$repo" "$path" 2>&1 || true)"
+  out="$(bash "$gate" --run "$repo" "$path" 2>&1 || exit 0)"
   if [[ -n "$out" ]]; then
     findings+="$out"$'\n'
   fi

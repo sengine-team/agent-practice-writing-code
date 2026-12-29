@@ -4,7 +4,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 plugin_root="$(cd "$here/../.." && pwd)"
 gate="$plugin_root/skills/writing-html/resolve_gate.sh"
-cat >/dev/null || true
+cat >/dev/null || printf 'writing-html hook: the event could not be read\n' >&2
 repo="$(git rev-parse --show-toplevel 2>/dev/null || printf '%s' "$PWD")"
 opt="$(bash "$here/opt_in.sh" "$repo")" || exit 0
 if [[ "$opt" != "enabled" ]]; then
@@ -15,7 +15,7 @@ out="$(bash "$gate" --run "$repo" 2>&1)" || status=$?
 if [[ "$status" -eq 0 ]]; then
 	exit 0
 fi
-python3 -I - "$out" "$status" <<'PY' || true
+python3 -I - "$out" "$status" <<'PY' || exit 0
 import json
 import sys
 

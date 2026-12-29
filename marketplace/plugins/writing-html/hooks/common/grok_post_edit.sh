@@ -33,5 +33,5 @@ PY
 )" || exit 0
 [[ -n "${mapped}" ]] || exit 0
 # Advisory hook: a failed body must not block the host.
-printf '%s' "$mapped" | bash "$here/post_edit.sh" || true
+printf '%s' "$mapped" | bash "$here/post_edit.sh" || exit 0
 exit 0
