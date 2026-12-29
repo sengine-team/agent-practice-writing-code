@@ -729,6 +729,7 @@ owns = "The steps of a marketplace build: safe targets, file copies, manifests a
 capabilities = ["subprocess"]
 consumers = ["scripts-build", "scripts-host-install", "scripts-install", "scripts-validate"]
 may_import = []
+public = ["scripts/components.py", "scripts/json_io.py", "scripts/marketplace_build/agy.py", "scripts/marketplace_build/files.py", "scripts/marketplace_build/layout.py", "scripts/marketplace_build/manifests.py", "scripts/marketplace_build/target.py"]
 layer = "library"
 
 [[module]]
@@ -776,6 +777,7 @@ owns = "Read and change the plugin and marketplace records of Claude, Codex and 
 capabilities = ["subprocess"]
 consumers = ["scripts-install"]
 may_import = ["scripts-build", "scripts-build-steps"]
+public = ["scripts/host_install/codex.py", "scripts/host_install/grok.py", "scripts/host_install/host_cli.py", "scripts/host_install/marketplaces.py", "scripts/host_install/preview.py", "scripts/host_install/records.py"]
 layer = "app"
 
 [[module]]
