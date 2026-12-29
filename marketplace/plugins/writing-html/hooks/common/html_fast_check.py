@@ -12,10 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from html_hook import run_hook
 from html_markup import check_markup
+from html_namespaces import xml_document
 from html_profile import (
     detect_profile,
     detect_root_profile,
-    xml_document,
 )
 from html_rules import Finding
 from html_settings import ProfileError

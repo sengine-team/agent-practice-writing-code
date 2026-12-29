@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from html_markup import check_markup
-from html_profile import detect_profile, xml_document
+from html_namespaces import xml_document
+from html_profile import detect_profile
 from html_rules import EPUB_PROFILE, Finding
 from html_settings import ProfileError
 from json_objects import object_dict
