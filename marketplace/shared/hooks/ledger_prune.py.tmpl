@@ -75,7 +75,7 @@ def _live_record(
         content, modified_ns = read_private(current)
         token, stored_marker, _ = parse_current(content)
     except (OSError, ValueError):
-        _discard_old(current, cutoff_ns)
+        _discard_expired(current, cutoff_ns)
         return None
     marker = _validated_marker_path(stored_marker, key, state_dirs)
     if marker is None:
@@ -86,7 +86,7 @@ def _live_record(
     return _LiveRecord(key, current, marker, modified_ns)
 
 
-def _discard_old(current: Path, cutoff_ns: int) -> None:
+def _discard_expired(current: Path, cutoff_ns: int) -> None:
     """Remove an unreadable record only once it is past its time."""
     with suppress(OSError):
         if current.lstat().st_mtime_ns < cutoff_ns:

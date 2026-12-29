@@ -40,10 +40,6 @@ from gate_cmake import (
     preset_plan,
 )
 from gate_cmake_presets import PRESET_FILES, cache_variables, preset_field, read_presets
-from gate_custom import run_custom
-from gate_declared import run_explicit
-from gate_evidence import script_candidates
-from gate_ladder import run_runners
 from gate_profiles import (
     ALIASES,
     CI_FILES,
@@ -63,6 +59,10 @@ from gate_profiles import (
 )
 from gate_runners import NATIVE_RUNNERS, just_runner, make_runner, native_runners
 from gate_runners_config import mise_runner, taskfile_runner
+from gate_search.custom import run_custom
+from gate_search.declared import run_explicit
+from gate_search.evidence import script_candidates
+from gate_search.ladder import run_runners
 
 # Every name below was public in the single-file resolver. Callers and tests reach them
 # through this module, so they stay importable from here.

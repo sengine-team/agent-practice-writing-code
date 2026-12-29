@@ -1,6 +1,6 @@
 """The runner ladder: Makefile, justfile, mise, Taskfile, then the language's own runner.
 
-Imported by gate_discovery.py from the same folder; it never runs a project command.
+Imported by gate_discovery.py; it never runs a project command.
 """
 
 from __future__ import annotations
@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gate_cmake import CMAKE_GENERATED, cmake_generated, preset_candidates
-from gate_evidence import ci_candidates, doc_candidates
 from gate_notes import bare_format_note, partial_note, skip_note
 from gate_profiles import (
     CONVENTIONS,
@@ -21,6 +20,7 @@ from gate_profiles import (
 )
 from gate_runners import just_runner, make_runner, native_runners
 from gate_runners_config import mise_runner, taskfile_runner
+from gate_search.evidence import ci_candidates, doc_candidates
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -30,10 +30,13 @@ class _Ladder:
     """One walk down the runner ladder, collecting notes and the runners passed over."""
 
     def __init__(self, root: Path, lang: str, result: Result) -> None:
-        self.root, self.lang, self.result = root, lang, result
-        self.notes = result.notes = result.notes if result.notes is not None else []
+        self.root: Path = root
+        self.lang: str = lang
+        self.result: Result = result
+        self.notes: list[str] = result.notes if result.notes is not None else []
+        result.notes = self.notes
         self.passed_over: list[Runner] = []
-        self.shell = lang in {"bash", "posix"}
+        self.shell: bool = lang in {"bash", "posix"}
 
     def usable(self, runner: Runner | None) -> Runner | None:
         # A recognized shell gate remains authoritative even without its runner.

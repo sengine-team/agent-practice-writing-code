@@ -53,6 +53,10 @@
 # so no forbidden_lint_groups diagnostic, and a source attribute is invisible to the TOML parse.
 set -euo pipefail
 
+# Builtins only: --run mode tests strip external tools such as dirname from PATH.
+script_path="${BASH_SOURCE[0]}"
+case "$script_path" in */*) script_dir="$(cd "${script_path%/*}" && pwd)" ;; *) script_dir="$(pwd)" ;; esac
+
 mode="print"
 if [ "${1:-}" = "--run" ]; then
   mode="run"
@@ -265,85 +269,15 @@ _source_group_status() {
     return 0
   fi
   # Process substitution, not a pipe: pipefail would report cargo's meaningless exit status.
-  python3 -c "$(_source_probe_py)" < <(cargo clippy --manifest-path "$dir/Cargo.toml" \
+  python3 -I "$script_dir/source_probe.py" < <(cargo clippy --manifest-path "$dir/Cargo.toml" \
     --all-targets --all-features --message-format=json -- -F clippy::pedantic -F warnings \
     2>/dev/null)
-}
-
-_source_probe_py() {
-  cat <<'PY'
-import json
-import sys
-
-# The exact `level(lint)` heads that mean "the whole pedantic group was allowed away".
-# `warnings` is listed because it is the strictly broader hammer: it silences pedantic together
-# with every other warn-level lint, so treating it as anything but the same violation would
-# leave a one-word bypass of this check sitting in plain sight.
-BLANKET = frozenset(
-    f"{level}({lint})"
-    for level in ("allow", "expect")
-    for lint in ("clippy::pedantic", "warnings")
-)
-
-found = set()
-finished = False
-
-for line in sys.stdin:
-    line = line.strip()
-    if not line.startswith("{"):
-        continue
-    try:
-        event = json.loads(line)
-    except ValueError:
-        continue
-    reason = event.get("reason")
-    if reason == "build-finished":
-        finished = True
-        continue
-    if reason != "compiler-message":
-        continue
-    message = event.get("message")
-    if not isinstance(message, dict):
-        continue
-    code = message.get("code")
-    if not isinstance(code, dict) or code.get("code") != "forbidden_lint_groups":
-        continue
-    text = message.get("message")
-    if not isinstance(text, str):
-        continue
-    # "allow(clippy::pedantic) incompatible with previous forbid" -> "allow(clippy::pedantic)".
-    head = text.split(" ", 1)[0]
-    if head not in BLANKET:
-        continue
-    where = "<unknown>"
-    spans = message.get("spans")
-    if isinstance(spans, list):
-        for span in spans:
-            if isinstance(span, dict) and span.get("is_primary"):
-                where = "{}:{}:{}".format(
-                    span.get("file_name"), span.get("line_start"), span.get("column_start")
-                )
-                break
-    found.add(f"  {where}  {head}")
-
-if not finished:
-    print("probe-incomplete")
-elif found:
-    print("source-group-allowed")
-    for entry in sorted(found):
-        print(entry)
-else:
-    print("source-clean")
-PY
 }
 
 if [ "$mode" = "print" ]; then
   # gate_discovery.py (shared with writing-python and writing-typescript) walks the ladder
   # described at the top of this file and prints what it found. When it finds nothing this
   # script prints the generic cargo defaults and says so.
-  # Builtins only: --run mode tests strip external tools such as dirname from PATH.
-  script_path="${BASH_SOURCE[0]}"
-  case "$script_path" in */*) script_dir="$(cd "${script_path%/*}" && pwd)" ;; *) script_dir="$(pwd)" ;; esac
   # shellcheck source=gate_discover.sh
   source "$script_dir/gate_discover.sh"
   gate_discover "$script_dir" --lang rust --style plain --root "$(cd "$dir" && pwd)"

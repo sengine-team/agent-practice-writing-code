@@ -425,48 +425,59 @@ writing-posix-shell = "skills/writing-posix-shell/gate_explicit.py"
 
 # CMake preset reading for the C++ gate; imported by gate_discovery.py from the same folder.
 [[files]]
+template = "gate_search_init.py.tmpl"
+mode = 0o644
+[files.outputs]
+writing-python = "skills/writing-python/gate_search/__init__.py"
+writing-rust = "skills/writing-rust/gate_search/__init__.py"
+writing-cpp = "skills/writing-cpp/gate_search/__init__.py"
+writing-typescript = "skills/writing-typescript/gate_search/__init__.py"
+writing-bash = "skills/writing-bash/gate_search/__init__.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_search/__init__.py"
+
+[[files]]
 template = "gate_declared.py.tmpl"
 mode = 0o644
 [files.outputs]
-writing-python = "skills/writing-python/gate_declared.py"
-writing-rust = "skills/writing-rust/gate_declared.py"
-writing-cpp = "skills/writing-cpp/gate_declared.py"
-writing-typescript = "skills/writing-typescript/gate_declared.py"
-writing-bash = "skills/writing-bash/gate_declared.py"
-writing-posix-shell = "skills/writing-posix-shell/gate_declared.py"
+writing-python = "skills/writing-python/gate_search/declared.py"
+writing-rust = "skills/writing-rust/gate_search/declared.py"
+writing-cpp = "skills/writing-cpp/gate_search/declared.py"
+writing-typescript = "skills/writing-typescript/gate_search/declared.py"
+writing-bash = "skills/writing-bash/gate_search/declared.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_search/declared.py"
 
 [[files]]
 template = "gate_evidence.py.tmpl"
 mode = 0o644
 [files.outputs]
-writing-python = "skills/writing-python/gate_evidence.py"
-writing-rust = "skills/writing-rust/gate_evidence.py"
-writing-cpp = "skills/writing-cpp/gate_evidence.py"
-writing-typescript = "skills/writing-typescript/gate_evidence.py"
-writing-bash = "skills/writing-bash/gate_evidence.py"
-writing-posix-shell = "skills/writing-posix-shell/gate_evidence.py"
+writing-python = "skills/writing-python/gate_search/evidence.py"
+writing-rust = "skills/writing-rust/gate_search/evidence.py"
+writing-cpp = "skills/writing-cpp/gate_search/evidence.py"
+writing-typescript = "skills/writing-typescript/gate_search/evidence.py"
+writing-bash = "skills/writing-bash/gate_search/evidence.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_search/evidence.py"
 
 [[files]]
 template = "gate_custom.py.tmpl"
 mode = 0o644
 [files.outputs]
-writing-python = "skills/writing-python/gate_custom.py"
-writing-rust = "skills/writing-rust/gate_custom.py"
-writing-cpp = "skills/writing-cpp/gate_custom.py"
-writing-typescript = "skills/writing-typescript/gate_custom.py"
-writing-bash = "skills/writing-bash/gate_custom.py"
-writing-posix-shell = "skills/writing-posix-shell/gate_custom.py"
+writing-python = "skills/writing-python/gate_search/custom.py"
+writing-rust = "skills/writing-rust/gate_search/custom.py"
+writing-cpp = "skills/writing-cpp/gate_search/custom.py"
+writing-typescript = "skills/writing-typescript/gate_search/custom.py"
+writing-bash = "skills/writing-bash/gate_search/custom.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_search/custom.py"
 
 [[files]]
 template = "gate_ladder.py.tmpl"
 mode = 0o644
 [files.outputs]
-writing-python = "skills/writing-python/gate_ladder.py"
-writing-rust = "skills/writing-rust/gate_ladder.py"
-writing-cpp = "skills/writing-cpp/gate_ladder.py"
-writing-typescript = "skills/writing-typescript/gate_ladder.py"
-writing-bash = "skills/writing-bash/gate_ladder.py"
-writing-posix-shell = "skills/writing-posix-shell/gate_ladder.py"
+writing-python = "skills/writing-python/gate_search/ladder.py"
+writing-rust = "skills/writing-rust/gate_search/ladder.py"
+writing-cpp = "skills/writing-cpp/gate_search/ladder.py"
+writing-typescript = "skills/writing-typescript/gate_search/ladder.py"
+writing-bash = "skills/writing-bash/gate_search/ladder.py"
+writing-posix-shell = "skills/writing-posix-shell/gate_search/ladder.py"
 
 [[files]]
 template = "gate_cmake.py.tmpl"
