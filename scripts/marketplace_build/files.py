@@ -30,10 +30,19 @@ IGNORED_NAMES = (
 )
 
 
-def copy_tree(source: Path, dest: Path) -> None:
+def copy_tree(
+    source: Path,
+    dest: Path,
+    *,
+    ignored_files: frozenset[Path] | None = None,
+) -> None:
     if not source.is_dir():
         return
-    shutil.copytree(source, dest, ignore=_copy_ignore(source.resolve()))
+    resolved = source.resolve()
+    ignored = (
+        ignored_files if ignored_files is not None else git_ignored_files(resolved)
+    )
+    shutil.copytree(source, dest, ignore=_copy_ignore(ignored))
     # Read-only release caches preserve mode bits through copytree; staged
     # marketplace trees must stay writable for follow-on manifests and edits.
     _ensure_tree_owner_writable(dest)
@@ -71,19 +80,23 @@ def content_token(staged: Path, extra: Sequence[Path] = ()) -> str:
     return digest.hexdigest()[:16]
 
 
-def _copy_ignore(source: Path) -> Callable[[str, list[str]], set[str]]:
+def _copy_ignore(
+    ignored_files: frozenset[Path],
+) -> Callable[[str, list[str]], set[str]]:
     by_name = shutil.ignore_patterns(*IGNORED_NAMES)
-    ignored_files = _git_ignored_files(source)
 
     def ignore(directory: str, names: list[str]) -> set[str]:
         skipped = set(by_name(directory, names))
-        skipped.update(name for name in names if Path(directory, name) in ignored_files)
+        if ignored_files:
+            skipped.update(
+                name for name in names if Path(directory, name) in ignored_files
+            )
         return skipped
 
     return ignore
 
 
-def _git_ignored_files(source: Path) -> frozenset[Path]:
+def git_ignored_files(source: Path) -> frozenset[Path]:
     """Untracked files and wholly ignored directories under *source*; empty outside a git checkout."""
     result = subprocess.run(
         [
@@ -128,4 +141,6 @@ def _ensure_tree_owner_writable(root: Path) -> None:
 
 def _ensure_owner_writable(path: Path) -> None:
     if not path.is_symlink():
-        path.chmod(stat.S_IMODE(path.lstat().st_mode) | stat.S_IWUSR)
+        mode = stat.S_IMODE(path.lstat().st_mode)
+        if not (mode & stat.S_IWUSR):
+            path.chmod(mode | stat.S_IWUSR)

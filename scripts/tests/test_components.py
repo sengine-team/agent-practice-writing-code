@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 import pytest
 
-from components import load_components
+from components import load_components, run_component_tests
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -89,3 +90,63 @@ def test_malformed_registries_rejected(tmp_path: Path, body: str, message: str) 
 def test_missing_file(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_components(tmp_path / "components.toml")
+
+
+def test_run_component_tests_preserves_order_isolates_tmpdir_and_first_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # 'first' waits for 'second' via a file barrier, proving concurrency while
+    # verifying deterministic registry-order output, isolated TMPDIR, and first-error rc.
+    worker = tmp_path / "worker.py"
+    worker.write_text(
+        "\n".join(
+            [
+                "import os, pathlib, sys, time",
+                "name, rc_s, marker_s, mode = sys.argv[1:5]",
+                "marker = pathlib.Path(marker_s)",
+                "if mode == 'wait':",
+                "    deadline = time.monotonic() + 5.0",
+                "    while not marker.exists() and time.monotonic() < deadline:",
+                "        time.sleep(0.01)",
+                "    assert marker.exists(), 'workers did not run concurrently'",
+                "else:",
+                "    marker.write_text('ok')",
+                "print(f'ran:{name}:tmpdir={os.environ[\"TMPDIR\"]}')",
+                "sys.exit(int(rc_s))",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    entries = [
+        ("first", 0, "wait"),
+        ("second", 3, "signal"),
+        ("third", 7, "signal"),
+    ]
+    body = "".join(
+        f'[[plugin]]\nname = "{name}"\n'
+        f"test = {json.dumps(['python3', 'worker.py', name, str(rc), 'fast.done', mode])}\n"
+        for name, rc, mode in entries
+    )
+    registry = _registry(tmp_path, body, plugins=("first", "second", "third"))
+    rc = run_component_tests(registry, repo_root=tmp_path, max_workers=3)
+    assert rc == 3
+    lines = capsys.readouterr().out.splitlines()
+    assert [line for line in lines if line.startswith("==> ")] == [
+        "==> first",
+        "==> second",
+        "==> third",
+    ]
+    tmpdirs = [line.split("tmpdir=", 1)[1] for line in lines if "tmpdir=" in line]
+    assert len(tmpdirs) == 3
+    assert len(set(tmpdirs)) == 3
+
+
+def test_run_component_tests_rejects_invalid_max_workers(tmp_path: Path) -> None:
+    registry = _registry(
+        tmp_path,
+        '[[plugin]]\nname = "a"\ntest = ["true"]\n',
+        plugins=("a",),
+    )
+    with pytest.raises(ValueError, match="max_workers"):
+        run_component_tests(registry, repo_root=tmp_path, max_workers=0)

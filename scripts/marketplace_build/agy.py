@@ -14,11 +14,20 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def stage_agy_plugin(plugin_dir: Path, plugin_root: Path) -> None:
+def stage_agy_plugin(
+    plugin_dir: Path,
+    plugin_root: Path,
+    *,
+    ignored_files: frozenset[Path] | None = None,
+) -> None:
     """Convert a host-neutral plugin into Antigravity's standalone layout."""
     with contextlib.suppress(FileNotFoundError):
         shutil.rmtree(plugin_root / "hooks")
-    copy_tree(plugin_dir / "hooks" / "common", plugin_root / "hooks" / "common")
+    copy_tree(
+        plugin_dir / "hooks" / "common",
+        plugin_root / "hooks" / "common",
+        ignored_files=ignored_files,
+    )
     _adapt_agy_agents(plugin_root / "agents")
     _trim_agy_skills(plugin_root / "skills")
 

@@ -24,7 +24,16 @@ hook_not_owned="not an owned file"
 
 # hook_file_hash FILE: portable content hash for change detection.
 hook_file_hash() {
-  python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  local out=""
+  if command -v sha256sum >/dev/null 2>&1; then
+    out="$(sha256sum <"$1")" || return $?
+    printf '%s\n' "${out%% *}"
+  elif command -v shasum >/dev/null 2>&1; then
+    out="$(shasum -a 256 <"$1")" || return $?
+    printf '%s\n' "${out%% *}"
+  else
+    python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  fi
 }
 
 # hook_require_opt_in: stop silently unless hook_repo opted in. A tracked marker is refused.

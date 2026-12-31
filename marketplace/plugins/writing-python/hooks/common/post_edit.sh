@@ -8,7 +8,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=hook_lib.sh
 source "$here/hook_lib.sh" || exit 0
-gate="$hook_plugin_root/skills/writing-python/resolve_gate.sh"
 pin="${WRITING_PYTHON_RUFF_PIN:-0.14.0}"
 
 hook_path_owned() { [[ "$1" == *.py ]]; }
@@ -21,39 +20,39 @@ if ! bash "$here/has_ruff_config.sh" "$abs"; then
   exit 0
 fi
 
+# --- Resolve pinned ruff binary once (cached by uvx, UV_NO_CONFIG=1).
+# Eliminates per-step uvx cold starts and redundant --version probes.
+ruff_bin=""
+ruff_bin="$(UV_NO_CONFIG=1 uvx --no-config --from "ruff@${pin}" sh -c 'command -v ruff' 2>/dev/null)" || ruff_bin=""
+if [[ -z "$ruff_bin" || ! -x "$ruff_bin" ]]; then
+  # Could not resolve pin → unknown; stay silent (do not invent violations).
+  hook_debug "skip: uvx could not run ruff@${pin}"
+  exit 0
+fi
+
 # --- Style autofix (format + isort only). Mutates the single file when opt-in.
-# Same pin + isolation as --run-file. Does NOT --fix other rule families (e.g. F401).
+# Does NOT --fix other rule families (e.g. F401).
 applied=""
-ruff_ok=0
-if UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" --version >/dev/null 2>&1; then
-  ruff_ok=1
-  h0="$(hook_file_hash "$abs")"
-  if ! UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" format -- "$abs" >/dev/null 2>&1; then
-    hook_debug "ruff format failed for $abs"
-  fi
-  h1="$(hook_file_hash "$abs")"
-  if ! UV_NO_CONFIG=1 uvx --no-config --isolated "ruff@${pin}" check --fix --select I --no-cache -- "$abs" >/dev/null 2>&1; then
-    hook_debug "ruff check --fix --select I failed for $abs"
-  fi
-  h2="$(hook_file_hash "$abs")"
-  parts=()
-  [[ "$h0" != "$h1" ]] && parts+=("ruff format")
-  [[ "$h1" != "$h2" ]] && parts+=("ruff check --fix --select I (isort)")
-  if ((${#parts[@]} > 0)); then
-    applied="$(IFS='; '; echo "${parts[*]}")"
-  fi
+h0="$(hook_file_hash "$abs")"
+if ! "$ruff_bin" format --no-cache -- "$abs" >/dev/null 2>&1; then
+  hook_debug "ruff format failed for $abs"
+fi
+h1="$(hook_file_hash "$abs")"
+if ! "$ruff_bin" check --fix --select I --no-cache -- "$abs" >/dev/null 2>&1; then
+  hook_debug "ruff check --fix --select I failed for $abs"
+fi
+h2="$(hook_file_hash "$abs")"
+parts=()
+[[ "$h0" != "$h1" ]] && parts+=("ruff format")
+[[ "$h1" != "$h2" ]] && parts+=("ruff check --fix --select I (isort)")
+if ((${#parts[@]} > 0)); then
+  applied="$(IFS='; '; echo "${parts[*]}")"
 fi
 
 # --- Remaining diagnostics (read-only). Style already applied above.
 rc=0
 out=""
-if [[ "$ruff_ok" -eq 1 ]]; then
-  out="$("$gate" --run-file "$abs" 2>&1)" || rc=$?
-else
-  # Could not resolve pin → unknown; stay silent (do not invent violations).
-  hook_debug "skip: uvx could not run ruff@${pin}"
-  exit 0
-fi
+out="$("$ruff_bin" check --no-cache -- "$abs" 2>&1)" || rc=$?
 
 # Emit when we mutated style and/or there are remaining lint violations.
 if [[ -z "$applied" && "$rc" -ne 1 ]]; then

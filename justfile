@@ -165,7 +165,6 @@ test-changed base="origin/master":
             full unmapped
         fi
     done <<<"$selection"
-    for runner in "${runners[@]}"; do
-        scripts/with-build-scratch bash scripts/test_tools.bash 'just test-changed' bash "$runner"
-    done
+    scripts/with-build-scratch bash scripts/test_tools.bash 'just test-changed' \
+        bash -euo pipefail -c 'for runner in "$@"; do bash "$runner"; done' _ "${runners[@]}"
     scripts/with-build-scratch uv run --locked pytest scripts/tests -q

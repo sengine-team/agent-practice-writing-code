@@ -215,3 +215,14 @@ def test_post_edit_avoids_bash4_array_builtins() -> None:
 
     assert "mapfile" not in script
     assert "readarray" not in script
+
+
+def test_unresolvable_ruff_pin_stays_silent(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path, opt_in=True)
+    bad = repo / "bad_f401.py"
+    r = _post_edit(
+        {"tool_input": {"file_path": str(bad)}},
+        env={"WRITING_PYTHON_RUFF_PIN": "99.99.99"},
+    )
+    assert r.returncode == 0
+    assert r.stdout.strip() == ""

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
+import tempfile
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -148,35 +151,83 @@ def _require_nonempty_str(value: object, *, label: str) -> str:
     return value
 
 
-def run_component_tests(registry: Path, *, repo_root: Path | None = None) -> int:
-    """Run each component test command in registry order. Print each name once."""
+def _default_max_workers() -> int:
+    return min(4, os.cpu_count() or 1)
+
+
+def _run_one_component(component: Component, *, root: Path) -> tuple[int, str]:
+    with tempfile.TemporaryDirectory(prefix=f"{component.name}-") as tmpdir:
+        env = dict(os.environ, TMPDIR=tmpdir)
+        result = subprocess.run(
+            list(component.test_command),
+            cwd=root,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            check=False,
+        )
+        return result.returncode, result.stdout
+
+
+def run_component_tests(
+    registry: Path,
+    *,
+    repo_root: Path | None = None,
+    max_workers: int | None = None,
+) -> int:
+    """Run component test commands concurrently, printing output in registry order."""
     root = repo_root if repo_root is not None else registry.resolve().parent
+    components = load_components(registry)
+    workers = max_workers if max_workers is not None else _default_max_workers()
+    if workers < 1:
+        raise ValueError(f"max_workers must be >= 1, got {workers}")
+    effective_workers = min(workers, len(components))
     failed = 0
-    for component in load_components(registry):
-        print(f"==> {component.name}", flush=True)
-        result = subprocess.run(list(component.test_command), cwd=root, check=False)
-        if result.returncode != 0 and failed == 0:
-            failed = result.returncode
+    with ThreadPoolExecutor(max_workers=effective_workers) as pool:
+        futures = [
+            (component, pool.submit(_run_one_component, component, root=root))
+            for component in components
+        ]
+        for component, future in futures:
+            returncode, output = future.result()
+            print(f"==> {component.name}", flush=True)
+            if output:
+                _ = sys.stdout.write(output)
+                if not output.endswith("\n"):
+                    _ = sys.stdout.write("\n")
+                sys.stdout.flush()
+            if returncode != 0 and failed == 0:
+                failed = returncode
     return failed
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Load or run the component registry.")
-    parser.add_argument(
+    _ = parser.add_argument(
         "--registry",
         type=Path,
         default=Path("components.toml"),
         help="Path to components.toml (default: ./components.toml)",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--run-tests",
         action="store_true",
-        help="Run each component test command in registry order.",
+        help="Run each component test command concurrently, printing in registry order.",
+    )
+    _ = parser.add_argument(
+        "-j",
+        "--jobs",
+        type=int,
+        default=None,
+        help="Maximum concurrent component test suites (default: min(4, cpu_count)).",
     )
     args = parser.parse_args(argv)
-    registry = args.registry
+    registry: Path = args.registry
     if args.run_tests:
-        return run_component_tests(registry)
+        jobs: int | None = args.jobs
+        return run_component_tests(registry, max_workers=jobs)
     for component in load_components(registry):
         print(component.name)
     return 0

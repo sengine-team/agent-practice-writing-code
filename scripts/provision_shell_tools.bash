@@ -29,6 +29,41 @@ for dir in "$tools" "$bin"; do
 	mkdir -p -- "$dir"
 done
 
+hash_stdin() {
+	if command -v sha256sum >/dev/null 2>&1; then
+		local out
+		out=$(sha256sum)
+		printf '%s\n' "${out%% *}"
+	elif command -v shasum >/dev/null 2>&1; then
+		local out
+		out=$(shasum -a 256)
+		printf '%s\n' "${out%% *}"
+	else
+		python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
+	fi
+}
+
+fingerprint=$(
+	{
+		printf 'mise_data=%s|xdg=%s|home=%s\n' \
+			"${MISE_DATA_DIR:-}" "${XDG_DATA_HOME:-}" "${HOME:-}"
+		cat -- "$root/mise.toml" "$root/mise.shell-tools.toml"
+	} | hash_stdin
+)
+stamp="$tools/.provision-shell-tools.stamp"
+if [[ -f $stamp && $(<"$stamp") == "$fingerprint" ]]; then
+	all_ready=true
+	for name in bats shellcheck shellspec shfmt bash44; do
+		if [[ ! -L $bin/$name || ! -x $bin/$name ]]; then
+			all_ready=false
+			break
+		fi
+	done
+	if [[ $all_ready == true ]]; then
+		exit 0
+	fi
+fi
+
 MISE_ENV=shell-tools mise install --quiet
 
 link() {
@@ -46,3 +81,7 @@ for tool in bats shellcheck shellspec shfmt; do
 done
 bash_root=$(MISE_ENV=shell-tools mise where conda:bash)
 link bash44 "$bash_root/bin/bash"
+
+stamp_tmp=$(mktemp -- "$tools/.provision-shell-tools.stamp.XXXXXX")
+printf '%s\n' "$fingerprint" >"$stamp_tmp"
+mv -f -- "$stamp_tmp" "$stamp"

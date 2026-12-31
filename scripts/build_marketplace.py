@@ -12,7 +12,12 @@ from typing import TYPE_CHECKING
 
 from json_io import read_json_object
 from marketplace_build.agy import stage_agy_plugin, write_agy_metadata
-from marketplace_build.files import content_token, copy_plugin_root_resources, copy_tree
+from marketplace_build.files import (
+    content_token,
+    copy_plugin_root_resources,
+    copy_tree,
+    git_ignored_files,
+)
 from marketplace_build.layout import BUILD_MARKER, MARKETPLACE_BASENAME, ROOT
 from marketplace_build.manifests import (
     stage_claude_plugin,
@@ -28,6 +33,8 @@ from marketplace_build.target import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from agent_hash_registry_parse import AgentHashRegistry
 
 DEFAULT_REPO_URL = ""
 
@@ -97,13 +104,36 @@ def build_marketplace(
             shutil.rmtree(staging)
 
 
+@dataclass(frozen=True, slots=True)
+class _StageContext:
+    host: str
+    source_root: Path
+    ignored_files: frozenset[Path]
+    registry: AgentHashRegistry | None
+
+
 def _stage_marketplace(
     host: str, target: Path, source_root: Path, release: Release
 ) -> None:
     plugins = enumerate_plugins(source_root)
+    plugins_root = (source_root / "marketplace" / "plugins").resolve()
+    ignored_files = git_ignored_files(
+        plugins_root if plugins_root.is_dir() else source_root.resolve()
+    )
+    registry: AgentHashRegistry | None = None
+    if host == "codex":
+        from build_agent_hash_registry import REGISTRY_RELPATH, load_registry
+
+        registry = load_registry(source_root / REGISTRY_RELPATH)
+    ctx = _StageContext(
+        host=host,
+        source_root=source_root,
+        ignored_files=ignored_files,
+        registry=registry,
+    )
     for plugin_dir in plugins:
         plugin_root = target / "plugins" / plugin_dir.name
-        _stage_payload(host, plugin_dir, plugin_root, source_root)
+        _stage_payload(ctx, plugin_dir, plugin_root)
         # The local token digests the staged payload plus the source manifest
         # that is rewritten below, so a manifest-only change changes the version.
         version = _plugin_version(plugin_dir, plugin_root, release, host)
@@ -121,31 +151,40 @@ def _stage_marketplace(
     )
 
 
-def _stage_payload(
-    host: str, plugin_dir: Path, plugin_root: Path, source_root: Path
-) -> None:
+def _stage_payload(ctx: _StageContext, plugin_dir: Path, plugin_root: Path) -> None:
     """Copy everything the version digest covers, in the host's own layout."""
     plugin_root.mkdir(parents=True)
     for folder in ("skills", "agents", "hooks"):
-        copy_tree(plugin_dir / folder, plugin_root / folder)
+        copy_tree(
+            plugin_dir / folder,
+            plugin_root / folder,
+            ignored_files=ctx.ignored_files,
+        )
     copy_plugin_root_resources(plugin_dir, plugin_root)
-    if host == "codex":
-        write_agent_hash_manifest(plugin_dir, plugin_root, source_root)
-    if host == "agy":
-        stage_agy_plugin(plugin_dir, plugin_root)
+    if ctx.host == "codex":
+        write_agent_hash_manifest(
+            plugin_dir, plugin_root, ctx.source_root, registry=ctx.registry
+        )
+    if ctx.host == "agy":
+        stage_agy_plugin(plugin_dir, plugin_root, ignored_files=ctx.ignored_files)
         write_agy_metadata(plugin_dir, plugin_root, version="")
 
 
 def write_agent_hash_manifest(
-    plugin_dir: Path, plugin_root: Path, source_root: Path
+    plugin_dir: Path,
+    plugin_root: Path,
+    source_root: Path,
+    *,
+    registry: AgentHashRegistry | None = None,
 ) -> None:
     # Every sha256 a shipped version of each agent TOML ever had, so the installer
     # can tell a stale shipped copy (refresh it) from a local edit (keep it).
     # Digests come only from the committed release/agent-hashes.json registry —
     # no git history walk at build time (archive / shallow checkouts still work).
-    from build_agent_hash_registry import REGISTRY_RELPATH, load_registry
+    if registry is None:
+        from build_agent_hash_registry import REGISTRY_RELPATH, load_registry
 
-    registry = load_registry(source_root / REGISTRY_RELPATH)
+        registry = load_registry(source_root / REGISTRY_RELPATH)
     agents_dir = plugin_dir / "agents"
     lines: list[str] = []
     for toml in sorted(agents_dir.glob("*.toml")):
