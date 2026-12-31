@@ -10,6 +10,8 @@ from install_test_helpers import make_environment, run_install
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from install_test_helpers import FastInstall
+
 
 def test_invalid_host_and_language_lists_fail_with_usage_status(tmp_path: Path) -> None:
     environment, _ = make_environment(tmp_path, ())
@@ -69,10 +71,12 @@ def test_none_builds_artifacts_without_host_registration(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize("host", ["claude", "codex", "grok", "agy"])
-def test_auto_selects_only_detected_host(tmp_path: Path, host: str) -> None:
+def test_auto_selects_only_detected_host(
+    tmp_path: Path, host: str, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, (host,), ("writing-bash",))
 
-    result = run_install(environment, "--lang", "bash")
+    result = run_fast_install(environment, "--lang", "bash")
 
     assert result.returncode == 0, result.stderr
     calls = log.read_text(encoding="utf-8")

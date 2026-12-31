@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Protocol
+
+import pytest
+
+import install
+from build_marketplace import Release, build_marketplace
+from marketplace_build.files import content_token
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALL = ROOT / "install.sh"
@@ -134,3 +143,80 @@ def run_install(
         capture_output=True,
         check=False,
     )
+
+
+class FastInstall(Protocol):
+    def __call__(
+        self, env: dict[str, str], *args: str
+    ) -> subprocess.CompletedProcess[str]: ...
+
+
+class MarketplaceCache:
+    """Session-scoped built local marketplaces verified unmodified at teardown."""
+
+    _root: Path
+    _built: dict[str, tuple[Path, str]]
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._built = {}
+
+    def publish(self, stage: Path, host: str) -> None:
+        link = stage / f"{host}-local"
+        if link.exists() and not link.is_symlink():
+            raise ValueError(f"Cannot replace existing directory: {link}")
+        cached, token = self._ensure(host)
+        releases = stage / "releases"
+        releases.mkdir(exist_ok=True)
+        release = releases / f"{host}-{token}"
+        if not release.exists():
+            release.symlink_to(cached, target_is_directory=True)
+        pointer = stage / f".{host}-pointer"
+        pointer.symlink_to(release.relative_to(stage), target_is_directory=True)
+        pointer.replace(link)
+
+    def _ensure(self, host: str) -> tuple[Path, str]:
+        entry = self._built.get(host)
+        if entry is None:
+            target = self._root / f"{host}-local"
+            build_marketplace(
+                host=host, target=target, source_root=ROOT, release=Release("local")
+            )
+            entry = (target, content_token(target))
+            self._built[host] = entry
+        return entry
+
+    def verify_unmodified(self) -> None:
+        for host, (target, token) in self._built.items():
+            assert content_token(target) == token, (
+                f"shared {host} marketplace was mutated"
+            )
+
+
+def make_fast_install(cache: MarketplaceCache) -> FastInstall:
+    def _run(env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            pytest.MonkeyPatch.context() as mp,
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            mp.setattr(sys, "argv", [str(INSTALL), *args])
+            mp.setattr(install, "publish", cache.publish)
+            mp.delenv("GROK_HOME", raising=False)
+            mp.delenv("CODEX_HOME", raising=False)
+            for key, value in env.items():
+                mp.setenv(key, value)
+            try:
+                returncode = install.main()
+            except SystemExit as exc:
+                returncode = exc.code if isinstance(exc.code, int) else 1
+        return subprocess.CompletedProcess(
+            [str(INSTALL), *args],
+            returncode,
+            stdout.getvalue(),
+            stderr.getvalue(),
+        )
+
+    return _run

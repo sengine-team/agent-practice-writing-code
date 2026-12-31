@@ -25,7 +25,105 @@ _SHELL_METACHARACTER_FRAGMENTS = [
 ]
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
+
+_GIT_TEMPLATE: Path | None = None
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _git_template_fixture(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    global _GIT_TEMPLATE
+    template = tmp_path_factory.mktemp("git-template")
+    subprocess.run(["git", "init", "-q", "--template="], cwd=template, check=True)
+    _GIT_TEMPLATE = template / ".git"
+    try:
+        yield
+    finally:
+        _GIT_TEMPLATE = None
+
+
+def _init_git(repo: Path) -> None:
+    if _GIT_TEMPLATE is not None:
+        shutil.copytree(_GIT_TEMPLATE, repo / ".git")
+    else:
+        subprocess.run(["git", "init", "-q", "--template="], cwd=repo, check=True)
+
+
+@pytest.fixture(scope="module")
+def grok_metachar_installed(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> dict[str, tuple[Path, dict[str, str]]]:
+    base = tmp_path_factory.mktemp("grok-metachar")
+    installer = PLUGIN_DIR / "hooks/grok/install_grok_hooks.sh"
+    installed: dict[str, tuple[Path, dict[str, str]]] = {}
+    for index, fragment in enumerate(_SHELL_METACHARACTER_FRAGMENTS):
+        case_dir = base / f"case-{index}"
+        plugin_root = case_dir / fragment
+        plugin_root.mkdir(parents=True)
+        hooks_dir = case_dir / "grokhome" / "hooks"
+        hooks_dir.mkdir(parents=True)
+        result = subprocess.run(
+            [
+                "bash",
+                str(installer),
+                "--plugin-root",
+                str(plugin_root),
+                "--hooks-dir",
+                str(hooks_dir),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        written = json.loads(
+            (hooks_dir / "writing-typescript-gate.json").read_text(encoding="utf-8")
+        )
+        installed[fragment] = (
+            plugin_root,
+            {
+                section: written["hooks"][section][0]["hooks"][0]["command"]
+                for section in ("PostToolUse", "Stop")
+            },
+        )
+    return installed
+
+
+@pytest.fixture(scope="module")
+def codex_metachar_installed(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> dict[str, tuple[Path, dict[str, str]]]:
+    base = tmp_path_factory.mktemp("codex-metachar")
+    codex = PLUGIN_DIR / "hooks/codex/install_codex_hooks.sh"
+    installed: dict[str, tuple[Path, dict[str, str]]] = {}
+    for index, fragment in enumerate(_SHELL_METACHARACTER_FRAGMENTS):
+        case_dir = base / f"case-{index}"
+        plugin_root = case_dir / fragment
+        plugin_root.mkdir(parents=True)
+        config = case_dir / "config.toml"
+        result = subprocess.run(
+            [
+                "bash",
+                str(codex),
+                "--plugin-root",
+                str(plugin_root),
+                "--config",
+                str(config),
+                "--rollback",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        data = tomllib.loads(config.read_text(encoding="utf-8"))
+        installed[fragment] = (
+            plugin_root,
+            {
+                hook_name: data["hooks"][hook_name][0]["hooks"][0]["command"]
+                for hook_name in ("PostToolUse", "Stop")
+            },
+        )
+    return installed
 
 
 def _fake_post(tmp_path: Path) -> tuple[Path, Path]:
@@ -79,7 +177,7 @@ def test_codex_deleted_file_records_nested_package_anchor(tmp_path: Path) -> Non
     (package / "Makefile").write_text(
         "typecheck:\n\t@echo CHILD_ERROR\n\t@exit 1\n", encoding="utf-8"
     )
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    _init_git(repo)
     resolver_log = tmp_path / "resolver.log"
     resolver = tmp_path / "resolver.sh"
     resolver.write_text(
@@ -125,7 +223,7 @@ def test_codex_deleted_file_records_nested_package_anchor(tmp_path: Path) -> Non
 def test_codex_deleted_file_outside_project_does_not_record(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    _init_git(repo)
     outside = tmp_path / "outside/removed.ts"
     outside.parent.mkdir()
     event = {
@@ -162,8 +260,8 @@ def test_codex_deletion_inside_nested_git_repo_does_not_record(tmp_path: Path) -
     outer = tmp_path / "outer"
     nested = outer / "nested"
     nested.mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=outer, check=True)
-    subprocess.run(["git", "init", "-q"], cwd=nested, check=True)
+    _init_git(outer)
+    _init_git(nested)
     deleted = nested / "removed.ts"
     event = {
         "session_id": "session",
@@ -385,40 +483,19 @@ def test_codex_installer_default_mode_removes_only_rollback_installs(
 
 @pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
 def test_grok_installer_command_is_shell_safe_for_metacharacter_roots(
-    tmp_path: Path, fragment: str
+    grok_metachar_installed: dict[str, tuple[Path, dict[str, str]]],
+    fragment: str,
 ) -> None:
     """The installed command must survive any plugin root a filesystem
     permits: shlex-splitting it must yield exactly ["bash", <script path>],
     for both the PostToolUse and Stop entries.
     """
-    plugin_root = tmp_path / fragment
-    plugin_root.mkdir()
-    hooks_dir = tmp_path / "grokhome" / "hooks"
-    hooks_dir.mkdir(parents=True)
-    installer = PLUGIN_DIR / "hooks/grok/install_grok_hooks.sh"
-    target = hooks_dir / "writing-typescript-gate.json"
-
-    result = subprocess.run(
-        [
-            "bash",
-            str(installer),
-            "--plugin-root",
-            str(plugin_root),
-            "--hooks-dir",
-            str(hooks_dir),
-        ],
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.returncode == 0, result.stderr
-    written = json.loads(target.read_text(encoding="utf-8"))
+    plugin_root, commands = grok_metachar_installed[fragment]
     for section, script in (
         ("PostToolUse", "grok_post_edit.sh"),
         ("Stop", "grok_coarse_typecheck.sh"),
     ):
-        command = written["hooks"][section][0]["hooks"][0]["command"]
-        assert shlex.split(command) == [
+        assert shlex.split(commands[section]) == [
             "bash",
             f"{plugin_root}/hooks/common/{script}",
         ]
@@ -426,7 +503,9 @@ def test_grok_installer_command_is_shell_safe_for_metacharacter_roots(
 
 @pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
 def test_grok_installer_command_does_not_execute_shell_metacharacters_in_plugin_root(
-    tmp_path: Path, fragment: str
+    tmp_path: Path,
+    grok_metachar_installed: dict[str, tuple[Path, dict[str, str]]],
+    fragment: str,
 ) -> None:
     """A plugin root is attacker-influenced (e.g. a user's home directory
     name). It must never be able to run a shell command via the installed
@@ -435,30 +514,8 @@ def test_grok_installer_command_does_not_execute_shell_metacharacters_in_plugin_
     installed command through bash -c is what actually proves safety.
     """
     marker = tmp_path / "INJECTED"
-    plugin_root = tmp_path / fragment
-    plugin_root.mkdir()
-    hooks_dir = tmp_path / "grokhome" / "hooks"
-    hooks_dir.mkdir(parents=True)
-    installer = PLUGIN_DIR / "hooks/grok/install_grok_hooks.sh"
-    target = hooks_dir / "writing-typescript-gate.json"
-
-    result = subprocess.run(
-        [
-            "bash",
-            str(installer),
-            "--plugin-root",
-            str(plugin_root),
-            "--hooks-dir",
-            str(hooks_dir),
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-
-    written = json.loads(target.read_text(encoding="utf-8"))
-    for section in ("PostToolUse", "Stop"):
-        command = written["hooks"][section][0]["hooks"][0]["command"]
+    _, commands = grok_metachar_installed[fragment]
+    for section, command in commands.items():
         subprocess.run(
             ["bash", "-c", command], capture_output=True, text=True, cwd=tmp_path
         )
@@ -533,13 +590,10 @@ def test_installers_escape_unusual_plugin_root(tmp_path: Path) -> None:
         capture_output=True,
     )
     grok_target = hooks_dir / "writing-typescript-gate.json"
-    subprocess.run(
-        ["python3", "-m", "json.tool", str(grok_target)],
-        check=True,
-        capture_output=True,
-    )
+    grok_text = grok_target.read_text(encoding="utf-8")
+    json.loads(grok_text)
     escaped_root = json.dumps(str(unusual_root))[1:-1]
-    assert escaped_root in grok_target.read_text(encoding="utf-8")
+    assert escaped_root in grok_text
 
     config = tmp_path / "config.toml"
     codex = PLUGIN_DIR / "hooks/codex/install_codex_hooks.sh"
@@ -556,53 +610,24 @@ def test_installers_escape_unusual_plugin_root(tmp_path: Path) -> None:
         check=True,
         capture_output=True,
     )
-    subprocess.run(
-        [
-            "python3",
-            "-c",
-            "import sys,tomllib; tomllib.load(open(sys.argv[1], 'rb'))",
-            str(config),
-        ],
-        check=True,
-        capture_output=True,
-    )
+    tomllib.loads(config.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
 def test_codex_installer_command_is_shell_safe_for_metacharacter_roots(
-    tmp_path: Path, fragment: str
+    codex_metachar_installed: dict[str, tuple[Path, dict[str, str]]],
+    fragment: str,
 ) -> None:
     """The legacy config block's command must survive any plugin root a
     filesystem permits: shlex-splitting it must yield exactly
     ["bash", <script path>], for both the PostToolUse and Stop entries.
     """
-    plugin_root = tmp_path / fragment
-    plugin_root.mkdir()
-    config = tmp_path / "config.toml"
-    codex = PLUGIN_DIR / "hooks/codex/install_codex_hooks.sh"
-
-    result = subprocess.run(
-        [
-            "bash",
-            str(codex),
-            "--plugin-root",
-            str(plugin_root),
-            "--config",
-            str(config),
-            "--rollback",
-        ],
-        capture_output=True,
-        text=True,
-    )
-
-    assert result.returncode == 0, result.stderr
-    data = tomllib.loads(config.read_text(encoding="utf-8"))
+    plugin_root, commands = codex_metachar_installed[fragment]
     for hook_name, script in (
         ("PostToolUse", "codex_post_edit.sh"),
         ("Stop", "codex_coarse_typecheck.sh"),
     ):
-        command = data["hooks"][hook_name][0]["hooks"][0]["command"]
-        assert shlex.split(command) == [
+        assert shlex.split(commands[hook_name]) == [
             "bash",
             f"{plugin_root}/hooks/common/{script}",
         ]
@@ -610,7 +635,9 @@ def test_codex_installer_command_is_shell_safe_for_metacharacter_roots(
 
 @pytest.mark.parametrize("fragment", _SHELL_METACHARACTER_FRAGMENTS)
 def test_codex_installer_command_does_not_execute_shell_metacharacters_in_plugin_root(
-    tmp_path: Path, fragment: str
+    tmp_path: Path,
+    codex_metachar_installed: dict[str, tuple[Path, dict[str, str]]],
+    fragment: str,
 ) -> None:
     """A plugin root is attacker-influenced. The legacy config block's
     command must never be able to run a shell command via the installed
@@ -619,29 +646,8 @@ def test_codex_installer_command_does_not_execute_shell_metacharacters_in_plugin
     installed command through bash -c is what actually proves safety.
     """
     marker = tmp_path / "INJECTED"
-    plugin_root = tmp_path / fragment
-    plugin_root.mkdir()
-    config = tmp_path / "config.toml"
-    codex = PLUGIN_DIR / "hooks/codex/install_codex_hooks.sh"
-
-    result = subprocess.run(
-        [
-            "bash",
-            str(codex),
-            "--plugin-root",
-            str(plugin_root),
-            "--config",
-            str(config),
-            "--rollback",
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-
-    data = tomllib.loads(config.read_text(encoding="utf-8"))
-    for hook_name in ("PostToolUse", "Stop"):
-        command = data["hooks"][hook_name][0]["hooks"][0]["command"]
+    _, commands = codex_metachar_installed[fragment]
+    for hook_name, command in commands.items():
         subprocess.run(
             ["bash", "-c", command], capture_output=True, text=True, cwd=tmp_path
         )

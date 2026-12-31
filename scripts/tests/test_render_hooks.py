@@ -28,35 +28,49 @@ def _run_check(root: Path) -> subprocess.CompletedProcess[str]:
 
 
 def _skip_files(directory: str, names: list[str]) -> list[str]:
-    return [name for name in names if not (Path(directory) / name).is_dir()]
+    return [
+        name
+        for name in names
+        if name in {"node_modules", "__pycache__"}
+        or not (Path(directory) / name).is_dir()
+    ]
 
 
-@pytest.fixture
-def tree_copy(tmp_path: Path) -> Path:
-    """A copy of just the files the generator reads or writes."""
+@pytest.fixture(scope="module")
+def _rendered_tree(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One known-fresh rendered tree copied cheaply by each test."""
+    base = tmp_path_factory.mktemp("render-hooks")
     _ = shutil.copytree(
         REPO / "scripts",
-        tmp_path / "scripts",
+        base / "scripts",
         ignore=shutil.ignore_patterns("__pycache__", "tests"),
     )
     _ = shutil.copytree(
         REPO / "marketplace" / "shared",
-        tmp_path / "marketplace" / "shared",
+        base / "marketplace" / "shared",
     )
     # Directories only: render creates every file it needs, and an output
     # may sit anywhere under a plugin, not just under hooks/.
     _ = shutil.copytree(
         REPO / "marketplace" / "plugins",
-        tmp_path / "marketplace" / "plugins",
+        base / "marketplace" / "plugins",
         ignore=_skip_files,
     )
     # Start the copy from a known-fresh render, whatever the real tree holds.
     _ = subprocess.run(
-        [sys.executable, str(tmp_path / "scripts" / "render_hooks.py")],
+        [sys.executable, str(base / "scripts" / "render_hooks.py")],
         check=True,
         capture_output=True,
     )
-    return tmp_path
+    return base
+
+
+@pytest.fixture
+def tree_copy(tmp_path: Path, _rendered_tree: Path) -> Path:
+    """An isolated copy of just the files the generator reads or writes."""
+    dest = tmp_path / "tree"
+    _ = shutil.copytree(_rendered_tree, dest)
+    return dest
 
 
 def test_repo_rendered_files_match_a_fresh_render() -> None:

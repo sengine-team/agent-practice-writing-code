@@ -17,18 +17,17 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def plugin(tmp_path: Path) -> Path:
-    """A copy of the plugin whose helpers a test may break."""
     copy = tmp_path / "plugin"
-    shutil.copytree(PLUGIN_DIR / "hooks", copy / "hooks")
-    shutil.copytree(PLUGIN_DIR / "skills", copy / "skills")
+    shutil.copytree(PLUGIN_DIR / "hooks/common", copy / "hooks/common")
+    (copy / "skills/writing-html").mkdir(parents=True)
     return copy
 
 
-@pytest.fixture
-def page(tmp_path: Path) -> Path:
-    repo = tmp_path / "repo"
-    (repo / ".claude").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+@pytest.fixture(scope="module")
+def page(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    repo = tmp_path_factory.mktemp("repo")
+    (repo / ".claude").mkdir()
+    subprocess.run(["git", "init", "-q", "--template="], cwd=repo, check=True)
     (repo / ".claude/writing-html-gate.local").touch()
     path = repo / "page.html"
     path.write_text("<p>hello</p>\n", encoding="utf-8")
@@ -85,12 +84,13 @@ def test_stop_reports_advice_it_could_not_write(
 
 
 def test_undecodable_conventions_file_is_named_without_a_traceback(
-    plugin: Path, page: Path
+    page: Path, tmp_path: Path
 ) -> None:
-    conventions = page.parent / "html-conventions.toml"
+    repo = shutil.copytree(page.parent, tmp_path / "repo")
+    conventions = repo / "html-conventions.toml"
     conventions.write_bytes(b'[html]\nprofile = "\xff"\n')
     for hook in ("post_edit.sh", "coarse_check.sh"):
-        result = _run(plugin, hook, page)
+        result = _run(PLUGIN_DIR, hook, repo / "page.html")
         assert f"{conventions}: " in result.stdout
         assert "can't decode byte 0xff" in result.stdout
         assert "Traceback" not in result.stdout + result.stderr

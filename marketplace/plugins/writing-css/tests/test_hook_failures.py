@@ -20,20 +20,17 @@ GATE = "skills/writing-css/resolve_gate.sh"
 def plugin(tmp_path: Path) -> Path:
     """A copy of the plugin whose helpers a test may break."""
     copy = tmp_path / "plugin"
-    shutil.copytree(PLUGIN_DIR / "hooks", copy / "hooks")
-    shutil.copytree(
-        PLUGIN_DIR / "skills",
-        copy / "skills",
-        ignore=shutil.ignore_patterns("node_modules"),
-    )
+    shutil.copytree(PLUGIN_DIR / "hooks/common", copy / "hooks/common")
+    (copy / GATE).parent.mkdir(parents=True)
+    shutil.copy2(PLUGIN_DIR / GATE, copy / GATE)
     return copy
 
 
-@pytest.fixture
-def css(tmp_path: Path) -> Path:
-    repo = tmp_path / "repo"
-    (repo / ".claude").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+@pytest.fixture(scope="module")
+def css(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    repo = tmp_path_factory.mktemp("repo")
+    (repo / ".claude").mkdir()
+    subprocess.run(["git", "init", "-q", "--template="], cwd=repo, check=True)
     (repo / ".claude/writing-css-gate.local").touch()
     path = repo / "app.css"
     path.write_text(".x { color: red !important; }\n", encoding="utf-8")

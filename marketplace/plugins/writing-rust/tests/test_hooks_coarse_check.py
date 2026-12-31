@@ -13,7 +13,23 @@ import pytest
 from conftest import FIXTURES_DIR, PLUGIN_DIR, requires_cargo
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
+
+_GIT_TEMPLATE: Path | None = None
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _git_template_fixture(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    global _GIT_TEMPLATE
+    template = tmp_path_factory.mktemp("git-template")
+    subprocess.run(["git", "init", "-q", "--template="], cwd=template, check=True)
+    _GIT_TEMPLATE = template / ".git"
+    try:
+        yield
+    finally:
+        _GIT_TEMPLATE = None
+
 
 _COARSE = PLUGIN_DIR / "hooks" / "common" / "coarse_check.sh"
 _LEDGER = PLUGIN_DIR / "hooks" / "common" / "rust_touch_ledger.py"
@@ -733,19 +749,10 @@ def test_unusable_state_location_is_silent_before_resolver(tmp_path: Path) -> No
 
 
 def _init_git(repo: Path) -> None:
-    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
-    subprocess.run(
-        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "add", "-A"],
-        cwd=repo,
-        check=True,
-        capture_output=True,
-    )
-    subprocess.run(
-        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "i"],
-        cwd=repo,
-        check=True,
-        capture_output=True,
-    )
+    if _GIT_TEMPLATE is not None:
+        shutil.copytree(_GIT_TEMPLATE, repo / ".git")
+    else:
+        subprocess.run(["git", "init", "-q", "--template="], cwd=repo, check=True)
 
 
 def _opt_in(repo: Path) -> None:

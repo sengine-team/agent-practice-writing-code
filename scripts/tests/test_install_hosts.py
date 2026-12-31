@@ -6,12 +6,16 @@ import hashlib
 import shutil
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 from install_test_helpers import INSTALL, ROOT, make_environment, run_install
 
 import install_hosts
 from build_agent_hash_registry import load_registry, write_registry
+
+if TYPE_CHECKING:
+    from install_test_helpers import FastInstall
 
 
 def _write_grok_with_duplicates(path: Path, log: Path) -> None:
@@ -81,10 +85,12 @@ def test_selected_language_builds_and_registers_each_host(tmp_path: Path) -> Non
     assert "writing-rust@agent-practice-writing-code-local" not in calls
 
 
-def test_posix_shell_is_selectable(tmp_path: Path) -> None:
+def test_posix_shell_is_selectable(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("claude",), ("writing-posix-shell",))
 
-    result = run_install(environment, "--host", "claude", "--lang", "posix-shell")
+    result = run_fast_install(environment, "--host", "claude", "--lang", "posix-shell")
 
     assert result.returncode == 0, result.stderr
     assert "writing-posix-shell@agent-practice-writing-code-local" in log.read_text(
@@ -103,12 +109,16 @@ def _agent_texts(agents: Path) -> str:
     )
 
 
-def test_grok_install_omits_non_grok_agent_model_pins(tmp_path: Path) -> None:
+def test_grok_install_omits_non_grok_agent_model_pins(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(
         tmp_path, ("claude", "codex", "grok"), ("writing-python",)
     )
 
-    result = run_install(environment, "--host", "claude,codex,grok", "--lang", "python")
+    result = run_fast_install(
+        environment, "--host", "claude,codex,grok", "--lang", "python"
+    )
 
     assert result.returncode == 0, result.stderr
     install_line = next(
@@ -150,9 +160,11 @@ def _write_grok_that_uninstalls(path: Path, log: Path) -> None:
     path.chmod(0o755)
 
 
-def test_grok_reinstall_keeps_prior_plugin_release(tmp_path: Path) -> None:
+def test_grok_reinstall_keeps_prior_plugin_release(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
-    first = run_install(environment, "--host", "grok", "--lang", "python")
+    first = run_fast_install(environment, "--host", "grok", "--lang", "python")
     assert first.returncode == 0, first.stderr
     dest = (
         tmp_path
@@ -163,7 +175,7 @@ def test_grok_reinstall_keeps_prior_plugin_release(tmp_path: Path) -> None:
     marker.write_text("live\n", encoding="utf-8")
     _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
 
-    second = run_install(environment, "--host", "grok", "--lang", "python")
+    second = run_fast_install(environment, "--host", "grok", "--lang", "python")
 
     assert second.returncode == 0, second.stderr
     assert dest.is_symlink()
@@ -173,10 +185,10 @@ def test_grok_reinstall_keeps_prior_plugin_release(tmp_path: Path) -> None:
 
 
 def test_failed_grok_restage_keeps_published_plugin(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_fast_install: FastInstall
 ) -> None:
     environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
-    first = run_install(environment, "--host", "grok", "--lang", "python")
+    first = run_fast_install(environment, "--host", "grok", "--lang", "python")
     assert first.returncode == 0, first.stderr
     stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
     dest = stage / "grok-local/plugins/writing-python"
@@ -198,9 +210,11 @@ def test_failed_grok_restage_keeps_published_plugin(
     assert marker.read_text(encoding="utf-8") == "live\n"
 
 
-def test_grok_reinstall_migrates_a_copied_plugin_directory(tmp_path: Path) -> None:
+def test_grok_reinstall_migrates_a_copied_plugin_directory(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
-    first = run_install(environment, "--host", "grok", "--lang", "python")
+    first = run_fast_install(environment, "--host", "grok", "--lang", "python")
     assert first.returncode == 0, first.stderr
     dest = (
         tmp_path
@@ -213,7 +227,7 @@ def test_grok_reinstall_migrates_a_copied_plugin_directory(tmp_path: Path) -> No
     marker.write_text("live\n", encoding="utf-8")
     _write_grok_that_uninstalls(tmp_path / "bin/grok", log)
 
-    second = run_install(environment, "--host", "grok", "--lang", "python")
+    second = run_fast_install(environment, "--host", "grok", "--lang", "python")
 
     assert second.returncode == 0, second.stderr
     assert dest.is_symlink()
@@ -228,10 +242,13 @@ def test_grok_reinstall_migrates_a_copied_plugin_directory(tmp_path: Path) -> No
 
 @pytest.mark.parametrize("fail_on", ["replace", "symlink_to"])
 def test_failed_grok_retarget_restores_copied_plugin_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail_on: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fail_on: str,
+    run_fast_install: FastInstall,
 ) -> None:
     environment, log = make_environment(tmp_path, ("grok",), ("writing-python",))
-    first = run_install(environment, "--host", "grok", "--lang", "python")
+    first = run_fast_install(environment, "--host", "grok", "--lang", "python")
     assert first.returncode == 0, first.stderr
     stage = tmp_path / "data/agent-practices/agent-practice-writing-code"
     dest = stage / "grok-local/plugins/writing-python"
@@ -268,12 +285,14 @@ def test_failed_grok_retarget_restores_copied_plugin_directory(
     assert marker.read_text(encoding="utf-8") == "live\n"
 
 
-def test_grok_removes_duplicate_repo_keys_before_each_reinstall(tmp_path: Path) -> None:
+def test_grok_removes_duplicate_repo_keys_before_each_reinstall(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("grok",))
     _write_grok_with_duplicates(tmp_path / "bin/grok", log)
 
-    first = run_install(environment, "--host", "grok", "--lang", "python")
-    second = run_install(environment, "--host", "grok", "--lang", "python")
+    first = run_fast_install(environment, "--host", "grok", "--lang", "python")
+    second = run_fast_install(environment, "--host", "grok", "--lang", "python")
 
     assert first.returncode == 0, first.stderr
     assert second.returncode == 0, second.stderr
@@ -286,12 +305,12 @@ def test_grok_removes_duplicate_repo_keys_before_each_reinstall(tmp_path: Path) 
 
 
 def test_obsolete_marketplace_path_is_replaced_and_existing_plugins_remain(
-    tmp_path: Path,
+    tmp_path: Path, run_fast_install: FastInstall
 ) -> None:
     environment, log = make_environment(tmp_path, ("claude",))
     _write_claude_with_obsolete_marketplace(tmp_path / "bin/claude", log)
 
-    result = run_install(environment, "--host", "claude", "--lang", "python")
+    result = run_fast_install(environment, "--host", "claude", "--lang", "python")
 
     assert result.returncode == 0, result.stderr
     calls = log.read_text(encoding="utf-8")
@@ -301,16 +320,18 @@ def test_obsolete_marketplace_path_is_replaced_and_existing_plugins_remain(
     assert "writing-rust@agent-practice-writing-code-local" in calls
 
 
-def test_uninstall_removes_managed_grok_hook_and_is_idempotent(tmp_path: Path) -> None:
+def test_uninstall_removes_managed_grok_hook_and_is_idempotent(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, _ = make_environment(tmp_path, ("grok",))
     hook = tmp_path / "home/.grok/hooks/writing-python-gate.json"
     hook.parent.mkdir(parents=True)
     hook.write_text("managed\n", encoding="utf-8")
 
-    first = run_install(
+    first = run_fast_install(
         environment, "--host", "grok", "--lang", "python", "--uninstall"
     )
-    second = run_install(
+    second = run_fast_install(
         environment, "--host", "grok", "--lang", "python", "--uninstall"
     )
 
@@ -320,19 +341,19 @@ def test_uninstall_removes_managed_grok_hook_and_is_idempotent(tmp_path: Path) -
 
 
 def test_uninstall_removes_unchanged_codex_agents_and_keeps_edited_agents(
-    tmp_path: Path,
+    tmp_path: Path, run_fast_install: FastInstall
 ) -> None:
     environment, _ = make_environment(tmp_path, ("codex",), ("writing-python",))
-    installed = run_install(environment, "--host", "codex", "--lang", "python")
+    installed = run_fast_install(environment, "--host", "codex", "--lang", "python")
     assert installed.returncode == 0, installed.stderr
     agents = tmp_path / "home/.codex/agents"
     kept = agents / "python-implementer.toml"
     kept.write_text("local edit\n", encoding="utf-8")
 
-    first = run_install(
+    first = run_fast_install(
         environment, "--host", "codex", "--lang", "python", "--uninstall"
     )
-    second = run_install(
+    second = run_fast_install(
         environment, "--host", "codex", "--lang", "python", "--uninstall"
     )
 
@@ -342,12 +363,14 @@ def test_uninstall_removes_unchanged_codex_agents_and_keeps_edited_agents(
     assert not (agents / "python-reviewer.toml").exists()
 
 
-def test_uninstall_does_not_need_a_staged_marketplace(tmp_path: Path) -> None:
+def test_uninstall_does_not_need_a_staged_marketplace(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(
         tmp_path, ("claude", "codex", "grok", "agy"), ("writing-python",)
     )
 
-    result = run_install(
+    result = run_fast_install(
         environment,
         "--host",
         "claude,codex,grok,agy",
@@ -363,14 +386,16 @@ def test_uninstall_does_not_need_a_staged_marketplace(tmp_path: Path) -> None:
     assert "agy plugin uninstall writing-python" in calls
 
 
-def test_reinstall_preserves_a_locally_edited_codex_agent(tmp_path: Path) -> None:
+def test_reinstall_preserves_a_locally_edited_codex_agent(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, _ = make_environment(tmp_path, ("codex",), ("writing-python",))
-    first = run_install(environment, "--host", "codex", "--lang", "python")
+    first = run_fast_install(environment, "--host", "codex", "--lang", "python")
     assert first.returncode == 0, first.stderr
     agent = tmp_path / "home/.codex/agents/python-implementer.toml"
     agent.write_text("locally edited\n", encoding="utf-8")
 
-    second = run_install(environment, "--host", "codex", "--lang", "python")
+    second = run_fast_install(environment, "--host", "codex", "--lang", "python")
 
     assert second.returncode == 1
     assert "may hold your own edits" in second.stderr
@@ -418,7 +443,9 @@ def test_uninstall_after_losing_stage_recognizes_historical_agents(
     assert not agent.exists()
 
 
-def test_codex_marketplace_add_failure_stops_before_plugin_add(tmp_path: Path) -> None:
+def test_codex_marketplace_add_failure_stops_before_plugin_add(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("codex",))
     (tmp_path / "bin/codex").write_text(
         "#!/bin/sh\n"
@@ -430,14 +457,16 @@ def test_codex_marketplace_add_failure_stops_before_plugin_add(tmp_path: Path) -
     )
     (tmp_path / "bin/codex").chmod(0o755)
 
-    result = run_install(environment, "--host", "codex", "--lang", "python")
+    result = run_fast_install(environment, "--host", "codex", "--lang", "python")
 
     assert result.returncode == 1
     assert "plugin marketplace add" in result.stderr
     assert "codex plugin add" not in log.read_text(encoding="utf-8")
 
 
-def test_agy_validation_failure_stops_before_install(tmp_path: Path) -> None:
+def test_agy_validation_failure_stops_before_install(
+    tmp_path: Path, run_fast_install: FastInstall
+) -> None:
     environment, log = make_environment(tmp_path, ("agy",))
     (tmp_path / "bin/agy").write_text(
         "#!/bin/sh\n"
@@ -448,7 +477,7 @@ def test_agy_validation_failure_stops_before_install(tmp_path: Path) -> None:
     )
     (tmp_path / "bin/agy").chmod(0o755)
 
-    result = run_install(environment, "--host", "agy", "--lang", "python")
+    result = run_fast_install(environment, "--host", "agy", "--lang", "python")
 
     assert result.returncode == 1
     assert "plugin validate" in result.stderr
@@ -456,18 +485,18 @@ def test_agy_validation_failure_stops_before_install(tmp_path: Path) -> None:
 
 
 def test_invalid_json_or_missing_post_install_listing_fails_cleanly(
-    tmp_path: Path,
+    tmp_path: Path, run_fast_install: FastInstall
 ) -> None:
     env_bad, _ = make_environment(tmp_path / "bad", ("claude",))
     (tmp_path / "bad/bin/claude").write_text(
         "#!/bin/sh\nprintf '{not json'\n", encoding="utf-8"
     )
     (tmp_path / "bad/bin/claude").chmod(0o755)
-    bad = run_install(env_bad, "--host", "claude", "--lang", "python")
+    bad = run_fast_install(env_bad, "--host", "claude", "--lang", "python")
     assert bad.returncode == 1
     assert "invalid JSON" in bad.stderr
 
     env_missing, _ = make_environment(tmp_path / "missing", ("claude",), ())
-    missing = run_install(env_missing, "--host", "claude", "--lang", "python")
+    missing = run_fast_install(env_missing, "--host", "claude", "--lang", "python")
     assert missing.returncode == 1
     assert "host did not report installed plugins: writing-python" in missing.stderr
