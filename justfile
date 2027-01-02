@@ -123,6 +123,17 @@ test *args:
 pytest *args:
     scripts/with-build-scratch bash scripts/test_tools.bash 'just pytest' uv run --locked pytest "$@"
 
+# Audit tests for structural smells and speed hazards.
+test-audit *args:
+    #!/bin/sh
+    set -eu
+    command -v audit-tests >/dev/null 2>&1 || {
+        printf '%s\n' 'audit-tests not found on PATH; install agent-practice-builds' >&2
+        exit 1
+    }
+    if [ "$#" -eq 0 ]; then set -- scripts/tests marketplace/plugins; fi
+    exec audit-tests "$@"
+
 # Remove this checkout's finished test runs from the scratch disk. Runs still going are kept.
 clean:
     scripts/clean-build-scratch agent-practice-writing-code
