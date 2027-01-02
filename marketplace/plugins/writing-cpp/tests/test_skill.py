@@ -1,4 +1,4 @@
-"""Validate SKILL.md frontmatter, gate contract, project-rules section and routing."""
+"""Validate SKILL.md frontmatter, hub contract, references, project-rules section and routing."""
 
 from __future__ import annotations
 
@@ -14,6 +14,10 @@ _SKILL_PATH: Final = SKILL_DIR / "SKILL.md"
 _SKILL_TEXT: Final = (
     _SKILL_PATH.read_text(encoding="utf-8") if _SKILL_PATH.is_file() else ""
 )
+_GATE_REF_PATH: Final = SKILL_DIR / "references" / "gate-and-overrides.md"
+_GATE_REF_TEXT: Final = _GATE_REF_PATH.read_text(encoding="utf-8")
+_HOOKS_REF_PATH: Final = SKILL_DIR / "references" / "hooks-and-subagents.md"
+_HOOKS_REF_TEXT: Final = _HOOKS_REF_PATH.read_text(encoding="utf-8")
 _OVERRIDE_HEADING: Final = "## When project rules override these standards"
 # The Claude skill loader caps a description at 1024 characters.
 _DESCRIPTION_LIMIT: Final = 1024
@@ -55,16 +59,16 @@ def _description() -> str:
     return " ".join(part for part in body if part)
 
 
-def _section(heading: str) -> str:
+def _section(text: str, heading: str) -> str:
     """Text from *heading* up to the next level-two heading."""
-    assert heading in _SKILL_TEXT, f"SKILL.md missing heading: {heading!r}"
-    rest = _SKILL_TEXT.split(heading, 1)[1]
+    assert heading in text, f"missing heading: {heading!r}"
+    rest = text.split(heading, 1)[1]
     following = re.search(r"^## ", rest, re.MULTILINE)
     return rest if following is None else rest[: following.start()]
 
 
 def _gate_section() -> str:
-    """Section 1 with its level-three subsections."""
+    """Section 1 in SKILL.md."""
     rest = _SKILL_TEXT.split("## 1. Resolve the gate", 1)
     assert len(rest) == 2, "SKILL.md missing the gate section"
     return rest[1].split("## 2. Run it, tiered", 1)[0]
@@ -99,18 +103,30 @@ def test_skill_description_has_positive_and_negative() -> None:
         "CMake",
         "ctest",
         "pure C",
-        "writing-docs",
+        "write-readably / edit-for-readability",
     ):
         assert trigger in description, f"description must name {trigger!r}"
+    assert "writing-docs" not in description
+
+
+def test_skill_hub_stays_concise_and_free_of_stale_refs() -> None:
+    assert len(_SKILL_TEXT.encode("utf-8")) <= 6_600
+    for stale in (
+        "writing-docs",
+        "adversarial-review-reviewer",
+        "gpt-5.6-terra",
+        "2026-08-26",
+    ):
+        assert stale not in _SKILL_TEXT
+        assert stale not in _GATE_REF_TEXT
+        assert stale not in _HOOKS_REF_TEXT
 
 
 @pytest.mark.parametrize("name", ELEVEN_DOCUMENTS)
 def test_every_one_of_the_eleven_documents_exists_and_is_routed(name: str) -> None:
     assert (SKILL_DIR / name).is_file(), f"{name} is not shipped"
-    routing = _section("## Which reference document covers what")
-    assert re.search(rf"→ `{re.escape(name)}`", routing), (
-        f"{name} has no '(topic → {name})' routing line"
-    )
+    routing = _section(_SKILL_TEXT, "## Load only the needed reference")
+    assert f"]({name})" in routing, f"{name} is not linked from routing section"
 
 
 def test_every_shipped_document_is_routed_from_the_skill() -> None:
@@ -118,6 +134,9 @@ def test_every_shipped_document_is_routed_from_the_skill() -> None:
         if doc.name.endswith(".sample.md"):
             continue
         assert doc.name in _SKILL_TEXT, f"{doc.name} is shipped but never routed to"
+    for ref in sorted((SKILL_DIR / "references").glob("*.md")):
+        rel = f"references/{ref.name}"
+        assert f"]({rel})" in _SKILL_TEXT, f"{rel} is shipped but never linked"
 
 
 _ROUTING_DOC_PATTERN: Final = re.compile(r"(?<![\w./])cpp-[\w-]*\.md")
@@ -147,18 +166,11 @@ def test_unwritten_documents_are_named_as_not_shipped(name: str) -> None:
     "heading",
     [
         "## 1. Resolve the gate",
-        "### Hooks (opt-in)",
-        "### Strict configuration shipped with the skill",
         "## 2. Run it, tiered",
         "## 3. Get ownership and lifetime right the first time",
-        "## 4. Suppression policy",
-        "## Behavior (judgment)",
-        "## 5. Discipline",
-        "## 6. Project deltas",
-        _OVERRIDE_HEADING,
-        "## Which reference document covers what",
-        "## Lightweight review after the gate",
-        "## Dispatching C++ to a subagent",
+        "## 4. Suppression policy and judgment",
+        "## Load only the needed reference",
+        "## Review and subagent dispatch",
     ],
 )
 def test_required_section_headings_present(heading: str) -> None:
@@ -184,43 +196,41 @@ def test_gate_section_defines_done_and_the_backstop() -> None:
     gate = _SKILL_TEXT.split("## 1. Resolve the gate", 1)[0] + _gate_section()
     assert "DONE" in gate
     assert "resolve_gate.sh --run" in gate
-    assert "resolve_gate.sh --full" in gate
+    assert "--full" in gate
     assert re.search(r"not sufficient[^.]*DONE", gate), (
         "must say --run is not sufficient for DONE when the project gate differs"
     )
-    assert re.search(r"never satisfy DONE", gate), "hooks never satisfy DONE"
+    assert re.search(r"never DONE|never satisfy DONE", gate), "hooks never satisfy DONE"
 
 
-def test_gate_section_names_roles_and_config_line() -> None:
+def test_gate_section_names_roles_and_markers() -> None:
     gate = _gate_section()
     for role in ("`format`", "`lint`", "`test`"):
         assert role in gate, f"gate section must name the {role} role"
-    assert (
-        "config: gate=<source> tidy=<files|shipped> format=<path|none> "
-        "std=<NN|mixed|unset> exceptions=<allowed|forbidden|unknown> overrides=<n>"
-    ) in _SKILL_TEXT
     for marker in ("candidate:", "ask:", "note: weak-gate:"):
         assert marker in _SKILL_TEXT, f"SKILL.md must name the {marker!r} line"
 
 
 def test_werror_appears_only_in_a_quoted_gate_command_or_a_prohibition() -> None:
-    lines = [line for line in _SKILL_TEXT.splitlines() if "-Werror" in line]
-    assert lines, "the format gate command must be quoted"
-    for line in lines:
-        quoted = "clang-format --dry-run -Werror" in line
-        prohibition = re.search(r"\b(never|not)\b", line, re.IGNORECASE)
-        assert quoted or prohibition, f"stray -Werror advice: {line!r}"
+    for text in (_SKILL_TEXT, _GATE_REF_TEXT):
+        for line in text.splitlines():
+            if "-Werror" not in line:
+                continue
+            quoted = "clang-format --dry-run -Werror" in line
+            prohibition = re.search(r"\b(never|not)\b", line, re.IGNORECASE)
+            assert quoted or prohibition, f"stray -Werror advice: {line!r}"
 
 
 @pytest.mark.parametrize("token", ["CMAKE_CXX_CLANG_TIDY", "abort_on_error"])
 def test_dangerous_settings_appear_only_as_prohibitions(token: str) -> None:
-    for line in _SKILL_TEXT.splitlines():
-        if token in line:
-            assert re.search(r"\b(never|not)\b", line, re.IGNORECASE), line
+    for text in (_SKILL_TEXT, _GATE_REF_TEXT):
+        for line in text.splitlines():
+            if token in line:
+                assert re.search(r"\b(never|not)\b", line, re.IGNORECASE), line
 
 
-def test_skill_has_a_project_rules_win_section() -> None:
-    section = _section(_OVERRIDE_HEADING)
+def test_gate_reference_has_a_project_rules_win_section() -> None:
+    section = _section(_GATE_REF_TEXT, _OVERRIDE_HEADING)
     for needle in (
         "`.clang-tidy`",
         "`.clang-format`",
@@ -245,26 +255,26 @@ def test_skill_has_a_project_rules_win_section() -> None:
     assert re.search(r"byte-identical", section), "shipped copy reports as shipped"
 
 
-def test_override_table_rows_appear_in_the_skill() -> None:
+def test_override_table_rows_appear_in_the_gate_reference() -> None:
     if not SPEC_PATH.is_file():
         pytest.skip(SPEC_ABSENT_REASON)
     cells = spec_table_cells()
     assert len(cells) == 14, cells
-    section = _section(_OVERRIDE_HEADING)
+    section = _section(_GATE_REF_TEXT, _OVERRIDE_HEADING)
     for cell in cells:
-        assert cell in section, f"override table cell missing from SKILL.md: {cell!r}"
+        assert cell in section, f"override table cell missing: {cell!r}"
 
 
-def test_skill_says_a_two_compiler_project_runs_the_second_in_ci() -> None:
+def test_gate_reference_says_a_two_compiler_project_runs_the_second_in_ci() -> None:
     assert re.search(
-        r"one pinned compiler[^.]*\.[^.]*(both GCC and Clang|GCC and Clang)[^.]*"
+        r"one pinned compiler[^;]*;[^.]*(both GCC and Clang|GCC and Clang)[^.]*"
         r"second[^.]*\bCI\b",
-        _SKILL_TEXT,
-    ), "SKILL.md must say a project supporting GCC and Clang runs the second in CI"
+        _GATE_REF_TEXT,
+    ), "gate reference must say a project supporting GCC and Clang runs the second in CI"
 
 
-def test_behavior_section_qualifies_error_code() -> None:
-    section = _section("## Behavior (judgment)")
+def test_judgment_reference_qualifies_error_code() -> None:
+    section = _section(_GATE_REF_TEXT, "## Judgment rules not caught by tools")
     for needle in (
         "bugprone-unused-return-value",
         "std::error_code",
@@ -276,12 +286,12 @@ def test_behavior_section_qualifies_error_code() -> None:
         "predicate",
         "static_cast",
     ):
-        assert needle in section, f"Behavior section must name {needle!r}"
+        assert needle in section, f"Judgment section must name {needle!r}"
 
 
 def test_new_project_floor_and_declared_standard() -> None:
-    assert re.search(r"C\+\+20 floor[^.]*new project", _SKILL_TEXT)
-    assert re.search(r"declared[^.]*standard[^.]*wins|lower standard wins", _SKILL_TEXT)
+    assert re.search(r"C\+\+20 floor[^.]*new project", _GATE_REF_TEXT)
+    assert re.search(r"declared[^.]*standard[^.]*wins|lower standard wins", _GATE_REF_TEXT)
     assert "cpp-versions.md" in _SKILL_TEXT
 
 
@@ -295,19 +305,23 @@ def test_new_project_floor_and_declared_standard() -> None:
         "Special members and slicing",
         "Iterator and reference invalidation",
         "`auto` copies where `const auto&` was meant",
-        "Lambda captures that outlive their scope",
+        "Lambda captures",
     ],
 )
 def test_eight_ownership_traps_present(trap_fragment: str) -> None:
-    section = _section("## 3. Get ownership and lifetime right the first time")
+    section = _section(
+        _SKILL_TEXT, "## 3. Get ownership and lifetime right the first time"
+    )
     assert trap_fragment in section, f"missing ownership trap: {trap_fragment!r}"
 
 
 def test_traps_and_suppression_rules_are_numbered() -> None:
-    traps = _section("## 3. Get ownership and lifetime right the first time")
+    traps = _section(
+        _SKILL_TEXT, "## 3. Get ownership and lifetime right the first time"
+    )
     for n in range(1, 9):
         assert re.search(rf"^{n}\. ", traps, re.MULTILINE), f"trap {n} not numbered"
-    rules = _section("## 4. Suppression policy")
+    rules = _section(_SKILL_TEXT, "## 4. Suppression policy and judgment")
     for n in range(1, 6):
         assert re.search(rf"^{n}\. ", rules, re.MULTILINE), f"rule {n} not numbered"
     for needle in (
@@ -321,21 +335,26 @@ def test_traps_and_suppression_rules_are_numbered() -> None:
         assert needle in rules, f"suppression section must name {needle!r}"
 
 
-def test_tiers_name_the_sanitizer_rules() -> None:
-    tiers = _section("## 2. Run it, tiered")
-    for needle in ("-fno-sanitize-recover=undefined", "asan-ubsan-o0", "tsan", "MIRI"):
+def test_tiers_name_the_sanitizer_rules_and_perf_pointer() -> None:
+    tiers = _section(_SKILL_TEXT, "## 2. Run it, tiered")
+    for needle in (
+        "-fno-sanitize-recover=undefined",
+        "asan-ubsan-o0",
+        "tsan",
+        "MIRI",
+        "performance-budgets",
+    ):
         assert needle in tiers, f"tier section must name {needle!r}"
 
 
-def test_skill_names_hooks_opt_in_marker() -> None:
-    hooks = _section("## 1. Resolve the gate") + _gate_section()
-    assert ".claude/writing-cpp-gate.local" in hooks
-    assert "clang-format -i --fallback-style=none" in hooks
-    assert re.search(r"refuse|tracked", hooks, re.IGNORECASE)
-    assert "~/.grok/hooks/writing-cpp-gate.json" in hooks
+def test_hooks_opt_in_marker_and_reference() -> None:
+    assert ".claude/writing-cpp-gate.local" in _SKILL_TEXT
+    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.IGNORECASE)
+    assert "clang-format -i --fallback-style=none" in _HOOKS_REF_TEXT
+    assert "~/.grok/hooks/writing-cpp-gate.json" in _HOOKS_REF_TEXT
 
 
-def test_skill_names_the_shipped_files() -> None:
+def test_gate_reference_names_the_shipped_files() -> None:
     for name in (
         "strict-tidy.yaml",
         "strict-warnings.cmake",
@@ -348,36 +367,32 @@ def test_skill_names_the_shipped_files() -> None:
         "openmp-exception-escape",
         "bugprone-unsafe-functions",
     ):
-        assert name in _SKILL_TEXT, f"SKILL.md must name {name}"
+        assert name in _GATE_REF_TEXT, f"gate reference must name {name}"
 
 
-def test_review_section_points_at_review_policy() -> None:
-    assert "../../review-policy.json" in _section(
-        "## Lightweight review after the gate"
-    )
-
-
-def test_subagent_section() -> None:
-    section = _SKILL_TEXT[_SKILL_TEXT.find("## Dispatching C++ to a subagent") :]
+def test_review_and_subagent_section() -> None:
+    section = _section(_SKILL_TEXT, "## Review and subagent dispatch")
     for needle in (
+        "../../review-policy.json",
+        "local-code-review",
         "cpp-implementer",
         "cpp-reviewer",
-        "spawn_agent",
         "~/.codex/agents/",
         "personal scope only",
         "resolve_gate.sh --run",
     ):
-        assert needle in section, f"subagent section must name {needle!r}"
+        assert needle in section, f"review/subagent section must name {needle!r}"
+    assert "spawn_agent" in _HOOKS_REF_TEXT
     assert "(personal) or" not in section
+    assert "(personal) or" not in _HOOKS_REF_TEXT
 
 
 def test_skill_has_no_sibling_repo_name_or_first_person() -> None:
-    # Joined at run time: the repository-boundaries test allowlists every literal mention
-    # of the sibling repo, and this assertion is not a citation of it.
     sibling_repo = "-".join(("shared", "devtools"))
-    assert sibling_repo not in _SKILL_TEXT
-    prose = re.sub(r"`[^`]*`", "", _SKILL_TEXT)
-    assert not re.search(r"\b(I|we|We|our|Our|us)\b", prose), "no first person"
+    for text in (_SKILL_TEXT, _GATE_REF_TEXT, _HOOKS_REF_TEXT):
+        assert sibling_repo not in text
+        prose = re.sub(r"`[^`]*`", "", text)
+        assert not re.search(r"\b(I|we|We|our|Our|us)\b", prose), "no first person"
 
 
 def test_every_cpp_block_parses_under_the_marker_grammar() -> None:

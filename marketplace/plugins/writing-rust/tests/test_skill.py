@@ -1,4 +1,4 @@
-"""Validate SKILL.md frontmatter, the house flag-order convention, and content."""
+"""Validate SKILL.md frontmatter, hub contract, references, and house flag-order convention."""
 
 from __future__ import annotations
 
@@ -10,6 +10,10 @@ from rust_doc_markers import parse_document
 
 _SKILL_PATH = SKILL_DIR / "SKILL.md"
 _SKILL_TEXT = _SKILL_PATH.read_text(encoding="utf-8")
+_HOOKS_REF = SKILL_DIR / "references" / "hooks-and-subagents.md"
+_HOOKS_TEXT = _HOOKS_REF.read_text(encoding="utf-8")
+_SUPPRESSION_REF = SKILL_DIR / "references" / "suppression-and-judgment.md"
+_SUPPRESSION_TEXT = _SUPPRESSION_REF.read_text(encoding="utf-8")
 
 
 def test_skill_frontmatter_opens() -> None:
@@ -33,27 +37,25 @@ def test_skill_description_has_positive_and_negative() -> None:
     assert frontmatter.index("Positive:") < frontmatter.index("Negative:"), (
         "Positive clause must precede the Negative clause"
     )
+    assert "write-readably / edit-for-readability" in frontmatter
+    assert "writing-docs" not in frontmatter
+
+
+def test_skill_hub_stays_concise_and_free_of_stale_refs() -> None:
+    assert len(_SKILL_TEXT.encode("utf-8")) <= 6_500
+    for stale in (
+        "writing-docs",
+        "adversarial-review-reviewer",
+        "gpt-5.6-terra",
+        "2026-08-26",
+    ):
+        assert stale not in _SKILL_TEXT
+        assert stale not in _HOOKS_TEXT
+        assert stale not in _SUPPRESSION_TEXT
 
 
 def test_deny_lines_follow_the_house_flag_order() -> None:
-    """Pins a house formatting convention, not a correctness property.
-
-    Measured on clippy 0.1.98: ``-W clippy::pedantic -D warnings`` and
-    ``-D warnings -W clippy::pedantic`` both exit 101 on a pedantic-only violation, because
-    ``-D warnings`` promotes whatever sits at warn level after all flags are processed — it is
-    not positional. This test exists only so every printed command in SKILL.md looks the same;
-    it does not assert that the reverse order would break the gate, because it would not.
-
-    Scoped to the actual printed gate commands (lines invoking ``cargo clippy``), because the
-    house convention is specifically that "every printed command matches" — not that every
-    prose mention of the string "-D warnings" must repeat the flag it is discussing. SKILL.md's
-    own "What `-D warnings` does" section legitimately writes the reversed order once and
-    "-D warnings alone" / "-W clippy::pedantic alone" once each, to report the clippy 0.1.98
-    measurement that the reverse order does NOT break the gate. Those are evidence lines, not
-    commands the skill tells a reader to type, so a document-wide unscoped scan would force
-    either deleting that evidence or contorting its wording — the scope below keeps the
-    convention meaningful without either.
-    """
+    """Pins the house formatting convention on printed cargo clippy commands."""
     for line in _SKILL_TEXT.splitlines():
         if "cargo clippy" not in line or "-D warnings" not in line:
             continue
@@ -76,7 +78,7 @@ def test_skill_states_last_mention_wins_for_repeated_lints() -> None:
 @pytest.mark.parametrize(
     "trap_fragment",
     [
-        "Parameters borrow and returns own",
+        "Parameters borrow",
         "Do not reach for `.clone()` as the first answer to a borrow error",
         "`Arc<Mutex<T>>` reached for by reflex is usually a message-passing problem",
         "A lifetime parameter on a struct is a promise to every caller",
@@ -99,13 +101,13 @@ def test_ownership_traps_are_numbered_one_through_six() -> None:
 
 def test_clone_exception_is_stated() -> None:
     """Trap 2's stated exception: cloning is correct once the cost has been weighed."""
-    assert "Cloning is the right answer once the cost has been weighed" in _SKILL_TEXT
+    assert "cloning is the right answer once the cost has been weighed" in _SKILL_TEXT.lower()
 
 
 def test_every_rust_block_parses_under_the_marker_grammar() -> None:
-    """Every fenced ```rust block in SKILL.md must carry a valid marker."""
-    examples = parse_document(_SKILL_PATH)
-    assert examples, "SKILL.md should contain at least one marked ```rust block"
+    """Every fenced ```rust block in SKILL.md and suppression reference carries a valid marker."""
+    examples = parse_document(_SKILL_PATH) + parse_document(_SUPPRESSION_REF)
+    assert examples, "suppression reference should contain marked ```rust blocks"
     for example in examples:
         assert example.kind in {"good", "bad-gate", "bad-behavior", "illustrative"}
 
@@ -114,25 +116,27 @@ def test_every_rust_block_parses_under_the_marker_grammar() -> None:
     "heading",
     [
         "## 1. Resolve the gate",
-        "## What `-D warnings` does",
-        "## Doctests and the MSRV check",
         "## 2. Run it, tiered",
         "## 3. Structure ownership right the first time",
-        "## 4. Suppression policy",
-        "## Behavior (judgment)",
-        "## 5. Discipline",
-        "## 6. Project deltas",
-        "## Lightweight review after the gate",
-        "## Dispatching Rust to a subagent",
+        "## 4. Suppression policy and judgment",
+        "## Load only the needed reference",
+        "## Review and subagent dispatch",
     ],
 )
 def test_required_section_headings_present(heading: str) -> None:
     assert heading in _SKILL_TEXT, f"SKILL.md missing required heading: {heading!r}"
 
 
-def test_skill_names_resolve_gate_contract() -> None:
-    assert "resolve_gate.sh" in _SKILL_TEXT
-    assert "--run" in _SKILL_TEXT
+def test_skill_names_resolve_gate_and_review_and_perf_pointers() -> None:
+    for needle in (
+        "resolve_gate.sh",
+        "--run",
+        "performance-budgets",
+        "local-code-review",
+        "rust-reviewer",
+        "../../review-policy.json",
+    ):
+        assert needle in _SKILL_TEXT
 
 
 def test_skill_names_hooks_opt_in_marker() -> None:
@@ -145,54 +149,29 @@ def test_skill_names_strict_lints_toml_is_not_a_clippy_toml() -> None:
     assert "clippy.toml" in _SKILL_TEXT
 
 
-def test_skill_cites_the_clippy_levels_measurement() -> None:
-    assert "docs/measurements/2026-08-21-clippy-levels.md" in _SKILL_TEXT
+def test_suppression_ref_cites_the_clippy_levels_measurement() -> None:
+    assert "docs/measurements/2026-08-21-clippy-levels.md" in _SUPPRESSION_TEXT
 
 
-def test_skill_subagent_section_mentions_implementer() -> None:
+def test_subagent_dispatch_references_implementer_and_personal_codex_scope() -> None:
     assert "rust-implementer" in _SKILL_TEXT
-
-
-def test_skill_subagent_section_mentions_spawn_agent() -> None:
-    assert "spawn_agent" in _SKILL_TEXT
-
-
-def test_skill_subagent_section_mentions_codex_agents_dir() -> None:
     assert "~/.codex/agents/" in _SKILL_TEXT
-
-
-def test_skill_subagent_section_no_project_scope_claim() -> None:
-    """Regression guard: an old claim said a project .codex/agents/ also works.
-
-    Codex reads agent definitions from the personal scope only (~/.codex/agents/);
-    it never scans a project directory. Guard that the stale claim is gone and the
-    corrected wording is present, so the test fails if the claim comes back.
-    """
-    marker = "## Dispatching Rust to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "(personal) or" not in section, (
-        "stale claim that Codex also reads a project's .codex/agents/ must be gone"
-    )
-    assert "personal scope only" in section, (
-        "subagent section must say Codex reads .codex/agents/ from the personal "
-        "scope only"
-    )
+    assert "personal scope only" in _SKILL_TEXT
+    assert "spawn_agent" in _HOOKS_TEXT
+    assert "(personal) or" not in _SKILL_TEXT
+    assert "(personal) or" not in _HOOKS_TEXT
+    assert "personal scope only" in _HOOKS_TEXT
 
 
 def test_every_shipped_document_is_routed_from_the_skill() -> None:
-    """Every shipped reference document is named somewhere in SKILL.md's routing table.
-
-    ``rust-conventions.sample.md`` matches the ``rust-*.md`` glob but is not a reference
-    document -- it is the project-conventions template `bind_project.py` scaffolds into
-    ``.rust-conventions.md``, the same role `python-conventions.sample.md` plays for
-    writing-python. SKILL.md's §6 already promises `.rust-conventions.md` by name; the
-    sample template itself has no routing entry to check.
-    """
-    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    """Every shipped reference document and references/*.md file is linked from SKILL.md."""
     for doc in sorted(SKILL_DIR.glob("rust-*.md")):
         if doc.name.endswith(".sample.md"):
             continue
-        assert doc.name in text, f"{doc.name} is shipped but never routed to"
+        assert doc.name in _SKILL_TEXT, f"{doc.name} is shipped but never routed to"
+    for ref in sorted((SKILL_DIR / "references").glob("*.md")):
+        rel = f"references/{ref.name}"
+        assert f"]({rel})" in _SKILL_TEXT, f"{rel} is shipped but never linked"
 
 
 _ROUTING_DOC_PATTERN = re.compile(r"(?<![\w./])rust-[\w-]*\.md")
@@ -200,13 +179,6 @@ _NOT_SHIPPED_MARKER = "not shipped yet"
 
 
 def test_every_routed_document_exists_unless_marked_not_shipped() -> None:
-    """Reverse of test_every_shipped_document_is_routed_from_the_skill above: every
-    rust-*.md filename SKILL.md routes a reader to must actually exist on disk, unless
-    that mention is explicitly flagged with the not-shipped marker (SKILL.md
-    deliberately previews `rust-embedded.md` and `rust-brownfield.md` ahead of
-    shipping them). Recognising the marker rather than hardcoding those two names
-    means a future deferred document is covered by the same rule.
-    """
     for line in _SKILL_TEXT.splitlines():
         for match in _ROUTING_DOC_PATTERN.finditer(line):
             name = match.group(0)

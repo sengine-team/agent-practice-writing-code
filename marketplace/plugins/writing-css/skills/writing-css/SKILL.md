@@ -1,6 +1,6 @@
 ---
 name: writing-css
-description: Use when writing or editing CSS, including modern web-app stylesheets, Standard Ebooks or EPUB3 styles, print or static CSS, stylelint or biome failures, !important, duplicate properties, or broken var() syntax.
+description: Use when writing or editing CSS, including modern web-app stylesheets, Standard Ebooks or EPUB3 styles, print or static CSS, stylelint or biome failures, !important, duplicate properties, or broken var() syntax. Excludes HTML markup, JavaScript/TypeScript logic, and Markdown or prose work.
 ---
 
 # Writing CSS

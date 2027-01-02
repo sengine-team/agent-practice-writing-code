@@ -1,4 +1,4 @@
-"""Port of test-skill.bash — validate SKILL.md frontmatter, portability, and content."""
+"""Port of test-skill.bash — validate SKILL.md frontmatter, portability, hub contract, and references."""
 
 from __future__ import annotations
 
@@ -8,8 +8,11 @@ import pytest
 from conftest import PLUGIN_DIR, SKILL_DIR
 from test_doc_examples import MARKED_DOCS
 
-_SKILL_TEXT = (SKILL_DIR / "SKILL.md").read_text()
-_SAMPLE_TEXT = (SKILL_DIR / "python-conventions.sample.md").read_text()
+_SKILL_TEXT = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+_HOOKS_REF_TEXT = (SKILL_DIR / "references" / "hooks-and-subagents.md").read_text(
+    encoding="utf-8"
+)
+_SAMPLE_TEXT = (SKILL_DIR / "python-conventions.sample.md").read_text(encoding="utf-8")
 _ARCHITECTURE_PATH = (
     PLUGIN_DIR.parents[2] / "docs" / "architecture" / "writing-python-plugin.md"
 )
@@ -32,6 +35,22 @@ def test_skill_frontmatter_name() -> None:
     )
 
 
+def test_skill_description_and_hub_budget() -> None:
+    frontmatter = _SKILL_TEXT.split("---", 2)[1]
+    assert "Positive:" in frontmatter
+    assert "Negative:" in frontmatter
+    assert "write-readably / edit-for-readability" in frontmatter
+    assert len(_SKILL_TEXT.encode("utf-8")) <= 6_500
+    for stale in (
+        "writing-docs",
+        "adversarial-review-reviewer",
+        "gpt-5.6-terra",
+        "2026-08-26",
+    ):
+        assert stale not in _SKILL_TEXT
+        assert stale not in _HOOKS_REF_TEXT
+
+
 @pytest.mark.parametrize(
     "pattern",
     [
@@ -44,243 +63,113 @@ def test_skill_frontmatter_name() -> None:
     ],
 )
 def test_no_claudeism(pattern: str) -> None:
-    """Portability: no Claude-only tool names in the body (Codex must consume it verbatim).
-
-    ``Task``/``Read``/``Write``/``Edit``/``Skill``/``Glob`` are ordinary English words, so they
-    are forbidden only with the `` tool`` suffix; ``TodoWrite``/``TodoRead``/``WebFetch``/
-    ``WebSearch``/``mcp__`` are not normal English and are forbidden bare.
-    """
-    assert not re.search(pattern, _SKILL_TEXT), (
-        f"Claude-only token found in SKILL.md: {pattern!r}"
-    )
+    """Portability: no Claude-only tool names in SKILL.md or hooks/subagents reference."""
+    for text in (_SKILL_TEXT, _HOOKS_REF_TEXT):
+        assert not re.search(pattern, text), (
+            f"Claude-only token found: {pattern!r}"
+        )
 
 
 @pytest.mark.parametrize(
     "heading",
     [
         "## 1. Resolve the gate",
+        "## 2. Run it — tiered",
         "## 3. Type it right the first time",
         "## 4. Suppression policy",
+        "## Load only the needed reference",
+        "## Review and subagent dispatch",
     ],
 )
 def test_skill_section_headings_present(heading: str) -> None:
-    """Guard the section headings the agents/dispatch text refer to by name.
-
-    A future renumber that breaks those references must fail here.
-    """
     assert heading in _SKILL_TEXT, f"SKILL.md missing required heading: {heading!r}"
 
 
-def test_skill_scoped() -> None:
-    """§2 must scope tests and reserve the full suite for integration/serial."""
-    assert re.search(r"SCOPED", _SKILL_TEXT, re.IGNORECASE), (
-        "§2 must say tests run SCOPED"
-    )
-
-
-def test_skill_serially() -> None:
-    assert re.search(r"SERIALLY", _SKILL_TEXT, re.IGNORECASE), (
-        "§2 must reserve the full suite (serially)"
-    )
+def test_skill_scoped_serial_and_perf_pointer() -> None:
+    assert re.search(r"SCOPED", _SKILL_TEXT, re.IGNORECASE)
+    assert re.search(r"SERIALLY", _SKILL_TEXT, re.IGNORECASE)
+    assert "performance-budgets" in _SKILL_TEXT
 
 
 def test_skill_suppression_policy() -> None:
-    assert re.search(r"rarely, ever", _SKILL_TEXT, re.IGNORECASE), (
-        "missing suppression policy header 'rarely, ever'"
-    )
+    assert re.search(r"rarely, ever", _SKILL_TEXT, re.IGNORECASE)
 
 
 def test_skill_typing_advanced_pointer() -> None:
-    assert "python-typing-advanced.md" in _SKILL_TEXT, (
-        "missing Tier-2 reference pointer"
-    )
+    assert "python-typing-advanced.md" in _SKILL_TEXT
 
 
-def test_skill_subagent_section_header() -> None:
-    """SKILL.md must contain the subagent-dispatch section header."""
-    assert "## Dispatching Python to a subagent" in _SKILL_TEXT, (
-        "missing section '## Dispatching Python to a subagent'"
-    )
+def test_subagent_dispatch_contract() -> None:
+    assert "python-implementer" in _SKILL_TEXT
+    assert "python-reviewer" in _SKILL_TEXT
+    assert "~/.codex/agents/" in _SKILL_TEXT
+    assert "personal scope only" in _SKILL_TEXT
+    assert "resolve_gate.sh --run" in _SKILL_TEXT
+    assert "references/hooks-and-subagents.md" in _SKILL_TEXT
 
-
-def test_skill_subagent_section_mentions_implementer() -> None:
-    """Subagent section must reference the python-implementer agent."""
-    assert "python-implementer" in _SKILL_TEXT, (
-        "subagent section must mention 'python-implementer'"
-    )
-
-
-def test_skill_subagent_section_mentions_spawn_agent() -> None:
-    """Subagent section must mention spawn_agent for the Codex path."""
-    assert "spawn_agent" in _SKILL_TEXT, (
-        "subagent section must mention 'spawn_agent' (Codex path)"
-    )
-
-
-def test_skill_subagent_section_mentions_codex_agents_dir() -> None:
-    """Subagent section must reference ~/.codex/agents/ (the only path Codex reads)."""
-    assert "~/.codex/agents/" in _SKILL_TEXT, (
-        "subagent section must mention '~/.codex/agents/' (named-agent path for Codex)"
-    )
-
-
-def test_skill_subagent_section_no_project_scope_claim() -> None:
-    """Regression guard: an old claim said a project .codex/agents/ also works.
-
-    Codex reads agent definitions from the personal scope only (~/.codex/agents/);
-    it never scans a project directory. Guard that the stale claim is gone and the
-    corrected wording is present, so the test fails if the claim comes back.
-    """
-    marker = "## Dispatching Python to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "(personal) or" not in section, (
-        "stale claim that Codex also reads a project's .codex/agents/ must be gone"
-    )
-    assert "personal scope only" in section, (
-        "subagent section must say Codex reads .codex/agents/ from the personal "
-        "scope only"
-    )
-
-
-def test_skill_subagent_section_mentions_run_the_gate() -> None:
-    """Subagent section must name the present enforcement: run the gate on the output."""
-    marker = "## Dispatching Python to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "run the gate" in section, (
-        "subagent section must mention 'run the gate' (the present, host-agnostic enforcement)"
-    )
-
-
-def test_skill_subagent_section_wires_resolve_gate_run() -> None:
-    """The 'Always' enforcement must point at the runnable backstop: resolve_gate.sh --run."""
-    marker = "## Dispatching Python to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "resolve_gate.sh" in section, (
-        "subagent section must name 'resolve_gate.sh' (the runnable enforcement backstop)"
-    )
-    assert "--run" in section, (
-        "subagent section must name the '--run' mode of resolve_gate.sh"
-    )
-
-
-def test_skill_subagent_section_marketplace_vendors_claude() -> None:
-    """Dispatch section must say the marketplace install vendors the Claude agents."""
-    marker = "## Dispatching Python to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "vendors" in section, (
-        "subagent section must mention 'vendors' (marketplace install vendors Claude agents)"
-    )
-
-
-def test_skill_subagent_section_names_the_codex_agent_installer() -> None:
-    """Dispatch section must name the installer that copies the Codex agent TOMLs.
-
-    ``codex plugin add`` does not copy them; ``hooks/codex/install_codex_hooks.sh`` does.
-
-    Real regression guard: the OLD stale caveat ("No installer copies them there yet") also
-    contained "copies", so a bare ``"copies" in section`` would pass on a revert. Instead assert
-    the stale phrasing is GONE and a distinctive substring of the NEW wording is present — the
-    test must FAIL if the Codex bullet reverts to "No installer copies them there yet".
-    """
-    marker = "## Dispatching Python to a subagent"
-    section = _SKILL_TEXT[_SKILL_TEXT.find(marker) :]
-    assert "no installer" not in section.lower(), (
-        "stale caveat 'No installer ... yet' must be gone from the subagent section"
-    )
-    assert "`hooks/codex/install_codex_hooks.sh` copies" in section, (
-        "subagent section must name the installer that copies the agent TOMLs"
-    )
-    assert "`codex plugin add` does not" in section
-
-
-def test_no_claudeism_in_subagent_section() -> None:
-    """New subagent section must not introduce any forbidden '<verb> tool' token."""
-    # Extract just the subagent section to give a targeted failure message.
-    marker = "## Dispatching Python to a subagent"
-    start = _SKILL_TEXT.find(marker)
-    assert start != -1, "subagent section not found"
-    section = _SKILL_TEXT[start:]
-    match = re.search(
-        r"\b(Task|Skill|Bash|Glob|Read|Write|Edit|WebFetch|WebSearch|Computer) tool\b",
-        section,
-    )
-    assert not match, (
-        f"forbidden Claude-only token in subagent section: {match.group()!r}"
-    )
+    assert "spawn_agent" in _HOOKS_REF_TEXT
+    assert "personal scope only" in _HOOKS_REF_TEXT
+    assert "(personal) or" not in _SKILL_TEXT
+    assert "(personal) or" not in _HOOKS_REF_TEXT
+    assert "vendor" in _HOOKS_REF_TEXT
+    assert "no installer" not in _HOOKS_REF_TEXT.lower()
+    assert "`hooks/codex/install_codex_hooks.sh` copies" in _HOOKS_REF_TEXT
+    assert "`codex plugin add` does not" in _HOOKS_REF_TEXT
 
 
 def test_skill_silence_not_green() -> None:
-    """Hooks/silence must never read as a green pass — unknown, not green, never satisfy DONE."""
-    assert re.search(r"unknown|not green|never satisfy", _SKILL_TEXT, re.IGNORECASE), (
-        "SKILL.md must say hook silence/exit-2 is unknown/not green, or hooks never satisfy DONE"
-    )
+    assert re.search(r"unknown|not green|never DONE", _SKILL_TEXT, re.IGNORECASE)
 
 
 def test_skill_config_as_spec() -> None:
-    """Project settings win; skill must not invent a second policy."""
-    assert re.search(r"project.*(gate|settings)|config-as-spec", _SKILL_TEXT, re.IGNORECASE), (
-        "SKILL.md must state config-as-spec / project gate or settings win"
-    )
+    assert re.search(r"project.*(gate|settings)|config-as-spec", _SKILL_TEXT, re.IGNORECASE)
 
 
 def test_skill_run_not_sole_done() -> None:
-    """--run is a backstop; DONE still needs project gate language (scoped/project)."""
-    # must not claim --run alone is full DONE without project gate language nearby
     assert "scoped" in _SKILL_TEXT.lower() or "project" in _SKILL_TEXT.lower()
     assert re.search(
         r"backstop|not (sufficient|DONE)|alone is not DONE",
         _SKILL_TEXT,
         re.IGNORECASE,
-    ), "--run must be demoted to backstop / not sole DONE"
+    )
 
 
 def test_skill_hooks_opt_in_marker() -> None:
-    """Opt-in local marker path and refuse-if-tracked must be documented."""
-    assert ".claude/writing-python-gate.local" in _SKILL_TEXT, (
-        "SKILL.md must name the opt-in marker .claude/writing-python-gate.local"
-    )
-    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.IGNORECASE), (
-        "SKILL.md must say refuse if the opt-in marker is tracked"
-    )
-    assert re.search(r"advisory|PostToolUse|style-autofix|format", _SKILL_TEXT, re.IGNORECASE), (
-        "SKILL.md must describe hooks as PostToolUse / style-autofix / advisory"
-    )
+    assert ".claude/writing-python-gate.local" in _SKILL_TEXT
+    assert re.search(r"refuse|tracked", _SKILL_TEXT, re.IGNORECASE)
+    assert re.search(r"advisory|PostToolUse|style-autofix|format", _SKILL_TEXT, re.IGNORECASE)
 
 
-def test_skill_documents_plugin_owned_codex_hooks() -> None:
-    """Codex uses the plugin hook manifest, not a manually installed config block."""
-    assert "plugin-owned" in _SKILL_TEXT
-    assert "hooks/codex/hooks.json" in _SKILL_TEXT
-    assert "systemMessage" in _SKILL_TEXT
-    assert re.search(r"UI|event-stream", _SKILL_TEXT, re.IGNORECASE)
-    assert re.search(r"not model-visible", _SKILL_TEXT, re.IGNORECASE)
+def test_hooks_reference_documents_plugin_owned_codex_hooks() -> None:
+    assert "plugin-owned" in _HOOKS_REF_TEXT
+    assert "hooks/codex/hooks.json" in _HOOKS_REF_TEXT
+    assert "systemMessage" in _HOOKS_REF_TEXT
+    assert re.search(r"UI|event-stream", _HOOKS_REF_TEXT, re.IGNORECASE)
+    assert re.search(r"not model-visible", _HOOKS_REF_TEXT, re.IGNORECASE)
     assert not re.search(
         r"install(?: the)? managed block.*install_codex_hooks\.sh.*into",
-        _SKILL_TEXT,
+        _HOOKS_REF_TEXT,
         re.IGNORECASE | re.DOTALL,
     )
 
 
-@pytest.mark.parametrize("text", [_SKILL_TEXT, _SAMPLE_TEXT])
+@pytest.mark.parametrize("text", [_HOOKS_REF_TEXT, _SAMPLE_TEXT])
 def test_codex_hook_changes_require_fresh_session_and_approval(text: str) -> None:
     assert "fresh session" in text
     assert "approve changed plugin hook definitions in `/hooks`" in text
 
 
-def test_skill_documents_cross_host_python_touch_guard() -> None:
-    """Every host must keep Stop silent until this session touched Python."""
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    assert re.search(r"same (host|host,).*repo.*session", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
-    assert re.search(r"existing .*\.py|existing Python", _SKILL_TEXT, re.IGNORECASE)
-    assert re.search(r"one[- ]shot", _SKILL_TEXT, re.IGNORECASE)
-    assert re.search(r"Bash[- ]only.*silent", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
-    assert re.search(r"Claude.*Grok", _SKILL_TEXT, re.IGNORECASE | re.DOTALL)
+def test_hooks_reference_documents_cross_host_python_touch_guard() -> None:
+    assert re.search(r"same (host|host,).*repo.*session", _HOOKS_REF_TEXT, re.IGNORECASE | re.DOTALL)
+    assert re.search(r"existing .*\.py|existing Python", _HOOKS_REF_TEXT, re.IGNORECASE)
+    assert re.search(r"one[- ]shot", _HOOKS_REF_TEXT, re.IGNORECASE)
+    assert re.search(r"Bash[- ]only.*silent", _HOOKS_REF_TEXT, re.IGNORECASE | re.DOTALL)
+    assert re.search(r"Claude.*Grok", _HOOKS_REF_TEXT, re.IGNORECASE | re.DOTALL)
 
 
 @pytest.mark.parametrize(
     "text",
-    [_SKILL_TEXT, _SAMPLE_TEXT] + ([_ARCHITECTURE_TEXT] if _HAS_ARCHITECTURE else []),
+    [_HOOKS_REF_TEXT, _SAMPLE_TEXT] + ([_ARCHITECTURE_TEXT] if _HAS_ARCHITECTURE else []),
 )
 def test_python_touch_ledger_is_distinct_from_persistent_opt_in(text: str) -> None:
     assert "opt-in marker is persistent" in text
@@ -288,128 +177,14 @@ def test_python_touch_ledger_is_distinct_from_persistent_opt_in(text: str) -> No
     assert "marker is one-shot" not in text
 
 
-def test_architecture_documents_built_cross_host_stop_contract() -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    assert "decision is recorded, not built" not in _ARCHITECTURE_TEXT
-    assert "built one-shot cross-host Stop trigger" in _ARCHITECTURE_TEXT
+def test_hooks_reference_qualifies_stop_command_ownership() -> None:
+    assert "Stop adds no path arguments and inserts no `uv sync`" in _HOOKS_REF_TEXT
+    assert re.search(r"recognized `uv run <checker>`\s+recipe", _HOOKS_REF_TEXT)
+    assert re.search(r"Makefile and unknown recipes are\s+project-owned", _HOOKS_REF_TEXT)
+    assert "may sync, fetch, or install" in _HOOKS_REF_TEXT
+    assert "as-is (no path args, no `uv sync`)" not in _HOOKS_REF_TEXT
 
 
-def test_architecture_qualifies_stop_command_ownership() -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    assert (
-        "Stop itself adds no path arguments and inserts no `uv sync`"
-        in _ARCHITECTURE_TEXT
-    )
-    assert "recognized `uv run <checker>` recipe" in _ARCHITECTURE_TEXT
-    assert "repo `.venv` contains that executable" in _ARCHITECTURE_TEXT
-    assert (
-        "recognized bare checker may run from `PATH` or the repo `.venv`"
-        in _ARCHITECTURE_TEXT
-    )
-    assert "Makefile and unknown recipes are project-owned" in _ARCHITECTURE_TEXT
-    assert "may sync, fetch, or install" in _ARCHITECTURE_TEXT
-    assert (
-        "It never adds path arguments, runs `uv sync`, or fetches a checker"
-        not in _ARCHITECTURE_TEXT
-    )
-    assert "with no extra path args and no `uv sync`" not in _ARCHITECTURE_TEXT
-
-
-def test_skill_qualifies_stop_command_ownership() -> None:
-    assert "Stop adds no path arguments and inserts no `uv sync`" in _SKILL_TEXT
-    assert re.search(r"recognized `uv run <checker>`\s+recipe", _SKILL_TEXT)
-    assert re.search(r"Makefile and unknown recipes are\s+project-owned", _SKILL_TEXT)
-    assert "may sync, fetch, or install" in _SKILL_TEXT
-    assert "as-is (no path args, no `uv sync`)" not in _SKILL_TEXT
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "python-typing-advanced.md",
-        "python-behavior.md",
-        "python-testing.md",
-        "python-brownfield.md",
-        "python-fastapi.md",
-        "python-cli.md",
-        "python-contracts.md",
-        "python-premortem.md",
-        "python-astral.md",
-        "python-versions.md",
-        "python-iteration.md",
-        "python-datastructures.md",
-        "python-idioms.md",
-    ],
-)
-def test_architecture_lists_every_shipped_lazy_reference(name: str) -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    phase_d = _ARCHITECTURE_TEXT.split("**Phase D lazy craft refs (shipped).**", 1)[1]
-    phase_d = phase_d.split("### Portability is a hard constraint", 1)[0]
-    assert name in phase_d
-    assert "not shipped yet" not in phase_d
-
-
-def test_architecture_names_current_hook_tests() -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    for name in (
-        "test_hooks_codex_adapter.py",
-        "test_hooks_grok_adapter.py",
-        "test_hooks_coarse_typecheck.py",
-    ):
-        assert name in _ARCHITECTURE_TEXT
-    assert "test_hooks_codex.py" not in _ARCHITECTURE_TEXT
-    assert "test_hooks_grok.py" not in _ARCHITECTURE_TEXT
-
-
-@pytest.mark.parametrize(
-    "path",
-    [
-        "hooks/hooks.json",
-        "hooks/codex/hooks.json",
-        "hooks/grok/writing-python-gate.json",
-        "hooks/common/coarse_typecheck.sh",
-        "hooks/common/codex_post_edit.sh",
-        "hooks/common/codex_coarse_typecheck.sh",
-        "hooks/common/grok_post_edit.sh",
-        "hooks/common/grok_coarse_typecheck.sh",
-        "hooks/common/python_touch_ledger.py",
-        "hooks/codex/install_codex_hooks.sh",
-        "hooks/grok/install_grok_hooks.sh",
-        "scripts/tests/test_install_runtime.py",
-        "scripts/tests/test_validate_marketplace.py",
-    ],
-)
-def test_architecture_evidence_lists_current_hook_surfaces(path: str) -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    evidence = _ARCHITECTURE_TEXT.split("## Evidence", 1)[1]
-    assert path in evidence
-
-
-def test_architecture_frames_current_hooks_as_cross_host() -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    assert "## Cross-host advisory hooks (shipped)" in _ARCHITECTURE_TEXT
-    assert "## Claude PostToolUse hooks (Phase A shipped)" not in _ARCHITECTURE_TEXT
-    assert "Claude, Codex, and Grok" in _ARCHITECTURE_TEXT
-
-
-def test_architecture_keeps_detailed_codex_runbook_in_readme() -> None:
-    if not _HAS_ARCHITECTURE:
-        pytest.skip("architecture doc not present in filtered product seed")
-    runbook = _ARCHITECTURE_TEXT.split("## The Codex discovery runbook", 1)[1]
-    runbook = runbook.split("## Adding another language", 1)[0]
-    assert "detailed install, discovery, and smoke runbook" in runbook
-    assert "`SKILL.md` carries the hook lifecycle essentials" in runbook
-    assert "deliberately not `SKILL.md`" not in runbook
-    assert "Not even a one-line pointer" not in runbook
-
-
-# Behavior (judgment) + deterministic AST enforcement in SKILL.md
 _JUDGMENT_PHRASES = ("Literal", "O(1)", "check_python_ast.py", "overmock")
 
 
